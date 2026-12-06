@@ -65,6 +65,7 @@ export const getPredefinedModes = (type: string, isJa: boolean): PollingModeOpti
         { name: isJa ? "cert (サーバー証明書レポート)" : "cert (Certificate report)", value: "cert" },
         { name: isJa ? "version (TLSバージョン確認)" : "version (TLS version check)", value: "version" },
         { name: isJa ? "expire (有効期限確認)" : "expire (Expiration check)", value: "expire" },
+        { name: isJa ? "pqc (耐量子暗号対応確認)" : "pqc (PQC readiness check)", value: "pqc" },
       ];
     case "dns":
       return [
@@ -336,6 +337,17 @@ export const getPollingGuide = (type: string, mode: string, t?: (k: string) => s
           scriptHelp: isJa
             ? "Script欄に期限残日数 (例: 30) を指定"
             : "Specify remaining days threshold (e.g. 30) in Script",
+        };
+      }
+      if (m === "pqc") {
+        return {
+          placeholder: isJa ? "443 または example.com:443" : "443 or example.com:443",
+          help: isJa
+            ? "ポート番号 または ホスト名:ポート番号"
+            : "Port number or hostname:port",
+          scriptHelp: isJa
+            ? "Script欄に検証条件を指定 (空/kex: PQC鍵交換, full: KEX+ML-DSA証明書, または X25519MLKEM768 / SecP256r1MLKEM768 等)"
+            : "Specify check target in Script (empty/kex: PQC KEX, full: KEX+ML-DSA cert, or X25519MLKEM768 / SecP256r1MLKEM768, etc.)",
         };
       }
       return {

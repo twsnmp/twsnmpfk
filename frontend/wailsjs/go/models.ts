@@ -891,6 +891,12 @@ export namespace datastore {
 	    Verify: boolean;
 	    NotAfter: number;
 	    NotBefore: number;
+	    Version?: string;
+	    KeyExchange?: string;
+	    PQCKex?: boolean;
+	    SignatureAlgorithm?: string;
+	    PQCCert?: boolean;
+	    PQCStatus?: string;
 	    Error: string;
 	    FirstTime: number;
 	    LastTime: number;
@@ -911,6 +917,12 @@ export namespace datastore {
 	        this.Verify = source["Verify"];
 	        this.NotAfter = source["NotAfter"];
 	        this.NotBefore = source["NotBefore"];
+	        this.Version = source["Version"];
+	        this.KeyExchange = source["KeyExchange"];
+	        this.PQCKex = source["PQCKex"];
+	        this.SignatureAlgorithm = source["SignatureAlgorithm"];
+	        this.PQCCert = source["PQCCert"];
+	        this.PQCStatus = source["PQCStatus"];
 	        this.Error = source["Error"];
 	        this.FirstTime = source["FirstTime"];
 	        this.LastTime = source["LastTime"];

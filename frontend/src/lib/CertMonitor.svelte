@@ -26,6 +26,17 @@
   let hasAI = false;
 
 
+  const renderPQCStatus = (val: string) => {
+    const s = (val || "none").toLowerCase();
+    if (s === "full") {
+      return '<span class="px-1.5 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">full</span>';
+    }
+    if (s === "kex" || s === "cert") {
+      return '<span class="px-1.5 py-0.5 rounded text-xs font-semibold bg-cyan-100 text-cyan-800 dark:bg-cyan-900 dark:text-cyan-200">' + s + '</span>';
+    }
+    return '<span class="px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300">' + s + '</span>';
+  };
+
   const getColumns = () => [
     {
       className: 'dt-control',
@@ -53,12 +64,18 @@
     {
       data: "Subject",
       title: "Subject",
-      width: "20%",
+      width: "18%",
     },
     {
       data: "Issuer",
       title: "Issuer",
-      width: "25%",
+      width: "20%",
+    },
+    {
+      data: "PQCStatus",
+      title: $_('CertMonitor.PQC'),
+      width: "7%",
+      render: (d: string) => renderPQCStatus(d),
     },
     {
       data: "NotBefore",
@@ -118,6 +135,22 @@
         '<dt>Days:</dt>' +
         '<dd>' +
           ((d.NotAfter - d.NotBefore) /(24 * 3600)).toFixed(0) + '' + 
+        '</dd>' +
+        '<dt>TLS Version:</dt>' +
+        '<dd>' +
+          (d.Version || '-') +
+        '</dd>' +
+        '<dt>Key Exchange:</dt>' +
+        '<dd>' +
+          (d.KeyExchange || '-') +
+        '</dd>' +
+        '<dt>Signature Algorithm:</dt>' +
+        '<dd>' +
+          (d.SignatureAlgorithm || '-') +
+        '</dd>' +
+        '<dt>PQC Readiness:</dt>' +
+        '<dd>' +
+          (d.PQCStatus || 'none') + ' (KEX: ' + Boolean(d.PQCKex) + ', Cert: ' + Boolean(d.PQCCert) + ')' +
         '</dd>' +
         '</dl>'
     );   

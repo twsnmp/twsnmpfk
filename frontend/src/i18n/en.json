@@ -1610,7 +1610,8 @@
     "State": "State",
     "Target": "Target",
     "TargetIPOrHost": "Target IP or host name",
-    "AIExplain": "AI Explain"
+    "AIExplain": "AI Explain",
+    "PQC": "PQC"
   },
   "Mqtt": {
     "Bytes": "Bytes",

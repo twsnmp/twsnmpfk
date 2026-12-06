@@ -1603,7 +1603,8 @@
     "TargetIPOrHost": "対象IPまたはホスト名",
     "PortNumber": "ポート番号",
     "Save": "保存",
-    "AIExplain": "AI解説"
+    "AIExplain": "AI解説",
+    "PQC": "PQC"
   },
   "Mqtt": {
     "ClientID": "クライアントID",

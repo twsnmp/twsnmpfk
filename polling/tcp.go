@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/twsnmp/twsnmpfk/datastore"
+	"github.com/twsnmp/twsnmpfk/pkg/pqc"
 )
 
 func doPollingTCP(pe *datastore.PollingEnt) {
@@ -81,6 +82,11 @@ func doPollingTLS(pe *datastore.PollingEnt) {
 			conf.MinVersion = tls.VersionTLS13
 			conf.MaxVersion = tls.VersionTLS13
 		}
+	case "pqc":
+		req := strings.TrimSpace(strings.ReplaceAll(script, "!", ""))
+		if curve, ok := pqc.ParsePQCCurveID(req); ok {
+			conf.CurvePreferences = []tls.CurveID{curve}
+		}
 	}
 	d := &net.Dialer{
 		Timeout: time.Duration(pe.Timeout) * time.Second,
@@ -108,7 +114,8 @@ func doPollingTLS(pe *datastore.PollingEnt) {
 			host = a[0]
 		}
 		getTLSConnectioStateInfo(pe, host, &cs)
-		if mode == "expire" {
+		switch mode {
+		case "expire":
 			var d int
 			if _, err := fmt.Sscanf(script, "%d", &d); err == nil && d > 0 {
 				cert := getServerCert(host, &cs)
@@ -125,6 +132,8 @@ func doPollingTLS(pe *datastore.PollingEnt) {
 					ok = false
 				}
 			}
+		case "pqc":
+			ok = evaluatePQCMode(pe, &cs, script)
 		}
 	}
 	if (ok && !strings.Contains(script, "!")) || (!ok && strings.Contains(script, "!")) {
@@ -157,25 +166,48 @@ func getServerCert(host string, cs *tls.ConnectionState) *x509.Certificate {
 	return nil
 }
 
-func getTLSConnectioStateInfo(pe *datastore.PollingEnt, host string, cs *tls.ConnectionState) {
-	switch cs.Version {
-	case 0x0300: //tls.VersionSSL30 : ワーニングがでる
-		pe.Result["version"] = "SSLv3"
-	case tls.VersionTLS10:
-		pe.Result["version"] = "TLSv1.0"
-	case tls.VersionTLS11:
-		pe.Result["version"] = "TLSv1.1"
-	case tls.VersionTLS12:
-		pe.Result["version"] = "TLSv1.2"
-	case tls.VersionTLS13:
-		pe.Result["version"] = "TLSv1.3"
-	default:
-		pe.Result["version"] = "Unknown"
+func evaluatePQCMode(pe *datastore.PollingEnt, cs *tls.ConnectionState, script string) bool {
+	kex, _ := pe.Result["keyExchange"].(string)
+	pqcKex, _ := pe.Result["pqcKex"].(bool)
+	sigAlg, _ := pe.Result["signatureAlgorithm"].(string)
+	pqcCert, _ := pe.Result["pqcCert"].(bool)
+	pqcStatus, _ := pe.Result["pqcStatus"].(string)
+
+	req := strings.ToLower(strings.TrimSpace(strings.ReplaceAll(script, "!", "")))
+	if targetCurve, ok := pqc.ParsePQCCurveID(req); ok {
+		if cs.CurveID != targetCurve {
+			pe.Result["error"] = fmt.Sprintf("tls pqc mismatch: expected %s, got %s", targetCurve.String(), kex)
+			return false
+		}
+		return true
 	}
+	if req == "full" {
+		if !pqcKex || !pqcCert {
+			pe.Result["error"] = fmt.Sprintf("tls pqc full not supported (status=%s, kex=%s, sig=%s)", pqcStatus, kex, sigAlg)
+			return false
+		}
+		return true
+	}
+	if !pqcKex {
+		pe.Result["error"] = fmt.Sprintf("tls pqc kex not supported (kex=%s, version=%v)", kex, pe.Result["version"])
+		return false
+	}
+	return true
+}
+
+func getTLSConnectioStateInfo(pe *datastore.PollingEnt, host string, cs *tls.ConnectionState) {
+	pe.Result["version"] = pqc.TLSVersionName(cs.Version)
 	id := fmt.Sprintf("%04x", cs.CipherSuite)
 	pe.Result["cipherSuite"] = id
 	pe.Result["valid"] = "false"
-	if cert := getServerCert(host, cs); cert != nil {
+	cert := getServerCert(host, cs)
+	kex, pqcKex, sigAlg, pqcCert, pqcStatus := pqc.EvaluatePQC(cs, cert)
+	pe.Result["keyExchange"] = kex
+	pe.Result["pqcKex"] = pqcKex
+	pe.Result["signatureAlgorithm"] = sigAlg
+	pe.Result["pqcCert"] = pqcCert
+	pe.Result["pqcStatus"] = pqcStatus
+	if cert != nil {
 		pe.Result["issuer"] = cert.Issuer.String()
 		pe.Result["subject"] = cert.Subject.String()
 		pe.Result["notAfter"] = cert.NotAfter.Format("2006/01/02")

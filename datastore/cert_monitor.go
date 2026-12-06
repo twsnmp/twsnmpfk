@@ -9,19 +9,25 @@ import (
 )
 
 type CertMonitorEnt struct {
-	ID           string `json:"ID"`
-	State        string `json:"State"`
-	Target       string `json:"Target"`
-	Port         uint16 `json:"Port"`
-	Subject      string `json:"Subject"`
-	Issuer       string `json:"Issuer"`
-	SerialNumber string `json:"SerialNumber"`
-	Verify       bool   `json:"Verify"`
-	NotAfter     int64  `json:"NotAfter"`
-	NotBefore    int64  `json:"NotBefore"`
-	Error        string `json:"Error"`
-	FirstTime    int64  `json:"FirstTime"`
-	LastTime     int64  `json:"LastTime"`
+	ID                 string `json:"ID"`
+	State              string `json:"State"`
+	Target             string `json:"Target"`
+	Port               uint16 `json:"Port"`
+	Subject            string `json:"Subject"`
+	Issuer             string `json:"Issuer"`
+	SerialNumber       string `json:"SerialNumber"`
+	Verify             bool   `json:"Verify"`
+	NotAfter           int64  `json:"NotAfter"`
+	NotBefore          int64  `json:"NotBefore"`
+	Version            string `json:"Version,omitempty"`
+	KeyExchange        string `json:"KeyExchange,omitempty"`
+	PQCKex             bool   `json:"PQCKex,omitempty"`
+	SignatureAlgorithm string `json:"SignatureAlgorithm,omitempty"`
+	PQCCert            bool   `json:"PQCCert,omitempty"`
+	PQCStatus          string `json:"PQCStatus,omitempty"`
+	Error              string `json:"Error"`
+	FirstTime          int64  `json:"FirstTime"`
+	LastTime           int64  `json:"LastTime"`
 }
 
 var certMonitors sync.Map

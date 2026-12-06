@@ -106,6 +106,15 @@
     "Descr": "check server cert"
   },
   {
+    "Name": "TLS PQC Readiness",
+    "Type": "tls",
+    "Mode": "pqc",
+    "Params": "TODO:port number or host:port",
+    "Script": "kex",
+    "Level": "warn",
+    "Descr": "Check TLS Post-Quantum Cryptography (PQC) key exchange readiness"
+  },
+  {
     "Name": "Process",
     "Type": "snmp",
     "Mode": "count",

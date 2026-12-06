@@ -219,6 +219,15 @@
     "Descr": "TLS v1.0で接続できることを検知"
   },
   {
+    "Name": "TLS PQC対応確認",
+    "Type": "tls",
+    "Mode": "pqc",
+    "Params": "TODO:ポート番号または、ホスト名:ポート番号を指定",
+    "Script": "kex",
+    "Level": "warn",
+    "Descr": "TLSの耐量子暗号（PQC）鍵交換対応を確認"
+  },
+  {
     "Name": "NTPサーバー監視",
     "Type": "ntp",
     "Mode": "",

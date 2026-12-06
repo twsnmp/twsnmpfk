@@ -12,6 +12,7 @@ import (
 
 	"github.com/twsnmp/twsnmpfk/datastore"
 	"github.com/twsnmp/twsnmpfk/i18n"
+	"github.com/twsnmp/twsnmpfk/pkg/pqc"
 )
 
 var checkCertCh = make(chan bool, 1)
@@ -83,7 +84,10 @@ func getCert(c *datastore.CertMonitorEnt) {
 		defer conn.Close()
 		cs := conn.ConnectionState()
 		if cs.HandshakeComplete {
-			if cert := getServerCert(c.Target, &cs); cert != nil {
+			c.Version = pqc.TLSVersionName(cs.Version)
+			cert := getServerCert(c.Target, &cs)
+			c.KeyExchange, c.PQCKex, c.SignatureAlgorithm, c.PQCCert, c.PQCStatus = pqc.EvaluatePQC(&cs, cert)
+			if cert != nil {
 				c.SerialNumber = cert.SerialNumber.String()
 				c.Subject = cert.Subject.String()
 				c.Issuer = cert.Issuer.String()

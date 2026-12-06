@@ -1061,6 +1061,18 @@ func (a *App) LLMExplainCertMonitor() *LLMResp {
 			certDetailsSB.WriteString(fmt.Sprintf("  - Serial Number: %s\n", c.SerialNumber))
 		}
 		certDetailsSB.WriteString(fmt.Sprintf("  - TLS Verification: %v\n", c.Verify))
+		if c.Version != "" {
+			certDetailsSB.WriteString(fmt.Sprintf("  - TLS Version: %s\n", c.Version))
+		}
+		if c.KeyExchange != "" {
+			certDetailsSB.WriteString(fmt.Sprintf("  - Key Exchange: %s (PQC: %v)\n", c.KeyExchange, c.PQCKex))
+		}
+		if c.SignatureAlgorithm != "" {
+			certDetailsSB.WriteString(fmt.Sprintf("  - Signature Algorithm: %s (PQC: %v)\n", c.SignatureAlgorithm, c.PQCCert))
+		}
+		if c.PQCStatus != "" {
+			certDetailsSB.WriteString(fmt.Sprintf("  - PQC Status: %s\n", c.PQCStatus))
+		}
 		if c.Error != "" {
 			certDetailsSB.WriteString(fmt.Sprintf("  - Error: %s\n", c.Error))
 		}

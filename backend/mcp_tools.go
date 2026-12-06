@@ -1547,15 +1547,21 @@ type mcpServerCertificateEnt struct {
 	State        string
 	Server       string
 	Port         uint16
-	Subject      string
-	Issuer       string
-	SerialNumber string
-	Verify       bool
-	NotAfter     string
-	NotBefore    string
-	Error        string
-	FirstTime    string
-	LastTime     string
+	Subject            string
+	Issuer             string
+	SerialNumber       string
+	Verify             bool
+	NotAfter           string
+	NotBefore          string
+	Version            string `json:"Version,omitempty"`
+	KeyExchange        string `json:"KeyExchange,omitempty"`
+	PQCKex             bool   `json:"PQCKex,omitempty"`
+	SignatureAlgorithm string `json:"SignatureAlgorithm,omitempty"`
+	PQCCert            bool   `json:"PQCCert,omitempty"`
+	PQCStatus          string `json:"PQCStatus,omitempty"`
+	Error              string
+	FirstTime          string
+	LastTime           string
 }
 
 type getServerCertificateListParams struct{}
@@ -1564,19 +1570,25 @@ func getServerCertificateList(ctx context.Context, req *mcp.CallToolRequest, _ g
 	list := []mcpServerCertificateEnt{}
 	datastore.ForEachCertMonitors(func(c *datastore.CertMonitorEnt) bool {
 		list = append(list, mcpServerCertificateEnt{
-			ID:           c.ID,
-			State:        c.State,
-			Server:       c.Target,
-			Port:         c.Port,
-			Subject:      c.Subject,
-			Issuer:       c.Issuer,
-			SerialNumber: c.SerialNumber,
-			Verify:       c.Verify,
-			NotBefore:    formatTimeUnix(c.NotBefore),
-			NotAfter:     formatTimeUnix(c.NotAfter),
-			Error:        c.Error,
-			FirstTime:    formatTimeUnixNano(c.FirstTime),
-			LastTime:     formatTimeUnixNano(c.LastTime),
+			ID:                 c.ID,
+			State:              c.State,
+			Server:             c.Target,
+			Port:               c.Port,
+			Subject:            c.Subject,
+			Issuer:             c.Issuer,
+			SerialNumber:       c.SerialNumber,
+			Verify:             c.Verify,
+			NotBefore:          formatTimeUnix(c.NotBefore),
+			NotAfter:           formatTimeUnix(c.NotAfter),
+			Version:            c.Version,
+			KeyExchange:        c.KeyExchange,
+			PQCKex:             c.PQCKex,
+			SignatureAlgorithm: c.SignatureAlgorithm,
+			PQCCert:            c.PQCCert,
+			PQCStatus:          c.PQCStatus,
+			Error:              c.Error,
+			FirstTime:          formatTimeUnixNano(c.FirstTime),
+			LastTime:           formatTimeUnixNano(c.LastTime),
 		})
 		return true
 	})
