@@ -2216,9 +2216,9 @@
     <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
       {$_("Config.SSHPublicKey")}
     </h3>
-    <Label class="space-y-2 text-xs">
-      <span>
-        {$_("Config.MySSHPublicKey")}
+    <Label class="w-full space-y-2 text-xs">
+      <div class="flex items-center">
+        <span>{$_("Config.MySSHPublicKey")}</span>
         <Button
           color="alternative"
           type="button"
@@ -2241,12 +2241,21 @@
         >
           <Icon path={icons.mdiRefresh} size={1} />
         </Button>
-      </span>
-      <Textarea rows={8} bind:value={sshMyPublicKey} readonly />
+      </div>
+      <Textarea
+        rows={6}
+        class="w-full font-mono text-xs"
+        bind:value={sshMyPublicKey}
+        readonly
+      />
     </Label>
-    <Label class="space-y-2 text-xs">
-      <span>{$_("Config.HostSSHPublicKey")}</span>
-      <Textarea rows={8} bind:value={sshHostPublicKey} />
+    <Label class="w-full space-y-2 text-xs">
+      <span class="block">{$_("Config.HostSSHPublicKey")}</span>
+      <Textarea
+        rows={10}
+        class="w-full font-mono text-xs"
+        bind:value={sshHostPublicKey}
+      />
     </Label>
     <div class="flex justify-end space-x-2 mr-2">
       <GradientButton
