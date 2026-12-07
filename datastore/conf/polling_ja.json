@@ -843,5 +843,51 @@
     "Script": "flare_score < 3.5 && kp_index < 6.0",
     "Level": "warn",
     "Descr": "NTP/PTPのGPS時刻同期劣化や短波・衛星通信障害(デリンジャー現象)を引き起こすM5クラス以上の太陽フレア・磁気嵐を検知"
+  },
+  {
+    "Name": "Cisco WLC Wi-Fi クライアント過負荷監視",
+    "Type": "snmp",
+    "Mode": "get",
+    "Params": "bsnDot11EssNumberOfMobileStations.1",
+    "Script": "bsnDot11EssNumberOfMobileStations < 50",
+    "Level": "warn",
+    "LogMode": 1,
+    "FailTolerance": 300,
+    "RepairTolerance": 120,
+    "Descr": "Cisco WLC の SSID 別接続クライアント数が閾値以上（5分間継続）で警告します（AIRESPACE-WIRELESS-MIB）"
+  },
+  {
+    "Name": "Cisco WLC Wi-Fi クライアントゼロ検知（サイレント障害）",
+    "Type": "snmp",
+    "Mode": "get",
+    "Params": "bsnDot11EssNumberOfMobileStations.1",
+    "Script": "bsnDot11EssNumberOfMobileStations > 0",
+    "Level": "low",
+    "LogMode": 1,
+    "FailTolerance": 1800,
+    "Descr": "Wi-Fi 接続クライアント数が 0 台の状態が 30 分継続した場合に無線部の停止や障害を検知します"
+  },
+  {
+    "Name": "Cisco 機器内部温度監視",
+    "Type": "snmp",
+    "Mode": "stats",
+    "Params": "ciscoEnvMonTemperatureStatusValue",
+    "Script": "avg < 65",
+    "Level": "high",
+    "LogMode": 1,
+    "FailTolerance": 180,
+    "Descr": "CISCO-ENVMON-MIB の温度センサー平均値が 65℃以上（3分間継続）で障害通知します"
+  },
+  {
+    "Name": "モバイル回線 (LTE/5G) 電波品質監視",
+    "Type": "snmp",
+    "Mode": "get",
+    "Params": "c3gCurrentGsmRssi.1",
+    "Script": "c3gCurrentGsmRssi > -115",
+    "Level": "warn",
+    "LogMode": 1,
+    "FailTolerance": 300,
+    "RepairTolerance": 120,
+    "Descr": "Cisco WAN 3G/LTE MIB のセルラー RSSI 電波強度低下（-115 dBm 以下が 5 分間継続）を監視します"
   }
 ]

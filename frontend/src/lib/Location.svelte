@@ -8,6 +8,7 @@
   import { onMount, onDestroy } from "svelte";
   import {
     GetNodes,
+    GetLines,
     GetLocConf,
     UpdateLocConf,
     UpdateNodeLoc,
@@ -22,7 +23,11 @@
   let showNodeReport = false;
   let showPolling = false;
   let selectedNode = "";
-  let nodes = undefined;
+  let nodes: any = undefined;
+  let lines: any[] = [];
+  let showLinks = true;
+  let linkSvg: SVGSVGElement | null = null;
+  let linkSegments: { c1: [number, number]; c2: [number, number]; color: string; width: number }[] = [];
   let map :any= undefined;
   let markers: any = [];
   let locConf: any = undefined;
@@ -71,9 +76,14 @@
     }
     markers = [];
     nodeList = [];
-    nodes = await GetNodes();
+    const [loadedNodes, loadedLines] = await Promise.all([
+      GetNodes(),
+      GetLines().catch(() => []),
+    ]);
+    nodes = loadedNodes;
+    lines = Array.isArray(loadedLines) ? loadedLines : [];
     for (const k in nodes) {
-      if (nodes[k].Loc) {
+      if (getValidLngLat(nodes[k].Loc)) {
         addNodeMarker(nodes[k]);
       } else {
         nodeList.push({
@@ -82,15 +92,109 @@
         });
       }
     }
+    syncTopologyLinksLayer();
     timer = setTimeout(refresh, 1000 * 30);
   };
 
-  const getLngLat = (loc: string): [number, number] => {
+  const getValidLngLat = (loc: string): [number, number] | null => {
+    if (!loc) {
+      return null;
+    }
     const a = loc.split(",");
     if (a.length < 2) {
-      return [0, 0];
+      return null;
     }
-    return [Number(a[0]), Number(a[1])];
+    const lng = Number(a[0].trim());
+    const lat = Number(a[1].trim());
+    if (isNaN(lng) || isNaN(lat)) {
+      return null;
+    }
+    if (lng < -180 || lng > 180 || lat < -90 || lat > 90) {
+      return null;
+    }
+    if (lng === 0 && lat === 0) {
+      return null;
+    }
+    return [lng, lat];
+  };
+
+  const getLngLat = (loc: string): [number, number] => {
+    return getValidLngLat(loc) || [0, 0];
+  };
+
+  const renderSvgLinks = () => {
+    if (!map) {
+      return;
+    }
+    if (!linkSvg) {
+      const container = typeof map.getCanvasContainer === "function" ? map.getCanvasContainer() : null;
+      if (!container) {
+        return;
+      }
+      linkSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      linkSvg.style.position = "absolute";
+      linkSvg.style.top = "0";
+      linkSvg.style.left = "0";
+      linkSvg.style.width = "100%";
+      linkSvg.style.height = "100%";
+      linkSvg.style.pointerEvents = "none";
+      linkSvg.style.zIndex = "1";
+      container.appendChild(linkSvg);
+    }
+    if (!showLinks || linkSegments.length === 0) {
+      linkSvg.replaceChildren();
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const seg of linkSegments) {
+      const p1 = map.project(seg.c1);
+      const p2 = map.project(seg.c2);
+      const lineEl = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      lineEl.setAttribute("x1", String(p1.x));
+      lineEl.setAttribute("y1", String(p1.y));
+      lineEl.setAttribute("x2", String(p2.x));
+      lineEl.setAttribute("y2", String(p2.y));
+      lineEl.setAttribute("stroke", seg.color);
+      lineEl.setAttribute("stroke-width", String(seg.width));
+      lineEl.setAttribute("stroke-opacity", "0.85");
+      lineEl.setAttribute("stroke-linecap", "round");
+      frag.appendChild(lineEl);
+    }
+    linkSvg.replaceChildren(frag);
+  };
+
+  const syncTopologyLinksLayer = () => {
+    if (!map) {
+      return;
+    }
+    const nodeCoordMap = new globalThis.Map<string, [number, number]>();
+    if (nodes) {
+      for (const k in nodes) {
+        const coords = getValidLngLat(nodes[k]?.Loc);
+        if (coords) {
+          nodeCoordMap.set(nodes[k].ID || k, coords);
+        }
+      }
+    }
+
+    const segments: { c1: [number, number]; c2: [number, number]; color: string; width: number }[] = [];
+    if (showLinks) {
+      for (const l of lines) {
+        const id1 = l.NodeID1 || "";
+        const id2 = l.NodeID2 || "";
+        const c1 = nodeCoordMap.get(id1);
+        const c2 = nodeCoordMap.get(id2);
+        if (c1 && c2) {
+          const st = (l.State || "normal").toLowerCase();
+          const color = getStateColor(st);
+          const width = Math.max(2, Math.min(8, l.Width || 2));
+          segments.push({ c1, c2, color, width });
+        }
+      }
+    }
+
+    linkSegments = segments;
+    renderSvgLinks();
   };
 
   const addNodeMarker = (n:any) => {
@@ -103,13 +207,15 @@
     const iconSize = locConf?.IconSize || 24;
     const nodeDiv = document.createElement("div");
     nodeDiv.classList.add("node");
+    nodeDiv.style.width = `${divSize}px`;
+    nodeDiv.style.height = `${divSize}px`;
     nodeDiv.innerHTML = `
     <div class="icon" style="height: ${divSize}px;width: ${divSize}px;background-color: ${color}; color: white;font-size: ${
       iconSize
     }px;text-align: center;line-height: ${divSize}px;">
 			<span class="mdi ${icon}"></span>
 		</div>
-		<div style="font-size: ${iconSize / 2}px;text-align: center;">${
+		<div style="position: absolute; top: ${divSize + 2}px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: ${iconSize / 2}px; text-align: center;">${
       n.Name
     }</div>`;
     nodeDiv.onclick = () => {
@@ -131,12 +237,23 @@
     const marker = new Marker({ draggable: true, element: nodeDiv })
       .setLngLat(getLngLat(n.Loc))
       .addTo(map);
+    marker.on("drag", (e: any) => {
+      if (lock) {
+        return;
+      }
+      const loc = e.target.getLngLat();
+      n.Loc = loc.lng + "," + loc.lat;
+      syncTopologyLinksLayer();
+    });
     marker.on("dragend", (e: any) => {
       if (lock) {
         return;
       }
       const loc = e.target.getLngLat();
-      UpdateNodeLoc(n.ID, loc.lng + "," + loc.lat);
+      const newLoc = loc.lng + "," + loc.lat;
+      n.Loc = newLoc;
+      UpdateNodeLoc(n.ID, newLoc);
+      syncTopologyLinksLayer();
     });
     markers.push(marker);
   };
@@ -157,12 +274,17 @@
       }
     }
     try {
+      linkSvg = null;
       map = new Map({
         container: "map",
         style: s,
         center: getLngLat(locConf.Center),
         zoom: locConf.Zoom,
       });
+      map.on("move", renderSvgLinks);
+      map.on("zoom", renderSvgLinks);
+      map.on("resize", renderSvgLinks);
+      map.on("load", renderSvgLinks);
       map.on("contextmenu", (e: any) => {
         if(lock) {
           return;
@@ -250,6 +372,10 @@
       }
     }
     markers = [];
+    if (linkSvg) {
+      linkSvg.remove();
+      linkSvg = null;
+    }
     if (map) {
       map.remove();
       map = undefined;
@@ -326,6 +452,19 @@
     <GradientButton
       shadow
       type="button"
+      color={showLinks ? "green" : "alternative"}
+      onclick={() => {
+        showLinks = !showLinks;
+        syncTopologyLinksLayer();
+      }}
+      size="xs"
+    >
+      <Icon path={icons.mdiShareVariant} size={1} />
+      {$_("Location.ShowLinks") || "リンク表示"}
+    </GradientButton>
+    <GradientButton
+      shadow
+      type="button"
       color="teal"
       onclick={refresh}
       size="xs"
@@ -395,5 +534,8 @@
   }
   :global(div.node.selected div.icon) {
     border: 2px solid #00f;
+  }
+  :global(.maplibregl-marker) {
+    z-index: 2;
   }
 </style>

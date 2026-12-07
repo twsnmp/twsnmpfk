@@ -21,6 +21,7 @@
   import GNMITool from "./GNMITool.svelte";
   import NodeDiagnoseDialog from "./NodeDiagnoseDialog.svelte";
   import NodeAutoDetectDialog from "./NodeAutoDetectDialog.svelte";
+  import SSHBatchModal from "./SSHBatchModal.svelte";
   import MapList from "./MapList.svelte";
   import DataTable from "datatables.net-dt";
   import "datatables.net-select-dt";
@@ -34,6 +35,9 @@
   let showMapList = false;
   let showAIDiagnose = false;
   let showAutoDetect = false;
+  let showSSHBatch = false;
+  let sshNodeIDs: string[] = [];
+  let sshNodeNames: string[] = [];
   let selectedNode = "";
   let table: any = undefined;
   let selectedCount = 0;
@@ -257,6 +261,24 @@
     selectedNode = selected[0];
     showAutoDetect = true;
     actionOpen = false;
+  };
+
+  const openSSHBatch = () => {
+    const rows = table.rows({ selected: true }).data();
+    const ids: string[] = [];
+    const names: string[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i]?.ID) {
+        ids.push(rows[i].ID);
+        names.push(rows[i].Name || rows[i].ID);
+      }
+    }
+    if (ids.length === 0) {
+      return;
+    }
+    sshNodeIDs = ids;
+    sshNodeNames = names;
+    showSSHBatch = true;
   };
 
   const deleteNodes = async () => {
@@ -517,6 +539,16 @@
         <Icon path={icons.mdiCheck} size={1} />
         {$_("NodeList.ReCheck")}
       </GradientButton>
+      <GradientButton
+        shadow
+        color="blue"
+        type="button"
+        onclick={openSSHBatch}
+        size="xs"
+      >
+        <Icon path={icons.mdiConsoleNetwork} size={1} />
+        {$_("SSHBatch.Button") || "SSH構成/実行"}
+      </GradientButton>
     {/if}
     <GradientButton
       shadow
@@ -601,5 +633,11 @@
   on:applied={() => {
     refresh();
   }}
+/>
+
+<SSHBatchModal
+  bind:show={showSSHBatch}
+  nodeIDs={sshNodeIDs}
+  nodeNames={sshNodeNames}
 />
 

@@ -3170,5 +3170,13 @@
 .iso.std.iso8802.ieee802dot1.ieee802dot1mibs.lldpMIB.lldpObjects.lldpRemoteSystemsData.lldpRemManAddrTable.lldpRemManAddrEntry.lldpRemManAddrOID
 .1.0.8802.1.1.2.1.4.2.1.4
 .iso.std.iso8802.ieee802dot1.ieee802dot1mibs.lldpMIB.lldpObjects.lldpRemoteSystemsData.lldpRemManAddrTable.lldpRemManAddrEntry.lldpRemManAddrIfSubtype
+.1.3.6.1.4.1.9.9.661.1.3.4.1.1.1
+.iso.org.dod.internet.private.enterprises.cisco.ciscoWan3gMIB.c3gWanGsm.c3gGsmRadio.c3gGsmRadioTable.c3gGsmRadioEntry.c3gCurrentGsmRssi
+.1.3.6.1.4.1.9.9.661.1.3.4.1.1.4
+.iso.org.dod.internet.private.enterprises.cisco.ciscoWan3gMIB.c3gWanGsm.c3gGsmRadio.c3gGsmRadioTable.c3gGsmRadioEntry.c3gGsmChannelNumber
+.1.3.6.1.4.1.14179
+.iso.org.dod.internet.private.enterprises.airespace
+.1.3.6.1.4.1.14179.2.1.1.1.38
+.iso.org.dod.internet.private.enterprises.airespace.airespaceWireless.bsnEss.bsnDot11EssTable.bsnDot11EssEntry.bsnDot11EssNumberOfMobileStations
 .0.0
 .ccitt.zeroDotZero

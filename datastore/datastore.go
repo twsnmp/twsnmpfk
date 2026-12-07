@@ -262,7 +262,7 @@ func initDB() error {
 		"ipfix", "netflow",
 		"sflow", "sflowCounter", "certs",
 		"memo", "otelTrace", "certMonitor",
-		"sensors", "logReport",
+		"sensors", "logReport", "configBackups",
 	}
 	initConf()
 	return db.Update(func(tx *bbolt.Tx) error {

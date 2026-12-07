@@ -206,7 +206,9 @@ func (a *App) GetAutoPollings(node string, id int) []*datastore.PollingEnt {
 	p.PollInt = datastore.MapConf.PollInt
 	p.Timeout = datastore.MapConf.Timeout
 	p.Retry = datastore.MapConf.Retry
-	p.LogMode = 0
+	p.LogMode = pt.LogMode
+	p.FailTolerance = pt.FailTolerance
+	p.RepairTolerance = pt.RepairTolerance
 	p.NextTime = 0
 	p.State = "unknown"
 	return []*datastore.PollingEnt{p}

@@ -719,5 +719,51 @@
     "Script": "flare_score < 3.5 && kp_index < 6.0",
     "Level": "warn",
     "Descr": "Detect M5+ solar flares and G2+ geomagnetic storms that degrade GPS NTP/PTP timing and HF/satellite radio"
+  },
+  {
+    "Name": "Cisco WLC Wi-Fi Client Overload",
+    "Type": "snmp",
+    "Mode": "get",
+    "Params": "bsnDot11EssNumberOfMobileStations.1",
+    "Script": "bsnDot11EssNumberOfMobileStations < 50",
+    "Level": "warn",
+    "LogMode": 1,
+    "FailTolerance": 300,
+    "RepairTolerance": 120,
+    "Descr": "Alert when Cisco WLC SSID client count reaches threshold for 5 minutes (AIRESPACE-WIRELESS-MIB)"
+  },
+  {
+    "Name": "Cisco WLC Zero Wi-Fi Clients (Silent Outage)",
+    "Type": "snmp",
+    "Mode": "get",
+    "Params": "bsnDot11EssNumberOfMobileStations.1",
+    "Script": "bsnDot11EssNumberOfMobileStations > 0",
+    "Level": "low",
+    "LogMode": 1,
+    "FailTolerance": 1800,
+    "Descr": "Detect silent radio or uplink outages when Wi-Fi client count stays at 0 for 30 minutes"
+  },
+  {
+    "Name": "Cisco Environmental Temperature",
+    "Type": "snmp",
+    "Mode": "stats",
+    "Params": "ciscoEnvMonTemperatureStatusValue",
+    "Script": "avg < 65",
+    "Level": "high",
+    "LogMode": 1,
+    "FailTolerance": 180,
+    "Descr": "Alert when CISCO-ENVMON-MIB avg temperature reaches 65C or higher for 3 minutes"
+  },
+  {
+    "Name": "Mobile Cellular (LTE/5G) Signal Quality",
+    "Type": "snmp",
+    "Mode": "get",
+    "Params": "c3gCurrentGsmRssi.1",
+    "Script": "c3gCurrentGsmRssi > -115",
+    "Level": "warn",
+    "LogMode": 1,
+    "FailTolerance": 300,
+    "RepairTolerance": 120,
+    "Descr": "Monitor cellular RSSI signal degradation (-115 dBm or lower sustained for 5 minutes) via CISCO-WAN-3G-MIB"
   }
 ]

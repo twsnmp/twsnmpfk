@@ -690,6 +690,10 @@ func (a *App) ExportMap(format string, pngBase64 string) (string, error) {
 		title = i18n.Trans("Export MAP")
 		defaultFilename = "TWSNMPFK_MAP_" + d + ".json"
 		filters = []wails.FileFilter{{DisplayName: "JSON Map Data (*.json)", Pattern: "*.json"}}
+	case "netjson":
+		title = i18n.Trans("Export MAP")
+		defaultFilename = "TWSNMPFK_NETJSON_" + d + ".json"
+		filters = []wails.FileFilter{{DisplayName: "NetJSON NetworkGraph (*.json)", Pattern: "*.json"}}
 	case "csv":
 		title = i18n.Trans("Export MAP")
 		defaultFilename = "TWSNMPFK_MAP_" + d + ".csv"
@@ -1132,6 +1136,26 @@ func (a *App) ExportMap(format string, pngBase64 string) (string, error) {
 		})
 
 		indent, err := json.MarshalIndent(expData, "", "  ")
+		if err != nil {
+			wails.MessageDialog(a.ctx, wails.MessageDialogOptions{
+				Type:    wails.ErrorDialog,
+				Title:   i18n.Trans("Export MAP"),
+				Message: err.Error(),
+			})
+			return "", err
+		}
+		if err := os.WriteFile(selectedFile, indent, 0600); err != nil {
+			wails.MessageDialog(a.ctx, wails.MessageDialogOptions{
+				Type:    wails.ErrorDialog,
+				Title:   i18n.Trans("Export MAP"),
+				Message: err.Error(),
+			})
+			return "", err
+		}
+
+	case "netjson":
+		graph := backend.BuildNetJSON(datastore.MapConf.MapName, true)
+		indent, err := json.MarshalIndent(graph, "", "  ")
 		if err != nil {
 			wails.MessageDialog(a.ctx, wails.MessageDialogOptions{
 				Type:    wails.ErrorDialog,

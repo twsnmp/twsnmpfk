@@ -126,6 +126,10 @@ export function DeleteCertMonitor(arg1) {
   return window['go']['main']['App']['DeleteCertMonitor'](arg1);
 }
 
+export function DeleteConfigBackup(arg1) {
+  return window['go']['main']['App']['DeleteConfigBackup'](arg1);
+}
+
 export function DeleteDrawItems(arg1) {
   return window['go']['main']['App']['DeleteDrawItems'](arg1);
 }
@@ -336,6 +340,10 @@ export function GetCertMonitorList() {
 
 export function GetCerts() {
   return window['go']['main']['App']['GetCerts']();
+}
+
+export function GetConfigBackups(arg1) {
+  return window['go']['main']['App']['GetConfigBackups'](arg1);
 }
 
 export function GetCorrelationCandidates() {
@@ -780,6 +788,14 @@ export function ResetLogReport(arg1) {
 
 export function RevokeCert(arg1) {
   return window['go']['main']['App']['RevokeCert'](arg1);
+}
+
+export function SSHBackupConfigs(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SSHBackupConfigs'](arg1, arg2, arg3, arg4);
+}
+
+export function SSHBatchExec(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SSHBatchExec'](arg1, arg2, arg3, arg4);
 }
 
 export function SaveNodeImage(arg1, arg2) {

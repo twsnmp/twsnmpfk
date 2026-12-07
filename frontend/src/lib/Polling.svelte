@@ -207,6 +207,8 @@
       polling.Timeout *= 1;
       polling.Retry *= 1;
       polling.PollInt *= 1;
+      polling.FailTolerance = Number(polling.FailTolerance || 0);
+      polling.RepairTolerance = Number(polling.RepairTolerance || 0);
       const r = await UpdatePolling(polling);
       if (r) {
         close();
@@ -450,6 +452,28 @@
             min="0"
             max="50"
             bind:value={polling.Retry}
+            size="sm"
+          />
+        </Label>
+        <Label class="space-y-2 text-xs">
+          <span>{$_("Polling.FailTolerance") || "障害許容(秒)"}</span>
+          <Input
+            class="h-9 w-24 text-right text-xs"
+            type="number"
+            min="0"
+            max="86400"
+            bind:value={polling.FailTolerance}
+            size="sm"
+          />
+        </Label>
+        <Label class="space-y-2 text-xs">
+          <span>{$_("Polling.RepairTolerance") || "復旧許容(秒)"}</span>
+          <Input
+            class="h-9 w-24 text-right text-xs"
+            type="number"
+            min="0"
+            max="86400"
+            bind:value={polling.RepairTolerance}
             size="sm"
           />
         </Label>

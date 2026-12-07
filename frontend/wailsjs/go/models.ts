@@ -369,6 +369,32 @@ export namespace backend {
 		}
 	}
 	
+	export class ExecResult {
+	    NodeID: string;
+	    NodeName: string;
+	    IP: string;
+	    ExitCode: number;
+	    Output: string;
+	    Error?: string;
+	    RTTMs: number;
+	    OK: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ExecResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.NodeID = source["NodeID"];
+	        this.NodeName = source["NodeName"];
+	        this.IP = source["IP"];
+	        this.ExitCode = source["ExitCode"];
+	        this.Output = source["Output"];
+	        this.Error = source["Error"];
+	        this.RTTMs = source["RTTMs"];
+	        this.OK = source["OK"];
+	    }
+	}
 	export class FDBTableEnt {
 	    VLanID: number;
 	    Port: number;
@@ -926,6 +952,34 @@ export namespace datastore {
 	        this.Error = source["Error"];
 	        this.FirstTime = source["FirstTime"];
 	        this.LastTime = source["LastTime"];
+	    }
+	}
+	export class ConfigBackupEnt {
+	    ID: string;
+	    NodeID: string;
+	    NodeName: string;
+	    Command: string;
+	    Content: string;
+	    Hash: string;
+	    Changed: boolean;
+	    DiffText?: string;
+	    CreatedAt: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ConfigBackupEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.NodeID = source["NodeID"];
+	        this.NodeName = source["NodeName"];
+	        this.Command = source["Command"];
+	        this.Content = source["Content"];
+	        this.Hash = source["Hash"];
+	        this.Changed = source["Changed"];
+	        this.DiffText = source["DiffText"];
+	        this.CreatedAt = source["CreatedAt"];
 	    }
 	}
 	export class CreateCAReq {
@@ -1902,6 +1956,10 @@ export namespace datastore {
 	    MqttTopic: string;
 	    MqttCols: string;
 	    FailTime: number;
+	    FailTolerance: number;
+	    RepairTolerance: number;
+	    PendingState?: string;
+	    PendingSince?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new PollingEnt(source);
@@ -1935,6 +1993,10 @@ export namespace datastore {
 	        this.MqttTopic = source["MqttTopic"];
 	        this.MqttCols = source["MqttCols"];
 	        this.FailTime = source["FailTime"];
+	        this.FailTolerance = source["FailTolerance"];
+	        this.RepairTolerance = source["RepairTolerance"];
+	        this.PendingState = source["PendingState"];
+	        this.PendingSince = source["PendingSince"];
 	    }
 	}
 	export class PollingLogEnt {
@@ -1967,6 +2029,9 @@ export namespace datastore {
 	    Script: string;
 	    Descr: string;
 	    AutoParam: string;
+	    LogMode?: number;
+	    FailTolerance?: number;
+	    RepairTolerance?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new PollingTemplateEnt(source);
@@ -1985,6 +2050,9 @@ export namespace datastore {
 	        this.Script = source["Script"];
 	        this.Descr = source["Descr"];
 	        this.AutoParam = source["AutoParam"];
+	        this.LogMode = source["LogMode"];
+	        this.FailTolerance = source["FailTolerance"];
+	        this.RepairTolerance = source["RepairTolerance"];
 	    }
 	}
 	

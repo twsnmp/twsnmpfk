@@ -370,38 +370,90 @@ func setPollingState(pe *datastore.PollingEnt, newState string) {
 		}
 		delete(pe.Result, "_summary")
 	}
+	now := time.Now().UnixNano()
 	switch newState {
 	case "normal":
 		delete(pe.Result, "error")
 		if pe.State != "normal" && pe.State != "repair" {
-			if pe.State == "unknown" ||
-				pe.Type == "syslog" || pe.Type == "trap" ||
-				pe.Type == "arplog" {
-				pe.State = "normal"
-			} else {
-				pe.State = "repair"
-				if pe.FailTime > 0 {
-					downtimeSec = (time.Now().UnixNano() - pe.FailTime) / (1000 * 1000 * 1000)
-					if downtimeSec < 0 {
-						downtimeSec = 0
-					}
-					pe.FailTime = 0
+			if pe.RepairTolerance > 0 && pe.State != "unknown" &&
+				pe.Type != "syslog" && pe.Type != "trap" &&
+				pe.Type != "arplog" {
+				if pe.PendingState != "normal" || pe.PendingSince == 0 {
+					pe.PendingState = "normal"
+					pe.PendingSince = now
 				}
+				if now-pe.PendingSince >= int64(pe.RepairTolerance)*int64(time.Second) {
+					pe.State = "repair"
+					pe.PendingState = ""
+					pe.PendingSince = 0
+					if pe.FailTime > 0 {
+						downtimeSec = (now - pe.FailTime) / (1000 * 1000 * 1000)
+						if downtimeSec < 0 {
+							downtimeSec = 0
+						}
+						pe.FailTime = 0
+					}
+					sendEvent = true
+				}
+			} else {
+				pe.PendingState = ""
+				pe.PendingSince = 0
+				if pe.State == "unknown" ||
+					pe.Type == "syslog" || pe.Type == "trap" ||
+					pe.Type == "arplog" {
+					pe.State = "normal"
+				} else {
+					pe.State = "repair"
+					if pe.FailTime > 0 {
+						downtimeSec = (now - pe.FailTime) / (1000 * 1000 * 1000)
+						if downtimeSec < 0 {
+							downtimeSec = 0
+						}
+						pe.FailTime = 0
+					}
+				}
+				sendEvent = true
 			}
-			sendEvent = true
+		} else {
+			pe.PendingState = ""
+			pe.PendingSince = 0
 		}
 	case "unknown":
+		pe.PendingState = ""
+		pe.PendingSince = 0
 		if pe.State != "unknown" {
 			pe.State = "unknown"
 			sendEvent = true
 		}
 	default:
 		if pe.State != newState {
-			if pe.State == "normal" || pe.State == "repair" || pe.State == "unknown" || pe.FailTime == 0 {
-				pe.FailTime = time.Now().UnixNano()
+			isNormalOrUnknown := pe.State == "normal" || pe.State == "repair" || pe.State == "unknown"
+			if pe.FailTolerance > 0 && isNormalOrUnknown &&
+				pe.Type != "syslog" && pe.Type != "trap" &&
+				pe.Type != "arplog" {
+				if pe.PendingState != newState || pe.PendingSince == 0 {
+					pe.PendingState = newState
+					pe.PendingSince = now
+				}
+				if now-pe.PendingSince >= int64(pe.FailTolerance)*int64(time.Second) {
+					pe.FailTime = now
+					pe.State = newState
+					pe.PendingState = ""
+					pe.PendingSince = 0
+					sendEvent = true
+				}
+			} else {
+				pe.PendingState = ""
+				pe.PendingSince = 0
+				if isNormalOrUnknown || pe.FailTime == 0 {
+					pe.FailTime = now
+				}
+				pe.State = newState
+				sendEvent = true
 			}
-			pe.State = newState
-			sendEvent = true
+		} else {
+			pe.PendingState = ""
+			pe.PendingSince = 0
 		}
 	}
 	if sendEvent {

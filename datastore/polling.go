@@ -33,10 +33,14 @@ type PollingEnt struct {
 	RepairAction string                 `json:"RepairAction"`
 	AIMode       string                 `json:"AIMode"`
 	VectorCols   string                 `json:"VectorCols"`
-	MqttURL      string                 `json:"MqttURL"`
-	MqttTopic    string                 `json:"MqttTopic"`
-	MqttCols     string                 `json:"MqttCols"`
-	FailTime     int64                  `json:"FailTime"`
+	MqttURL         string                 `json:"MqttURL"`
+	MqttTopic       string                 `json:"MqttTopic"`
+	MqttCols        string                 `json:"MqttCols"`
+	FailTime        int64                  `json:"FailTime"`
+	FailTolerance   int                    `json:"FailTolerance"`
+	RepairTolerance int                    `json:"RepairTolerance"`
+	PendingState    string                 `json:"PendingState,omitempty"`
+	PendingSince    int64                  `json:"PendingSince,omitempty"`
 }
 
 type PollingLogEnt struct {

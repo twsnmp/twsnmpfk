@@ -70,6 +70,8 @@ export function DeleteArpEnt(arg1:Array<string>):Promise<boolean>;
 
 export function DeleteCertMonitor(arg1:string):Promise<void>;
 
+export function DeleteConfigBackup(arg1:string):Promise<boolean>;
+
 export function DeleteDrawItems(arg1:Array<string>):Promise<void>;
 
 export function DeleteIcon(arg1:string):Promise<boolean>;
@@ -175,6 +177,8 @@ export function GetBackImage():Promise<datastore.BackImageEnt>;
 export function GetCertMonitorList():Promise<Array<datastore.CertMonitorEnt>>;
 
 export function GetCerts():Promise<Array<main.CertEnt>>;
+
+export function GetConfigBackups(arg1:string):Promise<Array<datastore.ConfigBackupEnt>>;
 
 export function GetCorrelationCandidates():Promise<Array<backend.CorrelationCandidate>>;
 
@@ -397,6 +401,10 @@ export function ResetArpTable():Promise<boolean>;
 export function ResetLogReport(arg1:string):Promise<void>;
 
 export function RevokeCert(arg1:string):Promise<void>;
+
+export function SSHBackupConfigs(arg1:Array<string>,arg2:string,arg3:number,arg4:number):Promise<Array<datastore.ConfigBackupEnt>>;
+
+export function SSHBatchExec(arg1:Array<string>,arg2:string,arg3:number,arg4:number):Promise<Array<backend.ExecResult>>;
 
 export function SaveNodeImage(arg1:string,arg2:string):Promise<boolean>;
 
