@@ -63,8 +63,39 @@ func loadQwenGGUF(path string, bits int, forGPU bool) (qm *qwen, tokm *tokenizer
 	cfg.MaxPos = int(meta("context_length"))
 	cfg.Vocab = int(meta("vocab_size"))
 	cfg.HeadDim = int(meta("attention.key_length"))
+	cfg.SlidingWin = int(meta("attention.sliding_window"))
 	cfg.RMSEps, _ = g.Float(arch + ".attention.layer_norm_rms_epsilon")
 	cfg.RopeTheta, _ = g.Float(arch + ".rope.freq_base")
+	cfg.YarnFactor, _ = g.Float(arch + ".rope.scaling.factor")
+	cfg.YarnOrigCtx = int(meta("rope.scaling.original_context_length"))
+	if arch == "plamo3" {
+		if cfg.RopeTheta == 0 {
+			cfg.RopeTheta = 150000
+		}
+		if cfg.SlidingWin <= 0 {
+			cfg.SlidingWin = 2048
+		}
+		cfg.SWAEvery = 8
+		if swa := int(meta("attention.sliding_window_pattern")); swa > 0 {
+			cfg.SWAEvery = swa
+		}
+		cfg.RopeLocalTheta = 10000
+		if lt, ok := g.Float(arch + ".rope.local_freq_base"); ok && lt > 0 {
+			cfg.RopeLocalTheta = lt
+		}
+	}
+	if cfg.YarnFactor > 1 {
+		cfg.YarnExact = arch == "plamo3"
+		if cfg.YarnOrigCtx == 0 {
+			cfg.YarnOrigCtx = 4096
+		}
+		if cfg.YarnBetaFast == 0 {
+			cfg.YarnBetaFast = 32
+		}
+		if cfg.YarnBetaSlow == 0 {
+			cfg.YarnBetaSlow = 1
+		}
+	}
 	if cfg.RopeTheta == 0 {
 		cfg.RopeTheta = 1000000.0
 	}
@@ -227,13 +258,29 @@ func loadQwenGGUF(path string, bits int, forGPU bool) (qm *qwen, tokm *tokenizer
 		p := fmt.Sprintf("blk.%d.", i)
 		b.ln1 = tensor(p + "attn_norm.weight").Data
 		b.ln2 = tensor(p + "ffn_norm.weight").Data
+		b.postAttn = vecOpt(p + "post_attention_norm.weight")
+		b.postFFN = vecOpt(p + "post_ffw_norm.weight")
 		b.qNorm = vecOpt(p + "attn_q_norm.weight")
 		b.kNorm = vecOpt(p + "attn_k_norm.weight")
 
-		b.wQKV, b.qQKV = lin(p+"attn_q.weight", p+"attn_k.weight", p+"attn_v.weight")
+		if _, _, ok := g.Info(p + "attn_qkv.weight"); ok {
+			b.wQKV, b.qQKV = lin(p + "attn_qkv.weight")
+		} else {
+			b.wQKV, b.qQKV = lin(p+"attn_q.weight", p+"attn_k.weight", p+"attn_v.weight")
+		}
 		b.wo, b.qo = lin(p + "attn_output.weight")
-		b.wGU, b.qGU = lin(p+"ffn_gate.weight", p+"ffn_up.weight")
+		if _, _, ok := g.Info(p + "ffn_gate_up.weight"); ok {
+			b.wGU, b.qGU = lin(p + "ffn_gate_up.weight")
+		} else {
+			b.wGU, b.qGU = lin(p+"ffn_gate.weight", p+"ffn_up.weight")
+		}
 		b.wDown, b.qDown = lin(p + "ffn_down.weight")
+
+		if arch == "plamo3" && cfg.SWAEvery > 0 && (i+1)%cfg.SWAEvery != 0 {
+			b.window = cfg.SlidingWin
+			b.ropeTheta = cfg.RopeLocalTheta
+			b.noYarn = true
+		}
 
 		b.bQKV = catVec(
 			vecOpt(p+"attn_q.bias"),

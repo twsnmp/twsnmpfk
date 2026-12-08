@@ -29,10 +29,13 @@ type config struct {
 	NExpertUsed  int     `json:"-"`
 	MoeFF        int     `json:"-"`
 	SharedFF     int     `json:"-"`
-	YarnFactor   float64 `json:"-"`
-	YarnOrigCtx  int     `json:"-"`
-	YarnBetaFast float64 `json:"-"`
-	YarnBetaSlow float64 `json:"-"`
+	YarnFactor     float64 `json:"-"`
+	YarnOrigCtx    int     `json:"-"`
+	YarnBetaFast   float64 `json:"-"`
+	YarnBetaSlow   float64 `json:"-"`
+	YarnExact      bool    `json:"-"`
+	SWAEvery       int     `json:"-"`
+	RopeLocalTheta float64 `json:"-"`
 }
 
 type qmat struct {
@@ -77,6 +80,7 @@ type qblock struct {
 	postAttn     []float32
 	postFFN      []float32
 	noPE         bool
+	noYarn       bool
 	window       int
 	ropeTheta    float64
 	ropeFreq     []float64
@@ -161,15 +165,43 @@ func (m *qwen) qkNorm(v, w []float32) {
 }
 
 func (m *qwen) rope(h []float32, pos int, b *qblock) {
-	half := m.headSz / 2
+	theta := b.ropeTheta
+	if theta == 0 {
+		theta = m.cfg.RopeTheta
+	}
+	if theta == 0 {
+		theta = 10000
+	}
+	freqs := b.ropeFreq
+	half := len(h) / 2
+	yarn := m.cfg.YarnFactor > 1 && !b.noYarn
+	var low, high, mscale float64
+	if yarn {
+		corr := func(rot float64) float64 {
+			return float64(len(h)) * math.Log(float64(m.cfg.YarnOrigCtx)/(rot*2*math.Pi)) / (2 * math.Log(theta))
+		}
+		low, high = corr(m.cfg.YarnBetaFast), corr(m.cfg.YarnBetaSlow)
+		if !m.cfg.YarnExact {
+			low = math.Max(0, math.Floor(low))
+			high = math.Min(float64(len(h)-1), math.Ceil(high))
+		}
+		mscale = 1 + 0.1*math.Log(m.cfg.YarnFactor)
+	}
 	for i := 0; i < half; i++ {
-		freq := b.ropeFreq[i]
+		freq := freqs[i]
 		angle := float64(pos) * freq
+		scale := 1.0
+		if yarn {
+			ramp := (float64(i) - low) / math.Max(0.001, high-low)
+			ramp = 1 - math.Min(1, math.Max(0, ramp))
+			angle = angle/m.cfg.YarnFactor*(1-ramp) + angle*ramp
+			scale = mscale
+		}
 		sv, cv := math.Sincos(angle)
-		s32, c32 := float32(sv), float32(cv)
-		a, valB := h[i], h[i+half]
-		h[i] = a*c32 - valB*s32
-		h[i+half] = valB*c32 + a*s32
+		sv, cv = sv*scale, cv*scale
+		a, valB := float64(h[i]), float64(h[i+half])
+		h[i] = float32(a*cv - valB*sv)
+		h[i+half] = float32(valB*cv + a*sv)
 	}
 }
 
@@ -178,8 +210,12 @@ func (m *qwen) attendHead(b *qblock, q, attn []float32, h, group, steps int, sco
 	kvOff := (h / group) * m.headSz
 	scale := 1.0 / math.Sqrt(float64(m.headSz))
 	qh := q[qOff : qOff+m.headSz]
+	start := 0
+	if b.window > 0 && steps > b.window {
+		start = steps - b.window
+	}
 	maxs := math.Inf(-1)
-	for t := 0; t < steps; t++ {
+	for t := start; t < steps; t++ {
 		var dot float64
 		kh := b.kc[t][kvOff : kvOff+m.headSz]
 		for i := 0; i < m.headSz; i++ {
@@ -192,13 +228,13 @@ func (m *qwen) attendHead(b *qblock, q, attn []float32, h, group, steps int, sco
 		}
 	}
 	var sum float64
-	for t := 0; t < steps; t++ {
+	for t := start; t < steps; t++ {
 		scores[t] = math.Exp(scores[t] - maxs)
 		sum += scores[t]
 	}
 	inv := 1.0 / sum
 	out := attn[qOff : qOff+m.headSz]
-	for t := 0; t < steps; t++ {
+	for t := start; t < steps; t++ {
 		w := float32(scores[t] * inv)
 		vh := b.vc[t][kvOff : kvOff+m.headSz]
 		for i := 0; i < m.headSz; i++ {

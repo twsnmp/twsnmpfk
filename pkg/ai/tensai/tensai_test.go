@@ -1,6 +1,8 @@
 package tensai
 
 import (
+	"encoding/binary"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -117,5 +119,145 @@ func TestBuildGGUFTokenizer(t *testing.T) {
 	id, ok := tok.ID("<|im_end|>")
 	if !ok || id != 2 {
 		t.Errorf("expected <|im_end|> token id 2, got id=%d, ok=%v", id, ok)
+	}
+}
+
+func TestBuildGGUFPlamoTokenizer(t *testing.T) {
+	tempDir, err := os.MkdirTemp("", "twsnmpfk-plamo-tokenizer-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(tempDir)
+
+	buf := new(strings.Builder)
+	writeU32 := func(v uint32) {
+		var b [4]byte
+		binary.LittleEndian.PutUint32(b[:], v)
+		buf.Write(b[:])
+	}
+	writeU64 := func(v uint64) {
+		var b [8]byte
+		binary.LittleEndian.PutUint64(b[:], v)
+		buf.Write(b[:])
+	}
+	writeF32 := func(v float32) {
+		writeU32(math.Float32bits(v))
+	}
+	writeStr := func(s string) {
+		writeU64(uint64(len(s)))
+		buf.WriteString(s)
+	}
+
+	// Header: Magic "GGUF", version 3, nTensors 0, nKV 4
+	buf.WriteString("GGUF")
+	writeU32(3)
+	writeU64(0)
+	writeU64(4)
+
+	// 1. tokenizer.ggml.model = "plamo"
+	writeStr("tokenizer.ggml.model")
+	writeU32(8)
+	writeStr("plamo")
+
+	// 2. tokenizer.ggml.tokens = ["<|plamo:bos|>", "hello", "world", <0x00>..<0xFF>]
+	tokens := []string{"<|plamo:bos|>", "hello", "world"}
+	scores := []float32{0.0, -1.0, -1.0}
+	types := []uint32{3, 1, 1}
+	for b := 0; b < 256; b++ {
+		tokens = append(tokens, string([]byte{'<', '0', 'x', "0123456789ABCDEF"[b>>4], "0123456789ABCDEF"[b&0x0F], '>'}))
+		scores = append(scores, -5.0)
+		types = append(types, 6)
+	}
+	writeStr("tokenizer.ggml.tokens")
+	writeU32(9)
+	writeU32(8)
+	writeU64(uint64(len(tokens)))
+	for _, tok := range tokens {
+		writeStr(tok)
+	}
+
+	// 3. tokenizer.ggml.scores
+	writeStr("tokenizer.ggml.scores")
+	writeU32(9)
+	writeU32(6) // float32
+	writeU64(uint64(len(scores)))
+	for _, s := range scores {
+		writeF32(s)
+	}
+
+	// 4. tokenizer.ggml.token_type (3=CONTROL, 1=NORMAL, 6=BYTE)
+	writeStr("tokenizer.ggml.token_type")
+	writeU32(9)
+	writeU32(5) // int32
+	writeU64(uint64(len(types)))
+	for _, tp := range types {
+		writeU32(tp)
+	}
+
+	ggufPath := filepath.Join(tempDir, "plamo.gguf")
+	if err := os.WriteFile(ggufPath, []byte(buf.String()), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	g, err := gguf.Open(ggufPath)
+	if err != nil {
+		t.Fatalf("gguf.Open failed: %v", err)
+	}
+	defer g.Close()
+
+	tok, err := buildGGUFTokenizer(g)
+	if err != nil {
+		t.Fatalf("buildGGUFTokenizer failed: %v", err)
+	}
+	if id, ok := tok.ID("<|plamo:bos|>"); !ok || id != 0 {
+		t.Errorf("expected <|plamo:bos|> token id 0, got id=%d, ok=%v", id, ok)
+	}
+	ids := tok.Encode("hello world")
+	if len(ids) == 0 {
+		t.Fatal("expected non-empty encoded ids")
+	}
+	decoded := tok.Decode(ids)
+	if decoded != "hello world" {
+		t.Errorf("expected decoded %q, got %q", "hello world", decoded)
+	}
+}
+
+func TestYarnRopeAndFormatPrompt(t *testing.T) {
+	m := &qwen{
+		cfg: config{
+			RopeTheta:    150000,
+			YarnFactor:   4.0,
+			YarnOrigCtx:  4096,
+			YarnBetaFast: 32,
+			YarnBetaSlow: 1,
+			YarnExact:    true,
+		},
+		headSz: 4,
+		blocks: []qblock{
+			{noYarn: false},
+			{noYarn: true, ropeTheta: 10000},
+		},
+	}
+	m.initRopeFreqs()
+
+	hYarn := []float32{1, 2, 3, 4}
+	hPlain := []float32{1, 2, 3, 4}
+	m.rope(hYarn, 10, &m.blocks[0])
+	m.rope(hPlain, 10, &m.blocks[1])
+
+	for i := range hYarn {
+		if math.IsNaN(float64(hYarn[i])) || math.IsInf(float64(hYarn[i]), 0) {
+			t.Fatalf("invalid yarn rope output at %d: %v", i, hYarn[i])
+		}
+	}
+	if hYarn[0] == hPlain[0] && hYarn[1] == hPlain[1] {
+		t.Error("expected YaRN and plain RoPE outputs to differ")
+	}
+
+	if got := formatPrompt("plamo3", "hello"); got != "hello" {
+		t.Errorf("expected plamo3 prompt passthrough, got %q", got)
+	}
+	if got := formatPrompt("qwen2", "hello"); !strings.Contains(got, "<|im_start|>user\nhello<|im_end|>") {
+		t.Errorf("expected ChatML format for qwen2, got %q", got)
 	}
 }

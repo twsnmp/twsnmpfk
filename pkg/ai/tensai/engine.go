@@ -54,15 +54,20 @@ func LoadEngineWithOptions(modelPath string, noGPU bool) (eng *Engine, err error
 		return nil, err
 	}
 
+	// PLaMo 3 mixes plain and YaRN RoPE across layers, which the GPU path cannot do yet.
+	if useGPU && model.cfg.ModelType == "plamo3" {
+		useGPU = false
+	}
+
 	imEnd := model.cfg.EOS
-	for _, sym := range []string{"<|im_end|>", "<|eot_id|>", "<end_of_turn>", "</s>"} {
+	for _, sym := range []string{"<|im_end|>", "<|eot_id|>", "<end_of_turn>", "<|plamo:eos|>", "<|plamo:bos|>", "</s>"} {
 		if id, ok := tok.ID(sym); ok {
 			imEnd = id
 			break
 		}
 	}
 	eot := model.cfg.EOS
-	for _, sym := range []string{"<|endoftext|>", "<|eot_id|>", "</s>"} {
+	for _, sym := range []string{"<|endoftext|>", "<|eot_id|>", "<|plamo:eos|>", "</s>"} {
 		if id, ok := tok.ID(sym); ok {
 			eot = id
 			break
@@ -159,7 +164,7 @@ func (e *Engine) GenerateText(ctx context.Context, prompt string, maxTokens int,
 		limit = 512
 	}
 
-	formattedPrompt := fmt.Sprintf("<|im_start|>system\nYou are a helpful network management and IT assistant. Follow the user's instructions and language request carefully.<|im_end|>\n<|im_start|>user\n%s<|im_end|>\n<|im_start|>assistant\n", prompt)
+	formattedPrompt := formatPrompt(e.model.cfg.ModelType, prompt)
 	ids := e.tok.Encode(formattedPrompt)
 	if len(ids) == 0 {
 		ids = e.tok.Encode(prompt)
@@ -239,4 +244,18 @@ func (e *Engine) GenerateText(ctx context.Context, prompt string, maxTokens int,
 	}
 
 	return result.String(), nil
+}
+
+func formatPrompt(modelType, prompt string) string {
+	const sysPrompt = "You are a helpful network management and IT assistant. Follow the user's instructions and language request carefully."
+	switch modelType {
+	case "plamo3":
+		return prompt
+	case "gemma", "gemma2", "gemma3", "gemma4":
+		return fmt.Sprintf("<start_of_turn>user\n%s\n\n%s<end_of_turn>\n<start_of_turn>model\n", sysPrompt, prompt)
+	case "llama":
+		return fmt.Sprintf("<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\n%s<|eot_id|><|start_header_id|>user<|end_header_id|>\n\n%s<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n", sysPrompt, prompt)
+	default:
+		return fmt.Sprintf("<|im_start|>system\n%s<|im_end|>\n<|im_start|>user\n%s<|im_end|>\n<|im_start|>assistant\n", sysPrompt, prompt)
+	}
 }

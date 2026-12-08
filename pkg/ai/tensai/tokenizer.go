@@ -88,6 +88,32 @@ func buildGGUFTokenizer(g *gguf.File) (*tokenizer.Tokenizer, error) {
 	}
 
 	modelType, _ := g.String("tokenizer.ggml.model")
+	arch, _ := g.String("general.architecture")
+
+	// PLaMo 2/3 models use Viterbi search with integer costs and special BYTE/CONTROL/UNKNOWN types
+	if (modelType == "plamo" || modelType == "plamo2" || modelType == "plamo3" || arch == "plamo3" || arch == "plamo2") &&
+		len(scores) == len(tokens) && len(types) == len(tokens) {
+		pScores := make([]float64, len(scores))
+		for i, s := range scores {
+			pScores[i] = float64(s)
+		}
+		pTypes := make([]string, len(types))
+		for i, tp := range types {
+			switch tp {
+			case 2:
+				pTypes[i] = "UNKNOWN"
+			case 3:
+				pTypes[i] = "CONTROL"
+			case 6:
+				pTypes[i] = "BYTE"
+			default:
+				pTypes[i] = "NORMAL"
+			}
+		}
+		if plamoTok, err := tokenizer.NewPlamo(tokens, pScores, pTypes, 0, 0); err == nil {
+			return plamoTok, nil
+		}
+	}
 
 	// If no merges exist (SentencePiece SPM models like Gemma / Llama-SPM), try NewSPM
 	if len(merges) == 0 && len(scores) == len(tokens) && len(types) == len(tokens) {
@@ -105,7 +131,6 @@ func buildGGUFTokenizer(g *gguf.File) (*tokenizer.Tokenizer, error) {
 	}
 
 	pre, _ := g.String("tokenizer.ggml.pre")
-	arch, _ := g.String("general.architecture")
 	if pre == "" {
 		switch arch {
 		case "qwen2", "qwen":
