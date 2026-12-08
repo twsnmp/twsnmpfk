@@ -14,6 +14,7 @@ import (
 	"go.opentelemetry.io/collector/client"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/component/componenttest"
+	"go.opentelemetry.io/collector/config/configoptional"
 	"go.opentelemetry.io/collector/config/configtls"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/plog"
@@ -37,29 +38,25 @@ func oteld(stopCh chan bool) {
 	f := otlpreceiver.NewFactory()
 	config := f.CreateDefaultConfig()
 	if c, ok := config.(*otlpreceiver.Config); ok {
-		c.HTTP.ServerConfig.Endpoint = fmt.Sprintf(":%d", datastore.OTelHTTPPort)
-		c.GRPC.NetAddr.Endpoint = fmt.Sprintf(":%d", datastore.OTelgRPCPort)
+		httpCfg := c.Protocols.HTTP.GetOrInsertDefault()
+		grpcCfg := c.Protocols.GRPC.GetOrInsertDefault()
+		httpCfg.ServerConfig.NetAddr.Endpoint = fmt.Sprintf(":%d", datastore.OTelHTTPPort)
+		grpcCfg.NetAddr.Endpoint = fmt.Sprintf(":%d", datastore.OTelgRPCPort)
 		if datastore.OTelCert != "" && datastore.OTelKey != "" {
-			c.HTTP.ServerConfig.TLSSetting = &configtls.ServerConfig{
-				Config: configtls.Config{
-					CertFile: datastore.OTelCert,
-					KeyFile:  datastore.OTelKey,
-				},
-			}
-			c.HTTP.ServerConfig.TLSSetting.KeyFile = datastore.OTelKey
-			c.GRPC.TLSSetting = &configtls.ServerConfig{
+			tlsCfg := configtls.ServerConfig{
 				Config: configtls.Config{
 					CertFile: datastore.OTelCert,
 					KeyFile:  datastore.OTelKey,
 				},
 			}
 			if datastore.OTelCA != "" {
-				c.HTTP.ServerConfig.TLSSetting.ClientCAFile = datastore.OTelCA
-				c.GRPC.TLSSetting.ClientCAFile = datastore.OTelCA
+				tlsCfg.ClientCAFile = datastore.OTelCA
 				log.Println("otlp mTLS")
 			} else {
 				log.Println("otlp TLS")
 			}
+			httpCfg.ServerConfig.TLS = configoptional.Some(tlsCfg)
+			grpcCfg.TLS = configoptional.Some(tlsCfg)
 		} else {
 			log.Println("otlp not TLS")
 		}
@@ -111,7 +108,7 @@ func oteld(stopCh chan bool) {
 		log.Printf("Failed to create receiver otlp: %v", err)
 	}
 	portStr := fmt.Sprintf("gRPC :%d / HTTP :%d", datastore.OTelgRPCPort, datastore.OTelHTTPPort)
-	err = logReceiver.Start(ctx, nil)
+	err = logReceiver.Start(ctx, componenttest.NewNopHost())
 	if err != nil {
 		log.Printf("oteld err=%v", err)
 		SetReceiverStatus("otel", ReceiverStatus{
