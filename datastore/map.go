@@ -1,8 +1,9 @@
 package datastore
 
 import (
+	"crypto"
+	"crypto/ed25519"
 	"crypto/rand"
-	"crypto/rsa"
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
@@ -395,20 +396,30 @@ func GetPrivateKey(pm bool) []byte {
 	if !pm {
 		return kb
 	}
+	pemType := "PRIVATE KEY"
+	if _, err := x509.ParsePKCS8PrivateKey(kb); err != nil {
+		if _, err := x509.ParsePKCS1PrivateKey(kb); err == nil {
+			pemType = "RSA PRIVATE KEY"
+		}
+	}
 	block := &pem.Block{
-		Type:  "RSA PRIVATE KEY",
+		Type:  pemType,
 		Bytes: kb,
 	}
 	return pem.EncodeToMemory(block)
 }
 
 func GenSSHPrivateKey() []byte {
-	key, err := rsa.GenerateKey(rand.Reader, 4096)
+	_, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		log.Printf("genSSHPrivateKey err=%v", err)
 		return []byte{}
 	}
-	kb := x509.MarshalPKCS1PrivateKey(key)
+	kb, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		log.Printf("genSSHPrivateKey err=%v", err)
+		return []byte{}
+	}
 	db.Batch(func(tx *bbolt.Tx) error {
 		b := tx.Bucket([]byte("config"))
 		if b == nil {
@@ -427,12 +438,21 @@ func GetSSHPublicKey() (string, error) {
 	comment := fmt.Sprintf("twsnmp@%s", host)
 	kb := GetPrivateKey(false)
 
-	priv, err := x509.ParsePKCS1PrivateKey(kb)
-	if err != nil {
+	var pub crypto.PublicKey
+	if priv, err := x509.ParsePKCS8PrivateKey(kb); err == nil {
+		if signer, ok := priv.(crypto.Signer); ok {
+			pub = signer.Public()
+		}
+	} else if rsaPriv, err := x509.ParsePKCS1PrivateKey(kb); err == nil {
+		pub = &rsaPriv.PublicKey
+	}
+	if pub == nil {
 		return "", fmt.Errorf("key not found")
 	}
-	rsaKey := priv.PublicKey
-	pubkey, _ := ssh.NewPublicKey(&rsaKey)
+	pubkey, err := ssh.NewPublicKey(pub)
+	if err != nil {
+		return "", err
+	}
 	return fmt.Sprintf("%s %s", strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pubkey))), comment), nil
 }
 
