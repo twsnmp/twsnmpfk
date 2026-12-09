@@ -129,6 +129,18 @@ Added support for SHA256/AES128 and SHA512/AES256, providing stronger security f
 
 Added support for opacity (transparency) and improved UI for background images.
 
+### New Features in v2.9.0
+
+- **TLS PQC Readiness Monitoring**: Added `pqc` mode and template to `tls` polling, plus a **PQC** status badge column (`full`, `kex`, `cert`, `none`) and TLS/KEX/signature details in Server Certificate Monitor and `get_server_certificate_list`.
+- **SSH Config Backup & Batch Execution**: Added **SSH Config/Exec** in Node List for multi-node configuration backups (with change detection/history) and batch command execution (Cisco, Yamaha, OpenWrt, Linux presets). Switched generated SSH keys to Ed25519.
+
+![h:360 center](./images/en/node_list_ssh_batch.png)
+
+- **NetJSON Export, GIS Links & Polling Tolerance**: Added **NetJSON (OpenWISP)** map export, **Show Links** toggle in Location (GIS) map, `FailTolerance`/`RepairTolerance` settings in Polling, and Cisco WLC Wi-Fi, temperature, and LTE/5G MIB templates.
+- **Local AI (tensai) & Security**: Updated `tensai` to v0.0.37 (PLaMo 3, YaRN RoPE, model-specific prompt formatting) and updated `dompurify` / OpenTelemetry Collector dependencies.
+
+---
+
 ### New Features in v2.8.0
 
 - **Global Environmental, Disaster & Space Weather Monitoring (`env` Polling)**: Added `weather` (Open-Meteo), `quake` (P2PQuake/JMA/USGS), `liden` (JMA LIDEN/Open-Meteo), and `space` (NOAA SWPC) modes with `singleflight` shared caching, auto-coordinates, Drawing Item presets, and the **Earth & Disaster** report sub-tab with KPI summary cards.

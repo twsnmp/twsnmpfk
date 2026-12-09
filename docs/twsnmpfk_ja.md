@@ -135,6 +135,18 @@ Windowsの場合はスタートメニューからMac OSの場合はランチャ�
 
 TWSNMP FKは、継続的に機能強化を行っています。v1.30.0以降に加わった主な新機能と改善点を紹介します。
 
+### v2.9.0 の新機能
+
+- **TLS 耐量子暗号（PQC）対応監視**: `tls` ポーリングに `pqc` モード・テンプレートを追加し、サーバー証明書モニターおよび MCP `get_server_certificate_list` に **PQC** ステータス列（`full`, `kex`, `cert`, `none`）と TLS/鍵交換/署名アルゴリズム詳細を追加。
+- **SSH 構成バックアップ・一括実行 & Ed25519**: ノードリストに「SSH構成/実行」モーダルを追加し、複数ノードの構成バックアップ（変更検知・履歴比較）およびコマンド一括実行（Cisco/Yamaha/OpenWrt/Linuxプリセット）に対応。SSH鍵生成を Ed25519 に変更。
+
+![h:360 center](./images/ja/node_list_ssh_batch.png)
+
+- **NetJSON エクスポート・GISリンク・ポーリング許容時間**: マップの **NetJSON (OpenWISP)** 出力、地図画面の **リンク表示** トグル、ポーリング設定の **障害許容/復旧許容(秒)**、および Cisco Wi-Fi・温度・LTE/5G MIBテンプレートを追加。
+- **ローカルAI (tensai) & セキュリティ更新**: `tensai` v0.0.37 更新（PLaMo 3・YaRN RoPE・モデル別プロンプト整形対応）および `dompurify`・OpenTelemetry 依存ライブラリの更新。
+
+---
+
 ### v2.8.0 の新機能
 
 - **地球環境・防災・宇宙天気オープンAPI監視 (`env` ポーリング)**: `weather`（Open-Meteo）、`quake`（P2P地震情報/気象庁/USGS）、`liden`（気象庁LIDEN/Open-Meteo）、`space`（NOAA SWPC）の4モード、`singleflight` 共有キャッシュ、座標自動解決、描画アイテム連携、および「環境センサー」内の **「地球環境・防災」サブタブ（KPIサマリー付き）** を追加。

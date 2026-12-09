@@ -120,7 +120,33 @@ You can now search for PCs, routers, servers, etc. connected to the managed netw
 
 ## New Features
 
-TWSNMP FK is continuously enhanced with new features. Here are the main new features and improvements added in v2.8.0 and earlier releases.
+TWSNMP FK is continuously enhanced with new features. Here are the main new features and improvements added in v2.9.0 and earlier releases.
+
+### New Features in v2.9.0
+
+#### TLS Post-Quantum Cryptography (PQC) Readiness Monitoring
+- **New `pqc` Mode for `tls` Polling**: Added `pqc` mode and the **TLS PQC readiness check** template to verify PQC key exchange (`kex`), full PQC readiness including ML-DSA certificates (`full`), or specific algorithms (`X25519MLKEM768`, `SecP256r1MLKEM768`, etc.).
+- **Certificate Monitor & MCP Tool Enhancements**: Added a **PQC** status badge column (`full`, `kex`, `cert`, `none`) and expandable TLS details (TLS Version, Key Exchange, Signature Algorithm, PQC Readiness) to the Server Certificate Monitor, and exposed these fields via `get_server_certificate_list`.
+
+#### SSH Config Backup, Batch Command Execution & Ed25519
+- **SSH Config / Batch Execution Modal**: Added **SSH Config/Exec** to Node List for multi-node configuration backup (with change detection and history comparison) and batch command execution using presets for Cisco, Yamaha, OpenWrt, and Linux.
+
+![SSH Config Backup / Batch Exec](images/en/node_list_ssh_batch.png)
+
+- **Ed25519 SSH Key Generation**: Switched generated SSH keys from RSA 4096 to Ed25519 and improved the SSH public key modal layout.
+
+#### NetJSON Export, GIS Map Links, Polling Tolerance & MIB Templates
+- **NetJSON (OpenWISP) Export**: Added standard NetJSON `NetworkGraph` format to Map Export.
+
+![Map Export (NetJSON)](images/en/map_export.png)
+
+- **GIS Map Link Rendering**: Added a **Show Links** toggle to the Location (GIS) map to draw network links between nodes.
+- **Polling Fail/Repair Tolerance**: Added `FailTolerance` and `RepairTolerance` (seconds) to polling settings to prevent flapping alerts on transient state changes.
+- **Cisco Wi-Fi & Mobile MIB Templates**: Added MIB definitions and polling templates for Cisco WLC Wi-Fi client overload/zero-client detection, Cisco internal temperature, and LTE/5G cellular RSSI monitoring.
+
+#### Embedded Local AI (tensai) & Security Updates
+- **PLaMo 3 & YaRN RoPE Support**: Updated `github.com/mattn/tensai` to v0.0.37, adding support for PLaMo 3, YaRN RoPE context scaling, and model-specific prompt formatting (PLaMo 3, Gemma, Llama, ChatML).
+- **Security Updates**: Updated `dompurify` and OpenTelemetry Collector dependencies.
 
 ### New Features in v2.8.0
 

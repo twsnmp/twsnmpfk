@@ -276,7 +276,7 @@ TWSNMP FKの稼働状態（バージョン、起動時刻、稼働時間、CPU�
 - `limit` (integer, オプション): `1`〜`500`（デフォルト `100`）。
 
 #### `get_server_certificate_list`
-登録済みTLSサーバー証明書監視エントリの一覧を取得します。
+登録済みTLSサーバー証明書監視エントリの一覧を取得します（取得可能な場合は `Version`、`KeyExchange`、`PQCKex`、`SignatureAlgorithm`、`PQCCert`、`PQCStatus` を含みます）。
 - 引数: なし。
 
 #### `update_server_certificate`

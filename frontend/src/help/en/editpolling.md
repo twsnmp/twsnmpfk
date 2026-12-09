@@ -18,6 +18,7 @@ Screen for creating a new polling monitor or editing the settings of an existing
   * **Log Sigma Mode (`sigma`)**: Evaluates incoming log streams against Sigma rule detection engines in real-time.
   * **HTTP LLM Mode (`llm/openai`, `llm/ollama`)**: Monitors OpenAI/vLLM (`/v1/models`) or Ollama (`/api/tags`) endpoints with API authentication for available model count and latency (`rtt_ms`).
   * **OpenTelemetry Mode (`metric`, `trace`, `heartbeat`)**: Evaluates received OTel metric values, trace error rate / duration (avg / P95), or telemetry reception timeout (heartbeat).
+  * **TLS PQC Readiness Mode (`pqc`)**: Verifies Post-Quantum Cryptography (PQC) key exchange and ML-DSA certificate support on TLS endpoints (specify `kex`, `full`, or algorithms such as `X25519MLKEM768` in Script).
   * **Env / Earth & Disaster Mode (`weather`, `quake`, `liden`, `space`)**: Polls global open APIs for weather/pressure/CAPE (Open-Meteo), earthquakes (P2PQuake/JMA/USGS), lightning strikes (JMA LIDEN/Open-Meteo), and space weather/solar flares/Kp-index (NOAA SWPC), with shared caching and automatic node coordinate resolution.
 * **Log mode**
   Method to save and process the results log ("None", "Always", "On change", "Anomaly").
@@ -76,6 +77,10 @@ Screen for creating a new polling monitor or editing the settings of an existing
   Response timeout limit in seconds.
 * **Retry**
   Number of retry attempts if a timeout occurs.
+* **Fail Tolerance (sec)**
+  Duration in seconds that a failure condition must persist before transitioning to a failed state (0–86400s).
+* **Repair Tolerance (sec)**
+  Duration in seconds that a normal condition must persist before transitioning back to a recovered state (0–86400s).
 * **Failure Action**
   Actions to execute upon failure detection (WOL, Mail, Webhook, command execution, etc.).
 * **Return action**

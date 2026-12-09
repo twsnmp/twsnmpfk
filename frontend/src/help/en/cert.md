@@ -5,7 +5,7 @@ List for monitoring server certificate expiration and verification status.
 ## Table Columns
 
 * **>**
-  Detail expander. Click to expand and view details such as serial number and verification error.
+  Detail expander. Click to expand and view details such as serial number, verification error, TLS version, key exchange, signature algorithm, and PQC readiness.
 * **Status**
   Status of the certificate (e.g., severe alert for expired, warning for near expiration or self-signed).
 * **Target**
@@ -16,6 +16,8 @@ List for monitoring server certificate expiration and verification status.
   Certificate owner information.
 * **Issuer**
   Certificate issuer information.
+* **PQC**
+  Post-Quantum Cryptography (PQC) readiness badge (`full`: both KEX and certificate, `kex`: PQC key exchange, `cert`: PQC certificate, `none`: not supported).
 * **Start**
   Start date and time of validity.
 * **End**

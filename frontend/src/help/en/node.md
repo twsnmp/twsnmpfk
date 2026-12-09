@@ -26,6 +26,7 @@ List of managed nodes, settings parameters, and detailed performance reports. KP
 * **[Action]** : Dropdown button for executing network tools (PING, MIB Browser, gNMI Tool, Wake on LAN, AI Diagnose).
 * **[Delete]** : Delete the selected nodes from the map and monitoring database.
 * **[Recheck]** : Run all pollings for the selected nodes immediately.
+* **[SSH Config/Exec]** : Open the SSH Config Backup & Batch Execution modal for the selected nodes to fetch/compare device configurations or execute preset/custom commands via SSH.
 * **[Map Items]** : Switch view to map items list (lines, networks, drawing items).
 * **[Check All]** : Run all pollings for all nodes immediately.
 * **[CSV]** : Export the node list to a CSV file.

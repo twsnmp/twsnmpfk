@@ -309,7 +309,7 @@ Get CPU, memory, disk, swap, network, connection, DB size, and process snapshots
 - `limit` (integer, optional): Max snapshots (`1`–`500`, default `100`).
 
 #### `get_server_certificate_list`
-List all TLS server certificate monitor entries.
+List all TLS server certificate monitor entries (including `Version`, `KeyExchange`, `PQCKex`, `SignatureAlgorithm`, `PQCCert`, and `PQCStatus` when available).
 - Parameters: None.
 
 #### `update_server_certificate`
