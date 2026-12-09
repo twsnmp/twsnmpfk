@@ -26,23 +26,23 @@
   let statusMsg = "";
   let errorMsg = "";
 
-  const presetCommands = [
-    { name: "Cisco / ネットワーク機器: show running-config", value: "show running-config" },
-    { name: "Cisco / ネットワーク機器: show version", value: "show version" },
-    { name: "Cisco / ネットワーク機器: show interfaces", value: "show interfaces" },
-    { name: "Cisco / ネットワーク機器: show ip interface brief", value: "show ip interface brief" },
-    { name: "Cisco / ネットワーク機器: show ip route", value: "show ip route" },
-    { name: "Cisco / ネットワーク機器: show vlan brief", value: "show vlan brief" },
-    { name: "Cisco / ネットワーク機器: show cdp neighbors", value: "show cdp neighbors" },
-    { name: "Yamaha / 小規模ルーター: show config", value: "show config" },
-    { name: "Yamaha / 小規模ルーター: show environment", value: "show environment" },
+  $: presetCommands = [
+    { name: `${$_("SSHBatch.PresetCisco") || "Cisco / ネットワーク機器"}: show running-config`, value: "show running-config" },
+    { name: `${$_("SSHBatch.PresetCisco") || "Cisco / ネットワーク機器"}: show version`, value: "show version" },
+    { name: `${$_("SSHBatch.PresetCisco") || "Cisco / ネットワーク機器"}: show interfaces`, value: "show interfaces" },
+    { name: `${$_("SSHBatch.PresetCisco") || "Cisco / ネットワーク機器"}: show ip interface brief`, value: "show ip interface brief" },
+    { name: `${$_("SSHBatch.PresetCisco") || "Cisco / ネットワーク機器"}: show ip route`, value: "show ip route" },
+    { name: `${$_("SSHBatch.PresetCisco") || "Cisco / ネットワーク機器"}: show vlan brief`, value: "show vlan brief" },
+    { name: `${$_("SSHBatch.PresetCisco") || "Cisco / ネットワーク機器"}: show cdp neighbors`, value: "show cdp neighbors" },
+    { name: `${$_("SSHBatch.PresetYamaha") || "Yamaha / 小規模ルーター"}: show config`, value: "show config" },
+    { name: `${$_("SSHBatch.PresetYamaha") || "Yamaha / 小規模ルーター"}: show environment`, value: "show environment" },
     { name: "OpenWrt: uci export", value: "uci export" },
-    { name: "Linux / サーバー監視・診断: /usr/bin/uptime", value: "/usr/bin/uptime" },
-    { name: "Linux / サーバー監視・診断: uptime", value: "uptime" },
-    { name: "Linux / サーバー監視・診断: uname -a", value: "uname -a" },
-    { name: "Linux / サーバー監視・診断: df -h", value: "df -h" },
-    { name: "Linux / サーバー監視・診断: free -m", value: "free -m" },
-    { name: "Linux / サーバー監視・診断: systemctl status", value: "systemctl status" },
+    { name: `${$_("SSHBatch.PresetLinux") || "Linux / サーバー監視・診断"}: /usr/bin/uptime`, value: "/usr/bin/uptime" },
+    { name: `${$_("SSHBatch.PresetLinux") || "Linux / サーバー監視・診断"}: uptime`, value: "uptime" },
+    { name: `${$_("SSHBatch.PresetLinux") || "Linux / サーバー監視・診断"}: uname -a`, value: "uname -a" },
+    { name: `${$_("SSHBatch.PresetLinux") || "Linux / サーバー監視・診断"}: df -h`, value: "df -h" },
+    { name: `${$_("SSHBatch.PresetLinux") || "Linux / サーバー監視・診断"}: free -m`, value: "free -m" },
+    { name: `${$_("SSHBatch.PresetLinux") || "Linux / サーバー監視・診断"}: systemctl status`, value: "systemctl status" },
   ];
 
   let prevShow = false;
@@ -82,13 +82,13 @@
         const saved = await SSHBackupConfigs(nodeIDs, cmd, p, t);
         const count = Array.isArray(saved) ? saved.length : 0;
         const changedCount = Array.isArray(saved) ? saved.filter((b: any) => b.Changed).length : 0;
-        statusMsg = `${count} 件の構成を取得しました（変更検知: ${changedCount} 件）`;
+        statusMsg = $_("SSHBatch.BackupStatus", { values: { count, changedCount } }) || `${count} 件の構成を取得しました（変更検知: ${changedCount} 件）`;
         await loadBackups();
       } else {
         const res = await SSHBatchExec(nodeIDs, cmd, p, t);
         execResults = Array.isArray(res) ? res : [];
         const okCount = execResults.filter((r: any) => r.OK).length;
-        statusMsg = `実行完了: ${okCount} / ${execResults.length} 成功`;
+        statusMsg = $_("SSHBatch.ExecStatus", { values: { okCount, total: execResults.length } }) || `実行完了: ${okCount} / ${execResults.length} 成功`;
       }
     } catch (e: any) {
       errorMsg = e?.message || String(e);
@@ -157,13 +157,13 @@
       </div>
       <div class="md:col-span-2">
         <Label class="space-y-1 text-xs">
-          <span>Port</span>
+          <span>{$_("SSHBatch.Port") || "ポート"}</span>
           <Input size="sm" type="number" min="1" max="65535" bind:value={port} />
         </Label>
       </div>
       <div class="md:col-span-2">
         <Label class="space-y-1 text-xs">
-          <span>Timeout</span>
+          <span>{$_("SSHBatch.Timeout") || "タイムアウト"}</span>
           <Input size="sm" type="number" min="1" max="120" bind:value={timeout} />
         </Label>
       </div>
@@ -208,10 +208,10 @@
               <table class="w-full text-left text-xs">
                 <thead class="bg-gray-100 dark:bg-gray-800 sticky top-0">
                   <tr>
-                    <th class="p-2">ノード</th>
-                    <th class="p-2">取得日時</th>
-                    <th class="p-2">状態</th>
-                    <th class="p-2 text-right">操作</th>
+                    <th class="p-2">{$_("SSHBatch.ColNode") || "ノード"}</th>
+                    <th class="p-2">{$_("SSHBatch.ColTime") || "取得日時"}</th>
+                    <th class="p-2">{$_("SSHBatch.ColState") || "状態"}</th>
+                    <th class="p-2 text-right">{$_("SSHBatch.ColAction") || "操作"}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
@@ -224,9 +224,9 @@
                       <td class="p-2 text-[11px] font-mono">{formatTime(b.CreatedAt)}</td>
                       <td class="p-2">
                         {#if b.Changed}
-                          <Badge color="yellow">変更あり</Badge>
+                          <Badge color="yellow">{$_("SSHBatch.Changed") || "変更あり"}</Badge>
                         {:else}
-                          <Badge color="green">変更なし</Badge>
+                          <Badge color="green">{$_("SSHBatch.Unchanged") || "変更なし"}</Badge>
                         {/if}
                       </td>
                       <td class="p-2 text-right whitespace-nowrap" onclick={(e) => e.stopPropagation()}>
@@ -236,14 +236,14 @@
                             class="px-2 py-0.5 text-[11px] bg-red-600 text-white rounded mr-1"
                             onclick={() => doDeleteBackup(b.ID)}
                           >
-                            削除
+                            {$_("SSHBatch.Delete") || "削除"}
                           </button>
                           <button
                             type="button"
                             class="px-2 py-0.5 text-[11px] bg-gray-500 text-white rounded"
                             onclick={() => (confirmDeleteId = "")}
                           >
-                            取消
+                            {$_("SSHBatch.Cancel") || "取消"}
                           </button>
                         {:else}
                           <button
@@ -269,14 +269,14 @@
                 <span>{selectedBackup.Hash?.slice(0, 12)}</span>
               </div>
               {#if selectedBackup.Changed && selectedBackup.DiffText}
-                <div class="mb-2 text-amber-300 font-bold">--- 前回との差分 (Diff) ---</div>
+                <div class="mb-2 text-amber-300 font-bold">{$_("SSHBatch.DiffHeader") || "--- 前回との差分 (Diff) ---"}</div>
                 <pre class="whitespace-pre-wrap text-amber-200 mb-3 border-b border-gray-800 pb-2">{selectedBackup.DiffText}</pre>
               {/if}
-              <div class="text-sky-300 font-bold mb-1">--- 取得構成 ---</div>
+              <div class="text-sky-300 font-bold mb-1">{$_("SSHBatch.ConfigHeader") || "--- 取得構成 ---"}</div>
               <pre class="whitespace-pre-wrap">{selectedBackup.Content}</pre>
             {:else}
               <div class="p-4 text-gray-500 text-center">
-                左の一覧からバックアップを選択すると内容と差分が表示されます
+                {$_("SSHBatch.SelectBackupHint") || "左の一覧からバックアップを選択すると内容と差分が表示されます"}
               </div>
             {/if}
           </div>
