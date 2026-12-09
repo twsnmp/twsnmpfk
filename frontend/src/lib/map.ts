@@ -811,71 +811,84 @@ const drawDrawItems = (p5: P5, dark: boolean) => {
 
 const drawNodes = (p5: P5, dark: boolean) => {
   for (const k in nodes) {
-    const icon = getIconCode(nodes[k].Icon);
-    p5.push();
-    p5.translate(nodes[k].X, nodes[k].Y);
-    if (nodes[k].Image && imageMap.has(nodes[k].Image)) {
-      const img = imageMap.get(nodes[k].Image);
-      const iw = selectedNodes.includes(nodes[k].ID) ? 48 : 32;
-      const ih = img.width > 0 ? (img.height * iw) / img.width : iw;
-      const w = iw + 16;
-      const h = ih + 16 + fontSize + (showNodeInfo ? fontSize : 0);
-      if (selectedNodes.includes(nodes[k].ID)) {
-        if (dark) {
-          p5.fill("rgba(23,23,23,0.9)");
-        } else {
-          p5.fill("rgba(252,252,252,0.9)");
-        }
-        p5.stroke(getStateColor(nodes[k].State));
-        p5.rect(-w / 2, -ih / 2 - 8, w, h);
-      }
-      p5.tint(getStateColor(nodes[k].State));
-      p5.image(img, -iw / 2, -ih / 2, iw, ih);
-      p5.noTint();
-      p5.textAlign(p5.CENTER, p5.CENTER);
-      p5.textFont("Roboto");
-      p5.textSize(fontSize);
-      if (dark) {
-        p5.fill(250);
-      } else {
-        p5.fill(23);
-      }
-      p5.text(nodes[k].Name, 0, ih / 2 + 8 + fontSize / 2);
-      if (showNodeInfo) {
-        p5.textSize(Math.max(fontSize - 2, 8));
-        p5.text(nodes[k].IP, 0, ih / 2 + 8 + fontSize + fontSize / 2);
-      }
-    } else {
-      if (selectedNodes.includes(nodes[k].ID)) {
-        if (dark) {
-          p5.fill("rgba(23,23,23,0.9)");
-        } else {
-          p5.fill("rgba(252,252,252,0.9)");
-        }
-        p5.stroke(getStateColor(nodes[k].State));
-        const w = iconSize + 16;
-        const h = iconSize + 16 + fontSize + (showNodeInfo ? fontSize : 0);
-        p5.rect(-w / 2, -iconSize / 2 - 8, w, h);
-      }
-      p5.textFont("Material Design Icons");
-      p5.textSize(iconSize);
-      p5.textAlign(p5.CENTER, p5.CENTER);
-      p5.fill(getStateColor(nodes[k].State));
-      p5.text(icon, 0, 0);
-      p5.textFont("Roboto");
-      p5.textSize(fontSize);
-      if (dark) {
-        p5.fill(250);
-      } else {
-        p5.fill(23);
-      }
-      p5.text(nodes[k].Name, 0, iconSize / 2 + 8 + fontSize / 2);
-      if (showNodeInfo) {
-        p5.textSize(Math.max(fontSize - 2, 8));
-        p5.text(nodes[k].IP, 0, iconSize / 2 + 8 + fontSize + fontSize / 2);
-      }
+    const n = nodes[k];
+    if (!n) {
+      continue;
     }
-    p5.pop();
+    const x = Number.isFinite(n.X) ? n.X : 16;
+    const y = Number.isFinite(n.Y) ? n.Y : 16;
+    const icon = getIconCode(n.Icon);
+    p5.push();
+    try {
+      p5.translate(x, y);
+      if (n.Image && imageMap.has(n.Image)) {
+        const img = imageMap.get(n.Image);
+        const iw = selectedNodes.includes(n.ID) ? 48 : 32;
+        const ih = img && img.width > 0 ? (img.height * iw) / img.width : iw;
+        const w = iw + 16;
+        const h = ih + 16 + fontSize + (showNodeInfo ? fontSize : 0);
+        if (selectedNodes.includes(n.ID)) {
+          if (dark) {
+            p5.fill("rgba(23,23,23,0.9)");
+          } else {
+            p5.fill("rgba(252,252,252,0.9)");
+          }
+          p5.stroke(getStateColor(n.State));
+          p5.rect(-w / 2, -ih / 2 - 8, w, h);
+        }
+        if (img) {
+          p5.tint(getStateColor(n.State));
+          p5.image(img, -iw / 2, -ih / 2, iw, ih);
+          p5.noTint();
+        }
+        p5.textAlign(p5.CENTER, p5.CENTER);
+        p5.textFont("Roboto");
+        p5.textSize(fontSize);
+        if (dark) {
+          p5.fill(250);
+        } else {
+          p5.fill(23);
+        }
+        p5.text(n.Name || "", 0, ih / 2 + 8 + fontSize / 2);
+        if (showNodeInfo) {
+          p5.textSize(Math.max(fontSize - 2, 8));
+          p5.text(n.IP || "", 0, ih / 2 + 8 + fontSize + fontSize / 2);
+        }
+      } else {
+        if (selectedNodes.includes(n.ID)) {
+          if (dark) {
+            p5.fill("rgba(23,23,23,0.9)");
+          } else {
+            p5.fill("rgba(252,252,252,0.9)");
+          }
+          p5.stroke(getStateColor(n.State));
+          const w = iconSize + 16;
+          const h = iconSize + 16 + fontSize + (showNodeInfo ? fontSize : 0);
+          p5.rect(-w / 2, -iconSize / 2 - 8, w, h);
+        }
+        p5.textFont("Material Design Icons");
+        p5.textSize(iconSize);
+        p5.textAlign(p5.CENTER, p5.CENTER);
+        p5.fill(getStateColor(n.State));
+        p5.text(icon, 0, 0);
+        p5.textFont("Roboto");
+        p5.textSize(fontSize);
+        if (dark) {
+          p5.fill(250);
+        } else {
+          p5.fill(23);
+        }
+        p5.text(n.Name || "", 0, iconSize / 2 + 8 + fontSize / 2);
+        if (showNodeInfo) {
+          p5.textSize(Math.max(fontSize - 2, 8));
+          p5.text(n.IP || "", 0, iconSize / 2 + 8 + fontSize + fontSize / 2);
+        }
+      }
+    } catch (e) {
+      console.error("drawNodes error:", k, e);
+    } finally {
+      p5.pop();
+    }
   }
 };
 
@@ -1046,6 +1059,8 @@ const mapMain = (p5: P5) => {
           Network: selectedNetwork || "",
           x: p5.winMouseX,
           y: p5.winMouseY,
+          mapX: Math.max(16, Math.min(mapSizeX - 16, Math.trunc(p5.mouseX / scale))),
+          mapY: Math.max(16, Math.min(mapSizeY - 16, Math.trunc(p5.mouseY / scale))),
         });
       }
     }

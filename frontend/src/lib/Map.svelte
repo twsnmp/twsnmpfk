@@ -259,9 +259,14 @@
         } else {
           checkUndo();
           showMapMenu = true;
-          const bcr = map ? map.getBoundingClientRect() : { left: 0, top: 0 };
-          mapPosX = Math.trunc(p.x - bcr.left + (map ? map.scrollLeft : 0));
-          mapPosY = Math.trunc(p.y - bcr.top + (map ? map.scrollTop : 0));
+          if (typeof p.mapX === "number" && typeof p.mapY === "number") {
+            mapPosX = p.mapX;
+            mapPosY = p.mapY;
+          } else {
+            const bcr = map ? map.getBoundingClientRect() : { left: 0, top: 0 };
+            mapPosX = Math.trunc(p.x - bcr.left + (map ? map.scrollLeft : 0));
+            mapPosY = Math.trunc(p.y - bcr.top + (map ? map.scrollTop : 0));
+          }
         }
         break;
       case "editLine":
