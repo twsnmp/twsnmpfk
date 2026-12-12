@@ -2,6 +2,7 @@ package datastore
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"time"
 
@@ -9,18 +10,33 @@ import (
 )
 
 type LineEnt struct {
-	ID         string `json:"ID"`
-	NodeID1    string `json:"NodeID1"`
-	PollingID1 string `json:"PollingID1"`
-	State1     string `json:"State1"`
-	NodeID2    string `json:"NodeID2"`
-	PollingID2 string `json:"PollingID2"`
-	State2     string `json:"State2"`
-	PollingID  string `json:"PollingID"`
-	Width      int    `json:"Width"`
-	State      string `json:"State"`
-	Info       string `json:"Info"`
-	Port       string `json:"Port"`
+	ID          string `json:"ID"`
+	NodeID1     string `json:"NodeID1"`
+	PollingID1  string `json:"PollingID1"`
+	State1      string `json:"State1"`
+	NodeID2     string `json:"NodeID2"`
+	PollingID2  string `json:"PollingID2"`
+	State2      string `json:"State2"`
+	PollingID   string `json:"PollingID"`
+	Width       int    `json:"Width"`
+	State       string `json:"State"`
+	Info        string `json:"Info"`
+	PollingInfo string `json:"PollingInfo,omitempty"`
+	Port        string `json:"Port"`
+}
+
+// FormatLineDisplayInfo returns the combined polling measurement and static memo for display.
+func FormatLineDisplayInfo(l *LineEnt) string {
+	if l == nil {
+		return ""
+	}
+	if l.PollingInfo != "" && l.Info != "" && l.Info != l.PollingInfo {
+		return fmt.Sprintf("%s (%s)", l.PollingInfo, l.Info)
+	}
+	if l.PollingInfo != "" {
+		return l.PollingInfo
+	}
+	return l.Info
 }
 
 func AddLine(l *LineEnt) error {
@@ -34,7 +50,9 @@ func AddLine(l *LineEnt) error {
 	if db == nil {
 		return ErrDBNotOpen
 	}
-	s, err := json.Marshal(l)
+	toSave := *l
+	toSave.PollingInfo = ""
+	s, err := json.Marshal(&toSave)
 	if err != nil {
 		return err
 	}
@@ -55,7 +73,9 @@ func UpdateLine(l *LineEnt) error {
 	if _, ok := lines.Load(l.ID); !ok {
 		return ErrInvalidID
 	}
-	s, err := json.Marshal(l)
+	toSave := *l
+	toSave.PollingInfo = ""
+	s, err := json.Marshal(&toSave)
 	if err != nil {
 		return err
 	}
@@ -63,6 +83,7 @@ func UpdateLine(l *LineEnt) error {
 		b := tx.Bucket([]byte("lines"))
 		return b.Put([]byte(l.ID), s)
 	})
+	lines.Store(l.ID, l)
 	log.Printf("UpdateLine dur=%v", time.Since(st))
 	return nil
 }

@@ -359,6 +359,7 @@ func setLineState(l *datastore.LineEnt) {
 
 // GetLine retunrs line
 func (a *App) GetLine(node1, node2 string) datastore.LineEnt {
+	backend.UpdateLineState()
 	ret := datastore.LineEnt{
 		NodeID1: node1,
 		NodeID2: node2,
@@ -383,11 +384,16 @@ func (a *App) GetLine(node1, node2 string) datastore.LineEnt {
 
 // GetLineByID retunrs line
 func (a *App) GetLineByID(id string) datastore.LineEnt {
-	return *datastore.GetLine(id)
+	backend.UpdateLineState()
+	if l := datastore.GetLine(id); l != nil {
+		return *l
+	}
+	return datastore.LineEnt{}
 }
 
 // GetLinesByNode retunrs lines conneted to node
 func (a *App) GetLinesByNode(id string) []datastore.LineEnt {
+	backend.UpdateLineState()
 	ret := []datastore.LineEnt{}
 	datastore.ForEachLines(func(l *datastore.LineEnt) bool {
 		if l.NodeID1 == id || l.NodeID2 == id {
@@ -537,10 +543,12 @@ func (a *App) ConnectLines(lines []datastore.LineEnt) int {
 
 // addLine add line
 func (a *App) addLine(lu datastore.LineEnt) bool {
+	lu.PollingInfo = ""
 	if err := datastore.AddLine(&lu); err != nil {
 		log.Printf("post line err=%v", err)
 		return false
 	}
+	backend.UpdateLineState()
 	datastore.AddEventLog(&datastore.EventLogEnt{
 		Type:     "user",
 		Level:    "info",
@@ -569,12 +577,17 @@ func (a *App) UpdateLine(lu datastore.LineEnt) bool {
 	l.State2 = lu.State2
 	l.Info = lu.Info
 	l.PollingID = lu.PollingID
+	if l.PollingID == "" {
+		l.State = ""
+		l.PollingInfo = ""
+	}
 	l.Width = lu.Width
 	l.Port = lu.Port
 	if err := datastore.UpdateLine(l); err != nil {
 		log.Printf("post line err=%v", err)
 		return false
 	}
+	backend.UpdateLineState()
 	datastore.AddEventLog(&datastore.EventLogEnt{
 		Type:     "user",
 		Level:    "info",

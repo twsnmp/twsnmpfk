@@ -1,6 +1,9 @@
 package backend
 
 import (
+	"context"
+	"os"
+	"sync"
 	"testing"
 
 	"github.com/twsnmp/twsnmpfk/datastore"
@@ -41,4 +44,53 @@ func TestBuildNetJSON(t *testing.T) {
 
 	// Verify datastore.InitTestDB-free call doesn't panic even when DB is closed
 	_ = datastore.MapConf.MapName
+}
+
+func TestBuildNetJSON_LineDisplayInfo(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	td, err := os.MkdirTemp("", "twsnmpfk_netjson_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(td)
+
+	wg := &sync.WaitGroup{}
+	datastore.Init(ctx, td, wg)
+	defer datastore.CloseDB()
+
+	n1 := &datastore.NodeEnt{Name: "A", State: "normal"}
+	n2 := &datastore.NodeEnt{Name: "B", State: "normal"}
+	if err := datastore.AddNode(n1); err != nil {
+		t.Fatal(err)
+	}
+	if err := datastore.AddNode(n2); err != nil {
+		t.Fatal(err)
+	}
+	l := &datastore.LineEnt{
+		NodeID1:     n1.ID,
+		NodeID2:     n2.ID,
+		Info:        "Primary",
+		PollingInfo: "10 MBPS",
+		Width:       2,
+		State:       "normal",
+	}
+	if err := datastore.AddLine(l); err != nil {
+		t.Fatal(err)
+	}
+
+	g := BuildNetJSON("TestMap", false)
+	found := false
+	for _, link := range g.Links {
+		if link.Properties["id"] == l.ID {
+			found = true
+			if got := link.Properties["info"]; got != "10 MBPS (Primary)" {
+				t.Errorf("expected link info='10 MBPS (Primary)', got %v", got)
+			}
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("expected link %s in NetJSON output, got %d links", l.ID, len(g.Links))
+	}
 }

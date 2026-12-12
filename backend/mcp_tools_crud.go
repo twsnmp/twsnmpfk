@@ -731,11 +731,12 @@ type mcpLineEnt struct {
 	NodeName2  string `json:"NodeName2"`
 	PollingID2 string `json:"PollingID2"`
 	State2     string `json:"State2"`
-	PollingID  string `json:"PollingID"`
-	State      string `json:"State"`
-	Width      int    `json:"Width"`
-	Port       string `json:"Port"`
-	Info       string `json:"Info"`
+	PollingID   string `json:"PollingID"`
+	State       string `json:"State"`
+	Width       int    `json:"Width"`
+	Port        string `json:"Port"`
+	Info        string `json:"Info"`
+	PollingInfo string `json:"PollingInfo,omitempty"`
 }
 
 func resolveLineEndpointDisplay(id string) string {
@@ -762,11 +763,12 @@ func toMCPLineEnt(l *datastore.LineEnt) mcpLineEnt {
 		NodeName2:  resolveLineEndpointDisplay(l.NodeID2),
 		PollingID2: l.PollingID2,
 		State2:     l.State2,
-		PollingID:  l.PollingID,
-		State:      l.State,
-		Width:      l.Width,
-		Port:       l.Port,
-		Info:       l.Info,
+		PollingID:   l.PollingID,
+		State:       l.State,
+		Width:       l.Width,
+		Port:        l.Port,
+		Info:        l.Info,
+		PollingInfo: l.PollingInfo,
 	}
 }
 

@@ -29,19 +29,23 @@
   let node1: any = undefined;
   let node2: any = undefined;
   let line: any = undefined;
-  let net1:boolean = false;
-  let net2:boolean = false;
-  let wait:boolean = false;
+  let net1: boolean = false;
+  let net2: boolean = false;
+  let wait: boolean = false;
+  let isSubmitting: boolean = false;
+  let confirmDisconnect: boolean = false;
+  let saveError: string = "";
+  let savedPollingId: string = "";
 
   const dispatch = createEventDispatcher();
 
   let showHelp = false;
 
-  const pollingList: any = [];
-  const pollingList1: any = [];
-  const pollingList2: any = [];
+  let pollingList: any[] = [];
+  let pollingList1: any[] = [];
+  let pollingList2: any[] = [];
 
-  const polingSortFunc = (a:any,b:any) => {
+  const polingSortFunc = (a: any, b: any) => {
     if (a.name < b.name) {
       return -1;
     }
@@ -49,95 +53,168 @@
       return 1;
     }
     return 0;
-  }
+  };
   const onOpen = async () => {
-    pollingList.length = 0;
-    pollingList1.length = 0;
-    pollingList2.length = 0;
     wait = true;
+    isSubmitting = false;
+    confirmDisconnect = false;
+    saveError = "";
+    const nextPollingList: any[] = [];
+    const nextPollingList1: any[] = [];
+    const nextPollingList2: any[] = [];
     if (id != "") {
       line = await GetLineByID(id);
     } else {
-      line = await GetLine(nodeID1,nodeID2);
+      line = await GetLine(nodeID1, nodeID2);
     }
-    nodeID1 = line.NodeID1;
-    nodeID2 = line.NodeID2;
+    if (!line) {
+      line = {
+        ID: "",
+        NodeID1: nodeID1,
+        NodeID2: nodeID2,
+        PollingID1: "",
+        PollingID2: "",
+        PollingID: "",
+        Info: "",
+        Width: 2,
+        Port: "",
+      };
+    }
+    line.PollingID1 = line.PollingID1 || "";
+    line.PollingID2 = line.PollingID2 || "";
+    line.PollingID = line.PollingID || "";
+    savedPollingId = line.PollingID;
+    nodeID1 = line.NodeID1 || "";
+    nodeID2 = line.NodeID2 || "";
     net1 = nodeID1.startsWith("NET:");
     net2 = nodeID2.startsWith("NET:");
     if (net1) {
       node1 = await GetNetwork(nodeID1);
-      for (let p of node1.Ports) {
-        pollingList1.push({
+      for (let p of node1?.Ports || []) {
+        nextPollingList1.push({
           name: p.Name,
           value: p.ID,
         });
       }
     } else {
       node1 = await GetNode(nodeID1);
-      const pollings = await GetPollings(nodeID1);
+      const n1Label = node1?.Name || nodeID1;
+      const pollings = (await GetPollings(nodeID1)) || [];
       for (let p of pollings) {
-        pollingList1.push({
-          name: p.Name,
+        nextPollingList1.push({
+          name: `${p.Name} (${p.Type})`,
           value: p.ID,
         });
-        pollingList.push({
-          name: p.Name,
+        nextPollingList.push({
+          name: `[${n1Label}] ${p.Name} (${p.Type})`,
           value: p.ID,
         });
       }
     }
     if (net2) {
       node2 = await GetNetwork(nodeID2);
-      for (let p of node2.Ports) {
-        pollingList2.push({
+      for (let p of node2?.Ports || []) {
+        nextPollingList2.push({
           name: p.Name,
           value: p.ID,
         });
       }
     } else {
       node2 = await GetNode(nodeID2);
-      const pollings = await GetPollings(nodeID2);
+      const n2Label = node2?.Name || nodeID2;
+      const pollings = (await GetPollings(nodeID2)) || [];
       for (let p of pollings) {
-        pollingList2.push({
-          name: p.Name,
+        nextPollingList2.push({
+          name: `${p.Name} (${p.Type})`,
           value: p.ID,
         });
-        pollingList.push({
-          name: p.Name,
-          value: p.ID,
-        });
+        if (nodeID2 !== nodeID1) {
+          nextPollingList.push({
+            name: `[${n2Label}] ${p.Name} (${p.Type})`,
+            value: p.ID,
+          });
+        }
       }
     }
-    pollingList.sort(polingSortFunc);
-    pollingList1.sort(polingSortFunc);
-    pollingList2.sort(polingSortFunc);
+    nextPollingList.sort(polingSortFunc);
+    nextPollingList1.sort(polingSortFunc);
+    nextPollingList2.sort(polingSortFunc);
+    const unspecifiedOpt = {
+      name: $_("Line.Unspecified") || "指定なし",
+      value: "",
+    };
+    pollingList = [unspecifiedOpt, ...nextPollingList];
+    pollingList1 = [unspecifiedOpt, ...nextPollingList1];
+    pollingList2 = [unspecifiedOpt, ...nextPollingList2];
     wait = false;
   };
 
   const close = () => {
+    confirmDisconnect = false;
     show = false;
   };
 
   const connect = async () => {
-    const r = await UpdateLine(line);
-    if (r) {
-      close();
+    if (isSubmitting || !line) {
+      return;
+    }
+    isSubmitting = true;
+    saveError = "";
+    try {
+      const w = Math.max(1, Math.min(5, Number(line.Width) || 2));
+      line.Width = w;
+      const r = await UpdateLine(line);
+      if (r) {
+        close();
+      } else {
+        saveError = $_("Line.SaveError") || "ラインの保存に失敗しました";
+      }
+    } catch (e: any) {
+      saveError = `${$_("Line.SaveError") || "ラインの保存に失敗しました"}: ${e?.message || e}`;
+    } finally {
+      isSubmitting = false;
     }
   };
 
   const disconnect = async () => {
-    const r = await DeleteLine(line.ID);
-    if (r) {
-      close();
-    } else {
+    if (isSubmitting || !line?.ID) {
+      return;
+    }
+    isSubmitting = true;
+    saveError = "";
+    try {
+      const r = await DeleteLine(line.ID);
+      if (r) {
+        close();
+      } else {
+        saveError = $_("Line.DisconnectError") || "ラインの切断に失敗しました";
+      }
+    } catch (e: any) {
+      saveError = `${$_("Line.DisconnectError") || "ラインの切断に失敗しました"}: ${e?.message || e}`;
+    } finally {
+      isSubmitting = false;
     }
   };
+
+  $: previewText = (() => {
+    if (!line) return "";
+    const pInfo =
+      line.PollingID && line.PollingID === savedPollingId
+        ? line.PollingInfo || ""
+        : "";
+    const memo = line.Info || "";
+    if (pInfo && memo && memo !== pInfo) {
+      return `${pInfo} (${memo})`;
+    }
+    return pInfo || memo;
+  })();
 
   let prevShow = false;
   $: {
     if (show && !prevShow) {
       onOpen();
     } else if (!show && prevShow) {
+      confirmDisconnect = false;
       dispatch("close", {});
     }
     prevShow = show;
@@ -158,14 +235,19 @@
       <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
         {$_("Line.EditLine")}
       </h3>
+      {#if saveError}
+        <div class="rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+          {saveError}
+        </div>
+      {/if}
       <div class="grid gap-4 mb-4 md:grid-cols-2">
         <Label class="space-y-2 text-xs">
           <span>{$_("Line.Node1")}</span>
-          <Input class="h-9 text-xs" bind:value={node1.Name} readonly size="sm" />
+          <Input class="h-9 text-xs" value={node1?.Name || nodeID1} readonly size="sm" />
         </Label>
         <Label class="space-y-2 text-xs">
           <span>{$_("Line.Node2")}</span>
-          <Input class="h-9 text-xs" bind:value={node2.Name} readonly size="sm" />
+          <Input class="h-9 text-xs" value={node2?.Name || nodeID2} readonly size="sm" />
         </Label>
       </div>
       <div class="grid gap-4 mb-4 md:grid-cols-2">
@@ -205,7 +287,7 @@
           </Label>
         </div>
       {/if}
-      <div class="grid gap-4 md:grid-cols-2">
+      <div class="grid gap-4 md:grid-cols-2 items-end">
         <Label class="space-y-2 text-xs">
           <span>{$_("Line.LineWidth")}</span>
           <Input
@@ -224,22 +306,72 @@
           </Label>
         {/if}
       </div>
-      <div class="flex justify-end space-x-2 mr-2">
+      {#if previewText || (line.PollingID && line.PollingID !== savedPollingId)}
+        <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-3 py-2 text-xs">
+          <span class="font-semibold text-slate-600 dark:text-slate-300">
+            {$_("Line.PreviewLabel") || "マップ表示プレビュー"}:
+          </span>
+          {#if previewText}
+            <span class="ml-1 font-mono font-semibold text-cyan-700 dark:text-cyan-300">{previewText}</span>
+          {/if}
+          {#if line.PollingID && line.PollingID !== savedPollingId}
+            <span class="ml-1 text-[11px] text-slate-500 dark:text-slate-400">
+              ({$_("Line.PreviewPending") || "更新後に計測値が表示されます"})
+            </span>
+          {/if}
+        </div>
+      {/if}
+      <div class="flex justify-end items-center space-x-2 mr-2">
         {#if line.ID != ""}
-          <GradientButton
-            shadow
-            color="red"
-            type="button"
-            onclick={disconnect}
-            size="xs"
-          >
-            <Icon path={icons.mdiLanDisconnect} size={1} />
-            {$_("Line.Disconnect")}
-          </GradientButton>
+          {#if !confirmDisconnect}
+            <GradientButton
+              shadow
+              color="red"
+              type="button"
+              disabled={isSubmitting}
+              onclick={() => {
+                confirmDisconnect = true;
+              }}
+              size="xs"
+            >
+              <Icon path={icons.mdiLanDisconnect} size={1} />
+              {$_("Line.Disconnect")}
+            </GradientButton>
+          {:else}
+            <div class="flex items-center space-x-1.5 rounded-lg border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1">
+              <span class="text-xs font-semibold text-rose-700 dark:text-rose-300">
+                {$_("Line.DisconnectConfirmShort") || "切断しますか?"}
+              </span>
+              <GradientButton
+                shadow
+                color="red"
+                type="button"
+                disabled={isSubmitting}
+                onclick={disconnect}
+                size="xs"
+              >
+                <Icon path={icons.mdiLanDisconnect} size={1} />
+                {$_("Line.Disconnect")}
+              </GradientButton>
+              <GradientButton
+                shadow
+                color="teal"
+                type="button"
+                disabled={isSubmitting}
+                onclick={() => {
+                  confirmDisconnect = false;
+                }}
+                size="xs"
+              >
+                {$_("Line.Cancel")}
+              </GradientButton>
+            </div>
+          {/if}
           <GradientButton
             shadow
             color="blue"
             type="button"
+            disabled={isSubmitting}
             onclick={connect}
             size="xs"
           >
@@ -250,6 +382,7 @@
           <GradientButton
             color="blue"
             type="button"
+            disabled={isSubmitting}
             onclick={connect}
             size="xs"
           >
@@ -263,6 +396,7 @@
           size="xs"
           color="lime"
           class="ml-2"
+          disabled={isSubmitting}
           onclick={() => {
             showHelp = true;
           }}
@@ -276,6 +410,7 @@
           shadow
           color="teal"
           type="button"
+          disabled={isSubmitting}
           onclick={close}
           size="xs"
         >

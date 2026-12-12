@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/dustin/go-humanize"
 	"github.com/twsnmp/twsnmpfk/datastore"
 )
 
@@ -103,5 +104,149 @@ func TestUpdateLineState(t *testing.T) {
 	l2 = datastore.GetLine(line2.ID)
 	if l2.State1 != "unknown" {
 		t.Errorf("expected line2.State1 to be 'unknown' when node is unknown, got '%s'", l2.State1)
+	}
+	datastore.CloseDB()
+}
+
+func TestUpdateLineStateInfoFormatting(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	td, err := os.MkdirTemp("", "twsnmpfk_map_info_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(td)
+
+	wg := &sync.WaitGroup{}
+	datastore.Init(ctx, td, wg)
+	defer datastore.CloseDB()
+
+	n1 := &datastore.NodeEnt{Name: "N1", State: "normal"}
+	n2 := &datastore.NodeEnt{Name: "N2", State: "normal"}
+	if err := datastore.AddNode(n1); err != nil {
+		t.Fatal(err)
+	}
+	if err := datastore.AddNode(n2); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Traffic polling (bps + obps in Bytes/sec) preserves static Info and clamps Width >= 1
+	pTraffic := &datastore.PollingEnt{
+		NodeID: n1.ID,
+		Name:   "Traffic",
+		Type:   "snmp",
+		State:  "normal",
+	}
+	if err := datastore.AddPolling(pTraffic); err != nil {
+		t.Fatal(err)
+	}
+	pTraffic.Result = map[string]interface{}{
+		"bps":  float64(100),
+		"obps": float64(5000000),
+	}
+	lineTraffic := &datastore.LineEnt{
+		NodeID1:   n1.ID,
+		NodeID2:   n2.ID,
+		PollingID: pTraffic.ID,
+		Width:     1,
+		Info:      "Uplink",
+	}
+	if err := datastore.AddLine(lineTraffic); err != nil {
+		t.Fatal(err)
+	}
+
+	// 2. PING RTT + loss formatting
+	pPing := &datastore.PollingEnt{
+		NodeID: n1.ID,
+		Name:   "Ping",
+		Type:   "ping",
+		Mode:   "smoke",
+		State:  "warn",
+	}
+	if err := datastore.AddPolling(pPing); err != nil {
+		t.Fatal(err)
+	}
+	pPing.Result = map[string]interface{}{
+		"rtt":  float64(1500000),
+		"loss": float64(10),
+	}
+	linePing := &datastore.LineEnt{
+		NodeID1:   n1.ID,
+		NodeID2:   n2.ID,
+		PollingID: pPing.ID,
+		Width:     2,
+	}
+	if err := datastore.AddLine(linePing); err != nil {
+		t.Fatal(err)
+	}
+
+	// 3. PPS, rate, val, count, and state fallback
+	pPps := &datastore.PollingEnt{NodeID: n1.ID, Name: "PPS", Type: "snmp", State: "normal"}
+	pRate := &datastore.PollingEnt{NodeID: n1.ID, Name: "Rate", Type: "snmp", State: "normal"}
+	pVal := &datastore.PollingEnt{NodeID: n1.ID, Name: "Val", Type: "snmp", State: "normal"}
+	pCount := &datastore.PollingEnt{NodeID: n1.ID, Name: "Count", Type: "syslog", State: "normal"}
+	pStateOnly := &datastore.PollingEnt{NodeID: n1.ID, Name: "StateOnly", Type: "tcp", State: "high"}
+	for _, p := range []*datastore.PollingEnt{pPps, pRate, pVal, pCount, pStateOnly} {
+		if err := datastore.AddPolling(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pPps.Result = map[string]interface{}{"pps": float64(1250)}
+	pRate.Result = map[string]interface{}{"rate": float64(98.5)}
+	pVal.Result = map[string]interface{}{"val": float64(42)}
+	pCount.Result = map[string]interface{}{"count": float64(7)}
+
+	addTestLine := func(pid string) *datastore.LineEnt {
+		l := &datastore.LineEnt{NodeID1: n1.ID, NodeID2: n2.ID, PollingID: pid, Width: 2}
+		if err := datastore.AddLine(l); err != nil {
+			t.Fatal(err)
+		}
+		return l
+	}
+	lPps := addTestLine(pPps.ID)
+	lRate := addTestLine(pRate.ID)
+	lVal := addTestLine(pVal.ID)
+	lCount := addTestLine(pCount.ID)
+	lStateOnly := addTestLine(pStateOnly.ID)
+
+	UpdateLineState()
+
+	gotTraffic := datastore.GetLine(lineTraffic.ID)
+	wantTrafficInfo := humanize.Bytes(100) + "PS/" + humanize.Bytes(5000000) + "PS"
+	if gotTraffic.PollingInfo != wantTrafficInfo {
+		t.Errorf("got PollingInfo=%q, want %q", gotTraffic.PollingInfo, wantTrafficInfo)
+	}
+	if gotTraffic.Info != "Uplink" {
+		t.Errorf("expected static Info='Uplink' preserved, got %q", gotTraffic.Info)
+	}
+	if gotTraffic.Width != 1 {
+		t.Errorf("expected minimum Width=1 for low traffic, got %d", gotTraffic.Width)
+	}
+
+	gotPing := datastore.GetLine(linePing.ID)
+	if gotPing.PollingInfo != "1.5 ms (10% loss)" || gotPing.State != "warn" {
+		t.Errorf("unexpected ping line state: %+v", gotPing)
+	}
+	if datastore.GetLine(lPps.ID).PollingInfo != "1,250PPS" {
+		t.Errorf("unexpected pps PollingInfo: %q", datastore.GetLine(lPps.ID).PollingInfo)
+	}
+	if datastore.GetLine(lRate.ID).PollingInfo != "98.5%" {
+		t.Errorf("unexpected rate PollingInfo: %q", datastore.GetLine(lRate.ID).PollingInfo)
+	}
+	if datastore.GetLine(lVal.ID).PollingInfo != "42" {
+		t.Errorf("unexpected val PollingInfo: %q", datastore.GetLine(lVal.ID).PollingInfo)
+	}
+	if datastore.GetLine(lCount.ID).PollingInfo != "7" {
+		t.Errorf("unexpected count PollingInfo: %q", datastore.GetLine(lCount.ID).PollingInfo)
+	}
+	if datastore.GetLine(lStateOnly.ID).PollingInfo != "HIGH" {
+		t.Errorf("unexpected state-only PollingInfo: %q", datastore.GetLine(lStateOnly.ID).PollingInfo)
+	}
+
+	// Clearing PollingID resets PollingInfo
+	gotTraffic.PollingID = ""
+	UpdateLineState()
+	if gotTraffic.PollingInfo != "" {
+		t.Errorf("expected PollingInfo cleared when PollingID is empty, got %q", gotTraffic.PollingInfo)
 	}
 }

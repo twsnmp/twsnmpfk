@@ -429,6 +429,7 @@ export namespace backend {
 	    Width: number;
 	    State: string;
 	    Info: string;
+	    PollingInfo?: string;
 	    Port: string;
 	    Confidence: string;
 	    Reason: string;
@@ -450,6 +451,7 @@ export namespace backend {
 	        this.Width = source["Width"];
 	        this.State = source["State"];
 	        this.Info = source["Info"];
+	        this.PollingInfo = source["PollingInfo"];
 	        this.Port = source["Port"];
 	        this.Confidence = source["Confidence"];
 	        this.Reason = source["Reason"];
@@ -1254,6 +1256,7 @@ export namespace datastore {
 	    Width: number;
 	    State: string;
 	    Info: string;
+	    PollingInfo?: string;
 	    Port: string;
 	
 	    static createFrom(source: any = {}) {
@@ -1273,6 +1276,7 @@ export namespace datastore {
 	        this.Width = source["Width"];
 	        this.State = source["State"];
 	        this.Info = source["Info"];
+	        this.PollingInfo = source["PollingInfo"];
 	        this.Port = source["Port"];
 	    }
 	}

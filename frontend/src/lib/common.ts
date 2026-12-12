@@ -473,3 +473,15 @@ export const renderSLA = (sla: number, type?: string) => {
   return sla.toFixed(3) + "%";
 };
 
+export const formatLineDisplayInfo = (line: any): string => {
+  if (!line) {
+    return "";
+  }
+  const pInfo = line.PollingInfo || line.polling_info || "";
+  const memo = line.Info || line.info || "";
+  if (pInfo && memo && memo !== pInfo) {
+    return `${pInfo} (${memo})`;
+  }
+  return pInfo || memo;
+};
+

@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
+	"html"
 	_ "image/jpeg"
 	_ "image/png"
 	"log"
@@ -876,10 +877,10 @@ func (a *App) ExportMap(format string, pngBase64 string) (string, error) {
 				svgBuf.WriteString(fmt.Sprintf(`<line x1="%f" y1="%f" x2="%f" y2="%f" stroke="%s" stroke-width="%s" />`,
 					x1, y1, x2, y2, color, strokeWidth))
 
-				if l.Info != "" {
+				if infoStr := datastore.FormatLineDisplayInfo(l); infoStr != "" {
 					midX := (x1 + x2) / 2
 					midY := (y1 + y2) / 2
-					svgBuf.WriteString(fmt.Sprintf(`<text x="%f" y="%f" text-anchor="middle" font-size="10" fill="#64748b">%s</text>`, midX, midY-5, l.Info))
+					svgBuf.WriteString(fmt.Sprintf(`<text x="%f" y="%f" text-anchor="middle" font-size="10" fill="#64748b">%s</text>`, midX, midY-5, html.EscapeString(infoStr)))
 				}
 			}
 			return true
@@ -1097,7 +1098,7 @@ func (a *App) ExportMap(format string, pngBase64 string) (string, error) {
 			drawioBuf.WriteString(fmt.Sprintf(`
         <mxCell id="%s" value="%s" style="%s" edge="1" parent="1" source="%s" target="%s">
           <mxGeometry relative="1" as="geometry" />
-        </mxCell>`, l.ID, l.Info, style, l.NodeID1, l.NodeID2))
+        </mxCell>`, l.ID, html.EscapeString(datastore.FormatLineDisplayInfo(l)), style, l.NodeID1, l.NodeID2))
 			return true
 		})
 

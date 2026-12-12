@@ -188,33 +188,128 @@ func UpdateLineState() {
 		}
 		l.State1 = s1
 		l.State2 = s2
+		l.PollingInfo = ""
 		if l.PollingID != "" {
 			if p := datastore.GetPolling(l.PollingID); p != nil {
 				l.State = p.State
-				if v, ok := p.Result["bps"]; ok {
-					if vf, ok := v.(float64); ok {
-						l.Width = int(vf / (1024 * 1024 * 10))
-						if l.Width > 5 {
-							l.Width = 5
-						}
-						l.Info = humanize.Bytes(uint64(vf)) + "PS"
-					}
-				} else {
-					if v, ok := p.Result["pps"]; ok {
-						if vf, ok := v.(float64); ok {
-							l.Info = humanize.Commaf(vf) + "PPS"
-						}
-					}
-				}
-				if v, ok := p.Result["obps"]; ok {
-					if vf, ok := v.(float64); ok {
-						l.Info += "/" + humanize.Bytes(uint64(vf)) + "PS"
-					}
+				info, width := formatLinePollingInfo(p)
+				l.PollingInfo = info
+				if width > 0 {
+					l.Width = width
 				}
 			}
 		}
 		return true
 	})
+}
+
+func toFloat64Value(val any) (float64, bool) {
+	switch tv := val.(type) {
+	case float64:
+		return tv, true
+	case float32:
+		return float64(tv), true
+	case int64:
+		return float64(tv), true
+	case int:
+		return float64(tv), true
+	case uint64:
+		return float64(tv), true
+	default:
+		return 0, false
+	}
+}
+
+func formatLinePollingInfo(p *datastore.PollingEnt) (string, int) {
+	if p == nil {
+		return "", 0
+	}
+	if p.Result != nil {
+		// twsnmpfk stores bps/obps in Bytes/sec (ifInOctets/ifOutOctets per second)
+		if val, ok := p.Result["bps"]; ok {
+			if bps, ok := toFloat64Value(val); ok && bps >= 0 {
+				w := int(bps / (1024 * 1024 * 10))
+				if w > 5 {
+					w = 5
+				}
+				if w < 1 {
+					w = 1
+				}
+				info := humanize.Bytes(uint64(bps)) + "PS"
+				if obpsVal, ok := p.Result["obps"]; ok {
+					if obps, ok := toFloat64Value(obpsVal); ok && obps >= 0 {
+						info += "/" + humanize.Bytes(uint64(obps)) + "PS"
+					}
+				}
+				return info, w
+			}
+		}
+		if val, ok := p.Result["pps"]; ok {
+			if pps, ok := toFloat64Value(val); ok && pps >= 0 {
+				return humanize.Commaf(pps) + "PPS", 0
+			}
+		}
+		if val, ok := p.Result["rtt"]; ok {
+			if rttNs, ok := toFloat64Value(val); ok && rttNs > 0 {
+				var info string
+				if rttNs >= 1e9 {
+					info = fmt.Sprintf("%.2f s", rttNs/1e9)
+				} else if rttNs >= 1e6 {
+					info = fmt.Sprintf("%.1f ms", rttNs/1e6)
+				} else if rttNs >= 1e3 {
+					info = fmt.Sprintf("%.0f µs", rttNs/1e3)
+				} else {
+					info = fmt.Sprintf("%.0f ns", rttNs)
+				}
+				if lossVal, ok := p.Result["loss"]; ok {
+					if loss, ok := toFloat64Value(lossVal); ok && (loss > 0 || p.Mode == "smoke") {
+						info = fmt.Sprintf("%s (%.0f%% loss)", info, loss)
+					}
+				}
+				return info, 0
+			}
+		}
+		if lossVal, ok := p.Result["loss"]; ok {
+			if loss, ok := toFloat64Value(lossVal); ok && loss > 0 {
+				return fmt.Sprintf("%.0f%% loss", loss), 0
+			}
+		}
+		if val, ok := p.Result["rate"]; ok {
+			if rate, ok := toFloat64Value(val); ok {
+				return fmt.Sprintf("%.1f%%", rate), 0
+			}
+		}
+		if val, ok := p.Result["errorRate"]; ok {
+			if rate, ok := toFloat64Value(val); ok {
+				return fmt.Sprintf("%.1f%%", rate), 0
+			}
+		}
+		if val, ok := p.Result["val"]; ok {
+			if v, ok := toFloat64Value(val); ok {
+				if v == float64(int64(v)) {
+					return fmt.Sprintf("%.0f", v), 0
+				}
+				return fmt.Sprintf("%.2f", v), 0
+			}
+		}
+		if val, ok := p.Result["avg"]; ok {
+			if v, ok := toFloat64Value(val); ok {
+				if v == float64(int64(v)) {
+					return fmt.Sprintf("%.0f", v), 0
+				}
+				return fmt.Sprintf("%.2f", v), 0
+			}
+		}
+		if val, ok := p.Result["count"]; ok {
+			if c, ok := toFloat64Value(val); ok {
+				return fmt.Sprintf("%.0f", c), 0
+			}
+		}
+	}
+	if p.State != "" {
+		return strings.ToUpper(p.State), 0
+	}
+	return "", 0
 }
 
 func checkNewVersion() {

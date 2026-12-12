@@ -622,7 +622,19 @@
     "Connect": "接続",
     "Cancel": "キャンセル",
     "Disconnect": "切断",
-    "Help": "ヘルプ"
+    "Help": "ヘルプ",
+    "Unspecified": "指定なし",
+    "PreviewLabel": "マップ表示プレビュー",
+    "PreviewPending": "更新後に計測値が表示されます",
+    "DisconnectConfirmShort": "切断しますか?",
+    "SaveError": "ラインの保存に失敗しました",
+    "DisconnectError": "ラインの切断に失敗しました",
+    "ContextEdit": "ライン編集",
+    "ContextPollingDetail1": "ノード1 ポーリング詳細",
+    "ContextPollingDetail2": "ノード2 ポーリング詳細",
+    "ContextInfoPollingDetail": "情報表示ポーリング詳細",
+    "ContextCorrelation": "2ノード間の相関分析",
+    "ContextDisconnect": "ラインを切断"
   },
   "Map": {
     "AddNode": "新規ノード",

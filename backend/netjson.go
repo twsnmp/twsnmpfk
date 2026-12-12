@@ -131,8 +131,8 @@ func BuildNetJSON(mapName string, includeMetrics bool) *NetJSONGraph {
 			"state": l.State,
 			"width": l.Width,
 		}
-		if l.Info != "" {
-			props["info"] = l.Info
+		if infoStr := datastore.FormatLineDisplayInfo(l); infoStr != "" {
+			props["info"] = infoStr
 		}
 		if l.Port != "" {
 			props["port"] = l.Port

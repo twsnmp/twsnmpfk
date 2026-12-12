@@ -98,3 +98,14 @@ Menu displayed when multiple nodes are selected and right-clicked.
 * **[Horizontal]** : Align selected nodes horizontally.
 * **[Vertical]** : Align selected nodes vertically.
 * **[Circle]** : Arrange selected nodes in a circle.
+
+## Line Menu
+
+Menu displayed when right-clicking a connection line on the map (hovering over a line displays a tooltip with endpoint and polling details, and double-clicking opens the line editor).
+
+* **[Edit Line]** : Open the line configuration editor.
+* **[Node 1 Polling Detail]** : Open the polling detail report for Node 1's endpoint monitor.
+* **[Node 2 Polling Detail]** : Open the polling detail report for Node 2's endpoint monitor.
+* **[Info Polling Detail]** : Open the polling detail report for the info polling monitor.
+* **[Correlation Analysis]** : Open pair correlation analysis between the two endpoint pollings.
+* **[Disconnect Line]** : Remove the connection line (requires confirmation).

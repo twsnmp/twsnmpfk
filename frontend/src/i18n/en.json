@@ -638,7 +638,19 @@
     "Port": "Port",
     "Update": "Update",
     "Disconnect": "Disconnect",
-    "Help": "Help"
+    "Help": "Help",
+    "Unspecified": "Unspecified",
+    "PreviewLabel": "Map Display Preview",
+    "PreviewPending": "Measurement will appear after update",
+    "DisconnectConfirmShort": "Disconnect?",
+    "SaveError": "Failed to save line",
+    "DisconnectError": "Failed to disconnect line",
+    "ContextEdit": "Edit Line",
+    "ContextPollingDetail1": "Node 1 Polling Detail",
+    "ContextPollingDetail2": "Node 2 Polling Detail",
+    "ContextInfoPollingDetail": "Info Polling Detail",
+    "ContextCorrelation": "Correlation Analysis",
+    "ContextDisconnect": "Disconnect Line"
   },
   "Map": {
     "AddDrawItem": "Draw item",

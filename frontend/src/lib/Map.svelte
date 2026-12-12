@@ -51,7 +51,17 @@
   import MIBBrowser from "./MIBBrowser.svelte";
   import GNMITool from "./GNMITool.svelte";
   import NodeDiagnoseDialog from "./NodeDiagnoseDialog.svelte";
+  import PollingReport from "./PollingReport.svelte";
+  import Correlation from "./Correlation.svelte";
+  import { getStateColor, formatLineDisplayInfo } from "./common";
   import { _ } from "svelte-i18n";
+  import {
+    GetNodes,
+    GetNetworks,
+    GetPollings,
+    DeleteLine,
+    GetSettings,
+  } from "../../wailsjs/go/main/App";
   import type { datastore } from "wailsjs/go/models";
 
   let map: any;
@@ -62,6 +72,21 @@
   let showDrawItemMenu: boolean = false;
   let showNetworkMenu: boolean = false;
   let showFormatNodesMenu: boolean = false;
+  let showLineMenu: boolean = false;
+  let confirmDisconnectLine: boolean = false;
+  let contextTargetLine: any = null;
+  let hoveredLine: any = null;
+  let hoverX: number = 0;
+  let hoverY: number = 0;
+  let isLocked: boolean = false;
+  let nodeMap: Record<string, any> = {};
+  let networkMap: Record<string, any> = {};
+  let pollingMap: Record<string, any> = {};
+  let showPollingReport: boolean = false;
+  let detailPollingID: string = "";
+  let showCorrelationModal: boolean = false;
+  let corrPollingID1: string = "";
+  let corrPollingID2: string = "";
   let showEditNode: boolean = false;
   let selectedNode: string = "";
   let showAIDiagnose: boolean = false;
@@ -111,7 +136,9 @@
     showDiscover ||
     showGrid ||
     showExportModal ||
-    showEditBackImage;
+    showEditBackImage ||
+    showPollingReport ||
+    showCorrelationModal;
 
   let prevHasOpenDialog = false;
   $: {
@@ -191,6 +218,12 @@
   };
 
   onMount(async () => {
+    try {
+      const s = await GetSettings();
+      isLocked = !!(s && s.Lock);
+    } catch {
+      isLocked = false;
+    }
     await checkAI();
     refreshCount = 0;
     await initMAP(map, callBack);
@@ -224,10 +257,117 @@
   let mapPosX = 0;
   let mapPosY = 0;
 
+  const hideAllMenus = () => {
+    showMapMenu = false;
+    showNetworkMenu = false;
+    showNodeMenu = false;
+    showDrawItemMenu = false;
+    showFormatNodesMenu = false;
+    showLineMenu = false;
+    confirmDisconnectLine = false;
+  };
+
+  const getLineEndpointName = (id?: string): string => {
+    if (!id) return "-";
+    if (id.startsWith("NET:")) {
+      const nid = id.slice(4);
+      return networkMap[nid]?.Name || nid;
+    }
+    return nodeMap[id]?.Name || id;
+  };
+
+  const getLinePollingLabel = (endpointId?: string, pollingId?: string): string => {
+    if (!pollingId) return "-";
+    if (endpointId?.startsWith("NET:")) {
+      const nid = endpointId.slice(4);
+      const pt = networkMap[nid]?.Ports?.find((item: any) => item.ID === pollingId);
+      return pt ? pt.Name : pollingId;
+    }
+    const p = pollingMap[pollingId];
+    return p ? `${p.Name} (${p.Type})` : pollingId;
+  };
+
+  const openLinePollingDetail = (pid?: string) => {
+    if (!pid) return;
+    detailPollingID = pid;
+    showPollingReport = true;
+    showLineMenu = false;
+    confirmDisconnectLine = false;
+  };
+
+  const openLineCorrelation = () => {
+    if (!contextTargetLine) return;
+    corrPollingID1 = contextTargetLine.PollingID1 || "";
+    corrPollingID2 = contextTargetLine.PollingID2 || "";
+    showCorrelationModal = true;
+    showLineMenu = false;
+    confirmDisconnectLine = false;
+  };
+
+  const handleEditTargetLine = () => {
+    if (!contextTargetLine || isLocked) return;
+    selectedLineID = contextTargetLine.ID || "";
+    selectedLineNode1 = contextTargetLine.NodeID1 || "";
+    selectedLineNode2 = contextTargetLine.NodeID2 || "";
+    showEditLine = true;
+    setMapReadOnly(true);
+    showLineMenu = false;
+    confirmDisconnectLine = false;
+  };
+
+  const execDisconnectLine = async () => {
+    const lid = contextTargetLine?.ID || "";
+    showLineMenu = false;
+    confirmDisconnectLine = false;
+    contextTargetLine = null;
+    if (!lid || isLocked) return;
+    await DeleteLine(lid).catch(console.error);
+    refreshMap();
+  };
+
   const callBack = (p: any) => {
+    if (p.Cmd === "lineHover") {
+      hoveredLine = p.line || null;
+      if (p.line) {
+        hoverX = Math.min((p.x ?? 0) + 14, window.innerWidth - 290);
+        hoverY = Math.min((p.y ?? 0) + 14, window.innerHeight - 170);
+      }
+      return;
+    }
     refreshCount = 0;
     switch (p.Cmd) {
+      case "lineContextMenu":
+        hoveredLine = null;
+        hideAllMenus();
+        contextTargetLine = p.line || null;
+        if (!contextTargetLine) break;
+        if (map) {
+          const bcr = map.getBoundingClientRect();
+          const menuWidth = 220;
+          const menuHeight = 250;
+          const relX = p.x - bcr.left;
+          const relY = p.y - bcr.top;
+          posX = relX + menuWidth > bcr.width ? Math.max(10, relX - menuWidth) : relX;
+          posY = relY + menuHeight > bcr.height ? Math.max(10, relY - menuHeight) : relY;
+        } else {
+          posX = p.x;
+          posY = p.y;
+        }
+        showLineMenu = true;
+        break;
+      case "lineDoubleClicked":
+        if (!isLocked && p.line?.ID) {
+          hoveredLine = null;
+          selectedLineID = p.line.ID;
+          selectedLineNode1 = p.line.NodeID1 || "";
+          selectedLineNode2 = p.line.NodeID2 || "";
+          showEditLine = true;
+          setMapReadOnly(true);
+        }
+        break;
       case "contextMenu":
+        hoveredLine = null;
+        hideAllMenus();
         if (map) {
           const bcr = map.getBoundingClientRect();
           const menuWidth = 190;
@@ -296,6 +436,8 @@
         deleteNodes(p.Param);
         break;
       case "formatNodes":
+        hoveredLine = null;
+        hideAllMenus();
         if (map) {
           const bcr = map.getBoundingClientRect();
           const menuWidth = 180;
@@ -350,6 +492,22 @@
 
     try {
       await updateMAP();
+      const [ns, nws, ps] = await Promise.all([
+        GetNodes().catch(() => ({})),
+        GetNetworks().catch(() => ({})),
+        GetPollings("").catch(() => []),
+      ]);
+      nodeMap = ns || {};
+      networkMap = nws || {};
+      const nextPollingMap: Record<string, any> = {};
+      if (Array.isArray(ps)) {
+        for (const item of ps) {
+          if (item && item.ID) {
+            nextPollingMap[item.ID] = item;
+          }
+        }
+      }
+      pollingMap = nextPollingMap;
     } catch (e) {
       console.error("refreshMap error:", e);
     } finally {
@@ -1103,6 +1261,113 @@
   </div>
 {/if}
 
+{#if showLineMenu && contextTargetLine}
+  {@const linePid1 = contextTargetLine.PollingID1 || ""}
+  {@const linePid2 = contextTargetLine.PollingID2 || ""}
+  {@const lineInfoPid = contextTargetLine.PollingID || ""}
+  {@const lineNid1 = contextTargetLine.NodeID1 || ""}
+  {@const lineNid2 = contextTargetLine.NodeID2 || ""}
+  <!-- svelte-ignore a11y-click-events-have-key-events -->
+  <div class="block z-50" style="position: absolute; left:{posX}px;top: {posY}px">
+    <div
+      class="bg-slate-800/95 text-slate-200 border border-slate-700/80 shadow-2xl backdrop-blur-md rounded-xl p-1.5 min-w-[205px] space-y-0.5 select-none text-xs"
+    >
+      {#if !isLocked}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-200 font-medium"
+          onclick={handleEditTargetLine}
+        >
+          <span class="text-cyan-400"><Icon path={icons.mdiPencil} size={0.7} /></span>
+          <div>{$_("Line.ContextEdit") || "ライン編集"}</div>
+        </div>
+      {/if}
+      {#if linePid1 && !lineNid1.startsWith("NET:")}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+          onclick={() => openLinePollingDetail(linePid1)}
+        >
+          <span class="text-emerald-400"><Icon path={icons.mdiLanCheck} size={0.7} /></span>
+          <div>{$_("Line.ContextPollingDetail1") || "ノード1 ポーリング詳細"}</div>
+        </div>
+      {/if}
+      {#if linePid2 && !lineNid2.startsWith("NET:")}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+          onclick={() => openLinePollingDetail(linePid2)}
+        >
+          <span class="text-emerald-400"><Icon path={icons.mdiLanCheck} size={0.7} /></span>
+          <div>{$_("Line.ContextPollingDetail2") || "ノード2 ポーリング詳細"}</div>
+        </div>
+      {/if}
+      {#if lineInfoPid}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+          onclick={() => openLinePollingDetail(lineInfoPid)}
+        >
+          <span class="text-sky-400"><Icon path={icons.mdiInformationOutline} size={0.7} /></span>
+          <div>{$_("Line.ContextInfoPollingDetail") || "情報表示ポーリング詳細"}</div>
+        </div>
+      {/if}
+      {#if linePid1 && linePid2 && !lineNid1.startsWith("NET:") && !lineNid2.startsWith("NET:")}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+          onclick={openLineCorrelation}
+        >
+          <span class="text-indigo-400"><Icon path={icons.mdiChartScatterPlot} size={0.7} /></span>
+          <div>{$_("Line.ContextCorrelation") || "2ノード間の相関分析"}</div>
+        </div>
+      {/if}
+      {#if !isLocked}
+        <div class="border-t border-slate-700/60 my-1"></div>
+        {#if !confirmDisconnectLine}
+          <!-- svelte-ignore a11y-no-static-element-interactions -->
+          <div
+            class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 text-rose-400 hover:bg-rose-500/20 hover:text-rose-300"
+            onclick={(e) => {
+              e.stopPropagation();
+              confirmDisconnectLine = true;
+            }}
+          >
+            <span class="text-rose-400"><Icon path={icons.mdiLanDisconnect} size={0.7} /></span>
+            <div>{$_("Line.ContextDisconnect") || "ラインを切断"}</div>
+          </div>
+        {:else}
+          <!-- svelte-ignore a11y-no-static-element-interactions -->
+          <div
+            class="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-rose-950/60 border border-rose-500/40"
+            onclick={(e) => e.stopPropagation()}
+          >
+            <span class="text-rose-300 font-semibold truncate">{$_("Line.DisconnectConfirmShort") || "切断?"}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white font-semibold transition-colors"
+                onclick={execDisconnectLine}
+              >
+                {$_("Line.Disconnect")}
+              </button>
+              <button
+                type="button"
+                class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 transition-colors"
+                onclick={() => {
+                  confirmDisconnectLine = false;
+                }}
+              >
+                {$_("Line.Cancel")}
+              </button>
+            </div>
+          </div>
+        {/if}
+      {/if}
+    </div>
+  </div>
+{/if}
+
 <Discover
   bind:show={showDiscover}
   posX={mapPosX}
@@ -1301,6 +1566,65 @@
 
 <BackImageModal bind:show={showEditBackImage} onSave={refreshMap} />
 
+<PollingReport bind:show={showPollingReport} id={detailPollingID} />
+
+<Modal
+  bind:open={showCorrelationModal}
+  size="xl"
+  dismissable={true}
+  outsideclose={false}
+  class="w-full"
+>
+  <div class="flex flex-col space-y-2">
+    <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
+      <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">
+        {$_("Correlation.ModalTitle") || "ポーリング間相関分析"}
+      </span>
+    </div>
+    {#if showCorrelationModal}
+      <Correlation
+        modalMode={true}
+        initialMode="pair"
+        initialPollingID1={corrPollingID1}
+        initialPollingID2={corrPollingID2}
+      />
+    {/if}
+  </div>
+</Modal>
+
+{#if hoveredLine && !showLineMenu && !showMapMenu && !showNodeMenu && !showDrawItemMenu && !showNetworkMenu && !showFormatNodesMenu && !hasOpenDialog}
+  {@const hlNid1 = hoveredLine.NodeID1 || ""}
+  {@const hlNid2 = hoveredLine.NodeID2 || ""}
+  {@const hlPid1 = hoveredLine.PollingID1 || ""}
+  {@const hlPid2 = hoveredLine.PollingID2 || ""}
+  {@const hlInfo = formatLineDisplayInfo(hoveredLine)}
+  <div
+    class="pointer-events-none fixed z-40 min-w-[210px] max-w-[300px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/95 dark:bg-slate-900/95 px-3 py-2.5 text-[11px] shadow-xl backdrop-blur-md space-y-1.5"
+    style="left: {hoverX}px; top: {hoverY}px;"
+  >
+    <div class="font-bold text-slate-800 dark:text-slate-100 truncate">
+      {getLineEndpointName(hlNid1)} ↔ {getLineEndpointName(hlNid2)}
+    </div>
+    {#if hlPid1}
+      <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate">
+        <span class="h-2 w-2 rounded-full shrink-0" style="background-color: {getStateColor(hoveredLine.State1 || hoveredLine.State || 'normal')}"></span>
+        <span class="truncate">{getLineEndpointName(hlNid1)}: {getLinePollingLabel(hlNid1, hlPid1)}</span>
+      </div>
+    {/if}
+    {#if hlPid2}
+      <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 truncate">
+        <span class="h-2 w-2 rounded-full shrink-0" style="background-color: {getStateColor(hoveredLine.State2 || hoveredLine.State || 'normal')}"></span>
+        <span class="truncate">{getLineEndpointName(hlNid2)}: {getLinePollingLabel(hlNid2, hlPid2)}</span>
+      </div>
+    {/if}
+    {#if hlInfo}
+      <div class="pt-1 border-t border-slate-200 dark:border-slate-800 font-mono text-[10px] text-cyan-700 dark:text-cyan-300 truncate">
+        {hlInfo}
+      </div>
+    {/if}
+  </div>
+{/if}
+
 <Modal bind:open={showExportModal} size="md" dismissable={false} outsideclose={false} class="w-full">
   <div class="p-6">
     <h3 class="text-lg font-bold text-sky-400 mb-2">{$_("Map.ExportTitle")}</h3>
@@ -1377,11 +1701,7 @@
 
 <svelte:window
   onclick={() => {
-    showMapMenu = false;
-    showNetworkMenu = false;
-    showNodeMenu = false;
-    showDrawItemMenu = false;
-    showFormatNodesMenu = false;
+    hideAllMenus();
     refreshCount = 0;
   }}
 />
