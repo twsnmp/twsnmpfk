@@ -2943,8 +2943,12 @@
 .1.3.6.1.4.1.9.9.13.1.3.1.3
 .iso.org.dod.internet.private.enterprises.cisco.ciscoEnvMonTemperatureStatusValue
 .1.3.6.1.4.1.9.9.13.1.4.1.2
+.iso.org.dod.internet.private.enterprises.cisco.ciscoEnvMonFanStatusDescr
+.1.3.6.1.4.1.9.9.13.1.4.1.3
 .iso.org.dod.internet.private.enterprises.cisco.ciscoEnvMonFanState
 .1.3.6.1.4.1.9.9.13.1.5.1.2
+.iso.org.dod.internet.private.enterprises.cisco.ciscoEnvMonSupplyStatusDescr
+.1.3.6.1.4.1.9.9.13.1.5.1.3
 .iso.org.dod.internet.private.enterprises.cisco.ciscoEnvMonSupplyState
 .1.3.6.1.4.1.1182
 .iso.org.dod.internet.private.enterprises.yamaha
