@@ -220,28 +220,112 @@ func toFloat64Value(val any) (float64, bool) {
 	}
 }
 
+func formatBitsPerSec(bytesPerSec float64) string {
+	if bytesPerSec < 0 {
+		bytesPerSec = 0
+	}
+	bitsPerSec := bytesPerSec * 8.0
+	switch {
+	case bitsPerSec < 1000:
+		return fmt.Sprintf("%.0f bps", bitsPerSec)
+	case bitsPerSec < 1000*1000:
+		return fmt.Sprintf("%.1f Kbps", bitsPerSec/1000.0)
+	case bitsPerSec < 1000*1000*1000:
+		return fmt.Sprintf("%.1f Mbps", bitsPerSec/(1000.0*1000.0))
+	default:
+		return fmt.Sprintf("%.1f Gbps", bitsPerSec/(1000.0*1000.0*1000.0))
+	}
+}
+
+func extractLineTrafficBytesPerSec(result map[string]interface{}) (inBps, outBps float64, hasIn, hasOut bool) {
+	if result == nil {
+		return 0, 0, false, false
+	}
+	if val, ok := result["bps"]; ok {
+		if v, ok := toFloat64Value(val); ok && v >= 0 {
+			inBps = v
+			hasIn = true
+		}
+	}
+	if val, ok := result["obps"]; ok {
+		if v, ok := toFloat64Value(val); ok && v >= 0 {
+			outBps = v
+			hasOut = true
+		}
+	}
+	if hasIn || hasOut {
+		return inBps, outBps, hasIn, hasOut
+	}
+	var hcIn, stdIn, hcOut, stdOut float64
+	var hasHCIn, hasStdIn, hasHCOut, hasStdOut bool
+	for k, val := range result {
+		if !strings.HasSuffix(k, "_PS") {
+			continue
+		}
+		v, ok := toFloat64Value(val)
+		if !ok || v < 0 {
+			continue
+		}
+		switch {
+		case k == "ifHCInOctets_PS" || strings.HasPrefix(k, "ifHCInOctets."):
+			hcIn += v
+			hasHCIn = true
+		case k == "ifInOctets_PS" || strings.HasPrefix(k, "ifInOctets."):
+			stdIn += v
+			hasStdIn = true
+		case k == "ifHCOutOctets_PS" || strings.HasPrefix(k, "ifHCOutOctets."):
+			hcOut += v
+			hasHCOut = true
+		case k == "ifOutOctets_PS" || strings.HasPrefix(k, "ifOutOctets."):
+			stdOut += v
+			hasStdOut = true
+		}
+	}
+	if hasHCIn {
+		inBps = hcIn
+		hasIn = true
+	} else if hasStdIn {
+		inBps = stdIn
+		hasIn = true
+	}
+	if hasHCOut {
+		outBps = hcOut
+		hasOut = true
+	} else if hasStdOut {
+		outBps = stdOut
+		hasOut = true
+	}
+	return inBps, outBps, hasIn, hasOut
+}
+
 func formatLinePollingInfo(p *datastore.PollingEnt) (string, int) {
 	if p == nil {
 		return "", 0
 	}
 	if p.Result != nil {
-		// twsnmpfk stores bps/obps in Bytes/sec (ifInOctets/ifOutOctets per second)
-		if val, ok := p.Result["bps"]; ok {
-			if bps, ok := toFloat64Value(val); ok && bps >= 0 {
-				w := int(bps / (1024 * 1024 * 10))
-				if w > 5 {
-					w = 5
-				}
-				if w < 1 {
-					w = 1
-				}
-				info := humanize.Bytes(uint64(bps)) + "PS"
-				if obpsVal, ok := p.Result["obps"]; ok {
-					if obps, ok := toFloat64Value(obpsVal); ok && obps >= 0 {
-						info += "/" + humanize.Bytes(uint64(obps)) + "PS"
-					}
-				}
-				return info, w
+		// twsnmpfk stores bps/obps and *_PS in Bytes/sec (octets per second)
+		if inBps, outBps, hasIn, hasOut := extractLineTrafficBytesPerSec(p.Result); hasIn || hasOut {
+			totalBytes := 0.0
+			if hasIn {
+				totalBytes += inBps
+			}
+			if hasOut {
+				totalBytes += outBps
+			}
+			w := int(totalBytes / (1024 * 1024 * 10))
+			if w > 5 {
+				w = 5
+			}
+			if w < 1 {
+				w = 1
+			}
+			switch {
+			case hasIn && hasOut:
+				return formatBitsPerSec(inBps) + " / " + formatBitsPerSec(outBps), w
+			case hasIn:
+				return formatBitsPerSec(inBps), w
+			default:
+				return formatBitsPerSec(outBps), w
 			}
 		}
 		if val, ok := p.Result["pps"]; ok {

@@ -704,30 +704,7 @@ func doPollingSnmpTraffic(pe *datastore.PollingEnt, agent *gosnmp.GoSNMP) {
 	oids = append(oids, datastore.MIBDB.NameToOID("ifHCOutBroadcastPkts."+pe.Params))
 	result, err = agent.Get(oids)
 	if err == nil && len(result.Variables) > 0 {
-		ifInNUcastPkts := float64(0.0)
-		ifOutNUcastPkts := float64(0.0)
-		for _, variable := range result.Variables {
-			n := datastore.MIBDB.OIDToName(variable.Name)
-			if strings.HasPrefix(n, "ifHCInOctets") {
-				lr["ifInOctets."+pe.Params] = float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			} else if strings.HasPrefix(n, "ifHCInUcastPkts") {
-				lr["ifInUcastPkts."+pe.Params] = float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			} else if strings.HasPrefix(n, "ifHCInMulticastPkts") {
-				ifInNUcastPkts += float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			} else if strings.HasPrefix(n, "ifHCInBroadcastPkts") {
-				ifInNUcastPkts += float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			} else if strings.HasPrefix(n, "ifHCOutOctets") {
-				lr["ifOutOctets."+pe.Params] = float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			} else if strings.HasPrefix(n, "ifHCOutUcastPkts") {
-				lr["ifOutUcastPkts."+pe.Params] = float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			} else if strings.HasPrefix(n, "ifHCOutMulticastPkts") {
-				ifOutNUcastPkts += float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			} else if strings.HasPrefix(n, "ifHCOutBroadcastPkts") {
-				ifOutNUcastPkts += float64(gosnmp.ToBigInt(variable.Value).Uint64())
-			}
-		}
-		lr["ifOutNUcastPkts."+pe.Params] = ifInNUcastPkts
-		lr["ifInNUcastPkts."+pe.Params] = ifOutNUcastPkts
+		applyIfXTableVariables(lr, pe.Params, result.Variables)
 	} else {
 		log.Printf("ifXTable not found err=%v", err)
 	}
@@ -856,6 +833,44 @@ func doPollingSnmpTraffic(pe *datastore.PollingEnt, agent *gosnmp.GoSNMP) {
 		return
 	}
 	setPollingState(pe, "normal")
+}
+
+// applyIfXTableVariables merges 64-bit ifXTable counters into lr while skipping missing SNMP objects.
+func applyIfXTableVariables(lr map[string]interface{}, ifIndex string, vars []gosnmp.SnmpPDU) {
+	if lr == nil || datastore.MIBDB == nil {
+		return
+	}
+	var ifInNUcastPkts, ifOutNUcastPkts float64
+	var hasInNUcast, hasOutNUcast bool
+	for _, variable := range vars {
+		if variable.Type == gosnmp.NoSuchObject || variable.Type == gosnmp.NoSuchInstance || variable.Type == gosnmp.Null {
+			continue
+		}
+		n := datastore.MIBDB.OIDToName(variable.Name)
+		val := float64(gosnmp.ToBigInt(variable.Value).Uint64())
+		switch {
+		case strings.HasPrefix(n, "ifHCInOctets"):
+			lr["ifInOctets."+ifIndex] = val
+		case strings.HasPrefix(n, "ifHCInUcastPkts"):
+			lr["ifInUcastPkts."+ifIndex] = val
+		case strings.HasPrefix(n, "ifHCInMulticastPkts"), strings.HasPrefix(n, "ifHCInBroadcastPkts"):
+			ifInNUcastPkts += val
+			hasInNUcast = true
+		case strings.HasPrefix(n, "ifHCOutOctets"):
+			lr["ifOutOctets."+ifIndex] = val
+		case strings.HasPrefix(n, "ifHCOutUcastPkts"):
+			lr["ifOutUcastPkts."+ifIndex] = val
+		case strings.HasPrefix(n, "ifHCOutMulticastPkts"), strings.HasPrefix(n, "ifHCOutBroadcastPkts"):
+			ifOutNUcastPkts += val
+			hasOutNUcast = true
+		}
+	}
+	if hasInNUcast {
+		lr["ifInNUcastPkts."+ifIndex] = ifInNUcastPkts
+	}
+	if hasOutNUcast {
+		lr["ifOutNUcastPkts."+ifIndex] = ifOutNUcastPkts
+	}
 }
 
 func getMIBStringVal(i interface{}) string {

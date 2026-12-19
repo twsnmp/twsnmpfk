@@ -6,7 +6,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/dustin/go-humanize"
 	"github.com/twsnmp/twsnmpfk/datastore"
 )
 
@@ -130,11 +129,12 @@ func TestUpdateLineStateInfoFormatting(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 1. Traffic polling (bps + obps in Bytes/sec) preserves static Info and clamps Width >= 1
+	// 1. Traffic polling (bps + obps in Bytes/sec -> displayed in bits/sec) preserves static Info and clamps Width >= 1
 	pTraffic := &datastore.PollingEnt{
 		NodeID: n1.ID,
 		Name:   "Traffic",
 		Type:   "snmp",
+		Mode:   "traffic",
 		State:  "normal",
 	}
 	if err := datastore.AddPolling(pTraffic); err != nil {
@@ -152,6 +152,105 @@ func TestUpdateLineStateInfoFormatting(t *testing.T) {
 		Info:      "Uplink",
 	}
 	if err := datastore.AddLine(lineTraffic); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1b. SNMP ps mode polling (ifHCInOctets/ifHCOutOctets *_PS) and total-based Width
+	pPS := &datastore.PollingEnt{
+		NodeID: n1.ID,
+		Name:   "PS Traffic",
+		Type:   "snmp",
+		Mode:   "ps",
+		State:  "normal",
+	}
+	if err := datastore.AddPolling(pPS); err != nil {
+		t.Fatal(err)
+	}
+	pPS.Result = map[string]interface{}{
+		"ifHCInOctets.103_PS":  float64(17127412),
+		"ifHCOutOctets.103_PS": float64(4073135),
+	}
+	linePS := &datastore.LineEnt{
+		NodeID1:   n1.ID,
+		NodeID2:   n2.ID,
+		PollingID: pPS.ID,
+		Width:     1,
+	}
+	if err := datastore.AddLine(linePS); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1c. Zero traffic does not fall back to RTT and shows 0 bps / 0 bps
+	pZero := &datastore.PollingEnt{
+		NodeID: n1.ID,
+		Name:   "Zero Traffic",
+		Type:   "snmp",
+		Mode:   "traffic",
+		State:  "normal",
+	}
+	if err := datastore.AddPolling(pZero); err != nil {
+		t.Fatal(err)
+	}
+	pZero.Result = map[string]interface{}{
+		"bps":  float64(0),
+		"obps": float64(0),
+		"rtt":  float64(2500000),
+	}
+	lineZero := &datastore.LineEnt{
+		NodeID1:   n1.ID,
+		NodeID2:   n2.ID,
+		PollingID: pZero.ID,
+		Width:     1,
+	}
+	if err := datastore.AddLine(lineZero); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1d. Single-direction traffic (e.g. NetFlow bps only) and Out-heavy Width calculation
+	pSingle := &datastore.PollingEnt{
+		NodeID: n1.ID,
+		Name:   "Single Traffic",
+		Type:   "netflow",
+		Mode:   "traffic",
+		State:  "normal",
+	}
+	if err := datastore.AddPolling(pSingle); err != nil {
+		t.Fatal(err)
+	}
+	pSingle.Result = map[string]interface{}{
+		"bps": float64(1000000),
+	}
+	lineSingle := &datastore.LineEnt{
+		NodeID1:   n1.ID,
+		NodeID2:   n2.ID,
+		PollingID: pSingle.ID,
+		Width:     1,
+	}
+	if err := datastore.AddLine(lineSingle); err != nil {
+		t.Fatal(err)
+	}
+
+	pOutHeavy := &datastore.PollingEnt{
+		NodeID: n1.ID,
+		Name:   "Out Heavy",
+		Type:   "snmp",
+		Mode:   "traffic",
+		State:  "normal",
+	}
+	if err := datastore.AddPolling(pOutHeavy); err != nil {
+		t.Fatal(err)
+	}
+	pOutHeavy.Result = map[string]interface{}{
+		"bps":  float64(100),
+		"obps": float64(30 * 1024 * 1024),
+	}
+	lineOutHeavy := &datastore.LineEnt{
+		NodeID1:   n1.ID,
+		NodeID2:   n2.ID,
+		PollingID: pOutHeavy.ID,
+		Width:     1,
+	}
+	if err := datastore.AddLine(lineOutHeavy); err != nil {
 		t.Fatal(err)
 	}
 
@@ -212,7 +311,7 @@ func TestUpdateLineStateInfoFormatting(t *testing.T) {
 	UpdateLineState()
 
 	gotTraffic := datastore.GetLine(lineTraffic.ID)
-	wantTrafficInfo := humanize.Bytes(100) + "PS/" + humanize.Bytes(5000000) + "PS"
+	wantTrafficInfo := "800 bps / 40.0 Mbps"
 	if gotTraffic.PollingInfo != wantTrafficInfo {
 		t.Errorf("got PollingInfo=%q, want %q", gotTraffic.PollingInfo, wantTrafficInfo)
 	}
@@ -221,6 +320,29 @@ func TestUpdateLineStateInfoFormatting(t *testing.T) {
 	}
 	if gotTraffic.Width != 1 {
 		t.Errorf("expected minimum Width=1 for low traffic, got %d", gotTraffic.Width)
+	}
+
+	gotPS := datastore.GetLine(linePS.ID)
+	if gotPS.PollingInfo != "137.0 Mbps / 32.6 Mbps" {
+		t.Errorf("unexpected ps PollingInfo: got %q, want %q", gotPS.PollingInfo, "137.0 Mbps / 32.6 Mbps")
+	}
+	if gotPS.Width != 2 {
+		t.Errorf("expected ps Width=2 from In+Out total, got %d", gotPS.Width)
+	}
+
+	gotZero := datastore.GetLine(lineZero.ID)
+	if gotZero.PollingInfo != "0 bps / 0 bps" {
+		t.Errorf("unexpected zero traffic PollingInfo: got %q, want %q", gotZero.PollingInfo, "0 bps / 0 bps")
+	}
+
+	gotSingle := datastore.GetLine(lineSingle.ID)
+	if gotSingle.PollingInfo != "8.0 Mbps" {
+		t.Errorf("unexpected single-direction PollingInfo: got %q, want %q", gotSingle.PollingInfo, "8.0 Mbps")
+	}
+
+	gotOutHeavy := datastore.GetLine(lineOutHeavy.ID)
+	if gotOutHeavy.Width != 3 {
+		t.Errorf("expected Out-heavy Width=3 from In+Out total, got %d", gotOutHeavy.Width)
 	}
 
 	gotPing := datastore.GetLine(linePing.ID)
