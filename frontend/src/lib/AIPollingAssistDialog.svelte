@@ -108,9 +108,16 @@
   $: renderedAdvice = DOMPurify.sanitize(marked.parse(result?.Advice || "") as string);
 </script>
 
-<Modal bind:open={show} size="lg" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col max-h-[80vh]">
-    <div class="flex items-center space-x-2 border-b pb-2 mb-3 dark:border-gray-700">
+<Modal
+  bind:open={show}
+  size="lg"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="shrink-0 flex items-center space-x-2 border-b pb-2 mb-3 dark:border-gray-700">
       <Icon path={icons.mdiAutoFix} size={1.2} class="text-pink-600 dark:text-pink-400" />
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
         {$_("AIPollingAssist.Title")}
@@ -118,7 +125,7 @@
     </div>
 
     <!-- 目的入力エリア -->
-    <div class="mb-4 space-y-2 w-full">
+    <div class="shrink-0 mb-3 space-y-2 w-full">
       <label for="aiPurposeInput" class="block text-xs font-semibold text-gray-700 dark:text-gray-300">
         {$_("AIPollingAssist.PurposeLabel")}
       </label>
@@ -127,8 +134,8 @@
         rows="3"
         bind:value={prompt}
         placeholder={$_("AIPollingAssist.PurposePlaceholder")}
-        class="w-full text-xs"
-        style="width: 100%; min-height: 90px;"
+        class="w-full text-xs resize-none"
+        style="width: 100%; height: 90px;"
       />
       {#if !initialPrompt && !prompt.trim()}
         <div class="flex flex-wrap gap-1 items-center mt-2">
@@ -146,7 +153,7 @@
       {/if}
     </div>
 
-    <div class="flex justify-start mb-3">
+    <div class="shrink-0 flex justify-start mb-3">
       <GradientButton
         shadow
         type="button"
@@ -162,7 +169,7 @@
 
     <!-- アニメーション / 結果エリア -->
     {#if loading}
-      <div class="flex flex-col items-center justify-center p-6 space-y-3 min-h-[160px] bg-gray-50 dark:bg-gray-800 rounded-lg">
+      <div class="flex-1 min-h-0 flex flex-col items-center justify-center p-6 space-y-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
         <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex items-center justify-center">
           <img src={nekos[nekoNo]} alt="loading animation" class="h-12 w-auto object-contain" />
         </div>
@@ -172,7 +179,7 @@
       </div>
     {:else}
       {#if error}
-        <Alert color="red" dismissable class="mb-3">
+        <Alert color="red" dismissable class="mb-3 shrink-0">
           <div class="flex items-center space-x-2 text-xs">
             <Icon path={icons.mdiExclamation} size={1} />
             <span>{error}</span>
@@ -180,7 +187,7 @@
         </Alert>
       {/if}
 
-      <div class="overflow-y-auto p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 space-y-3 min-h-[160px]">
+      <div class="flex-1 min-h-0 overflow-y-auto p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 space-y-3">
         {#if result}
           <!-- 設定プレビュー概要カード -->
           <div class="bg-white dark:bg-gray-900 p-3 rounded border border-pink-200 dark:border-pink-800 space-y-2">
@@ -232,7 +239,7 @@
     {/if}
 
     <!-- フッターボタン -->
-    <div class="flex justify-end space-x-2 mt-4">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
       {#if result && !loading}
         <GradientButton
           shadow

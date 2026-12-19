@@ -458,10 +458,17 @@
 </div>
 
 <!-- AP Detail & RSSI Chart Modal -->
-<Modal bind:open={showDetailModal} size="lg" dismissable={false} outsideclose={false}>
+<Modal
+  bind:open={showDetailModal}
+  size="lg"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[68vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
   {#if selected}
-    <div class="space-y-4 p-2 text-gray-800 dark:text-gray-100">
-      <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-3">
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden p-1 text-gray-800 dark:text-gray-100">
+      <div class="shrink-0 flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-3 mb-3">
         <div class="flex items-center gap-2">
           <Icon path={icons.mdiWifi} size={1.2} class="text-cyan-500" />
           <div>
@@ -473,6 +480,7 @@
         </div>
       </div>
 
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
       {#if selected.RSSI && selected.RSSI.length > 0}
         <div class="rounded-lg border border-gray-200 dark:border-gray-800 p-3 bg-white dark:bg-gray-900">
           <div class="text-xs font-semibold mb-2 flex items-center gap-1.5 text-gray-700 dark:text-gray-300">
@@ -482,7 +490,7 @@
           <div use:echartAction={rssiChartOption} class="h-44 w-full"></div>
         </div>
       {:else}
-        <div class="flex flex-col items-center justify-center p-6 bg-gray-50 dark:bg-gray-800/40 rounded-lg border border-gray-200 dark:border-gray-700 text-center my-2">
+        <div class="flex flex-col items-center justify-center p-6 h-52 bg-gray-50 dark:bg-gray-800/40 rounded-lg border border-gray-200 dark:border-gray-700 text-center">
           <Icon path={icons.mdiChartTimelineVariant} size={1.5} class="text-gray-400 mb-1" />
           <div class="text-xs font-medium text-gray-500 dark:text-gray-400">
             {$_("report.noRssiData") || "電波強度推移の記録データはありません"}
@@ -514,8 +522,9 @@
           {selected.Info}
         </div>
       {/if}
+      </div>
 
-      <div class="flex justify-end space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
         <GradientButton shadow type="button" color="teal" onclick={() => (showDetailModal = false)} size="xs">
           <Icon path={icons.mdiCancel} size={1} />
           {$_("common.close") || "閉じる"}

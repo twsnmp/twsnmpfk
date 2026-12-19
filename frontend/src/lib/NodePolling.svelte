@@ -198,13 +198,16 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col">
-    <div class="m-5 grow">
-      <table id="nodePollingTable" class="display compact" style="width:99%"></table>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="flex-1 min-h-0 overflow-auto px-2 py-1">
+      <div>
+        <table id="nodePollingTable" class="display compact" style="width:99%"></table>
+      </div>
     </div>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         color="blue"

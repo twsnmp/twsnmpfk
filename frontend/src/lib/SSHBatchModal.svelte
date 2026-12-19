@@ -112,9 +112,16 @@
   };
 </script>
 
-<Modal bind:open={show} size="xl" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col space-y-3">
-    <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
+<Modal
+  bind:open={show}
+  size="xl"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[85vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    <div class="shrink-0 flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
       <h3 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
         <Icon path={icons.mdiConsoleNetwork} size={1} />
         <span>{$_("SSHBatch.Title") || "SSH 構成取得 / 一括コマンド実行"}</span>
@@ -127,7 +134,7 @@
       {/if}
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+    <div class="shrink-0 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
       <div class="md:col-span-4">
         <Label class="space-y-1 text-xs">
           <span>{$_("SSHBatch.Mode") || "操作モード"}</span>
@@ -175,7 +182,7 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between">
+    <div class="shrink-0 flex items-center justify-between">
       <div class="text-xs">
         {#if statusMsg}
           <span class="text-emerald-600 dark:text-emerald-400 font-medium">{statusMsg}</span>
@@ -196,10 +203,18 @@
       </GradientButton>
     </div>
 
-    <Tabs style="underline">
-      <TabItem open={activeMode === "backup"} title={$_("SSHBatch.BackupTab") || "構成バックアップ履歴"}>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[45vh]">
-          <div class="overflow-y-auto max-h-[42vh] border border-gray-200 dark:border-gray-700 rounded-lg">
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <Tabs
+        style="underline"
+        class="shrink-0"
+        classes={{
+          divider: "shrink-0",
+          content: "flex-1 min-h-0 flex flex-col overflow-hidden p-0 pt-2 bg-transparent dark:bg-transparent mt-0",
+        }}
+      >
+        <TabItem open={activeMode === "backup"} title={$_("SSHBatch.BackupTab") || "構成バックアップ履歴"}>
+          <div class="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-3 overflow-hidden">
+            <div class="h-full min-h-0 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg">
             {#if backups.length === 0}
               <div class="p-4 text-xs text-gray-500 text-center">
                 {$_("SSHBatch.NoBackups") || "保存された構成バックアップはありません"}
@@ -262,7 +277,7 @@
             {/if}
           </div>
 
-          <div class="overflow-y-auto max-h-[42vh] border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-gray-950 text-gray-100 font-mono text-[11px]">
+          <div class="h-full min-h-0 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-gray-950 text-gray-100 font-mono text-[11px]">
             {#if selectedBackup}
               <div class="mb-2 pb-1 border-b border-gray-800 flex justify-between text-gray-400">
                 <span>{selectedBackup.NodeName} ({selectedBackup.Command})</span>
@@ -283,8 +298,8 @@
         </div>
       </TabItem>
 
-      <TabItem open={activeMode === "exec"} title={$_("SSHBatch.ExecResultTab") || "実行結果"}>
-        <div class="overflow-y-auto max-h-[42vh] space-y-2">
+        <TabItem open={activeMode === "exec"} title={$_("SSHBatch.ExecResultTab") || "実行結果"}>
+          <div class="flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
           {#if execResults.length === 0}
             <div class="p-4 text-xs text-gray-500 text-center">
               {$_("SSHBatch.NoResults") || "実行結果はありません"}
@@ -314,9 +329,10 @@
           {/if}
         </div>
       </TabItem>
-    </Tabs>
+      </Tabs>
+    </div>
 
-    <div class="flex justify-end pt-2 border-t border-gray-200 dark:border-gray-700">
+    <div class="shrink-0 flex justify-end pt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         color="teal"

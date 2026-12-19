@@ -10,6 +10,38 @@ html, body {
   overflow: hidden;
 }
 
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Flex-filling DataTable helper for fixed-height modals (tables without length/filter/paginate bars) */
+.dt-flex-table .dataTables_wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.dt-flex-table .dataTables_scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+.dt-flex-table .dataTables_scrollHead {
+  flex-shrink: 0;
+}
+.dt-flex-table .dataTables_scrollBody {
+  flex: 1 1 0% !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+}
+
 
 @layer utilities {
   .bg-linear-to-r {

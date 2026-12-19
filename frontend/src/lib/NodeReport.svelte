@@ -272,7 +272,7 @@
       searching: true,
       info: false,
       scrollY: "220px",
-      scrollCollapse: true,
+      scrollCollapse: false,
       language: getTableLang(),
       data: tableData,
       order: [[3, "desc"]],
@@ -1403,14 +1403,15 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[90vh]"
+  class="w-full h-[88vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
   {#if !node}
-    <div class="text-center mt-10"><Spinner size="16" /></div>
+    <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
   {:else}
-    <div class="flex flex-col space-y-2">
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
       <!-- Custom Tabs List -->
-      <ul class="flex flex-wrap -mb-px text-xs font-medium text-center border-b border-gray-200 dark:border-gray-700">
+      <ul class="shrink-0 flex flex-wrap -mb-px text-xs font-medium text-center border-b border-gray-200 dark:border-gray-700">
         <li class="mr-1">
           <button
             type="button"
@@ -1524,7 +1525,7 @@
       </ul>
 
       <!-- Custom Tabs Content Panel -->
-      <div class="p-4 bg-transparent rounded-lg mt-2">
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 bg-transparent rounded-lg mt-2">
         {#if activeTab === 'basic'}
           <Table striped={true}>
             <TableHead>
@@ -1902,7 +1903,7 @@
           </div>
         {/if}
       </div>
-      <div class="flex justify-end space-x-2 mr-2">
+      <div class="shrink-0 flex flex-wrap justify-end items-center gap-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700 min-h-[42px]">
         {#if selectedPortCount > 0}
           <GradientButton
             shadow
@@ -2055,13 +2056,15 @@
   dismissable={true}
   outsideclose={true}
   title={$_("NodeReport.NodeImage")}
+  class="w-full h-[80vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex items-center justify-center p-2 max-h-[75vh] overflow-auto">
+  <div class="flex-1 min-h-0 flex items-center justify-center p-2 overflow-hidden">
     {#if nodeImage}
       <img
         src={nodeImage}
         alt="Node Appearance Full"
-        class="max-w-full max-h-[70vh] object-contain rounded shadow"
+        class="max-w-full max-h-full object-contain rounded shadow"
       />
     {/if}
   </div>
@@ -2080,8 +2083,8 @@
     min-width: 350px;
     min-height: 350px;
     margin: 0 auto;
-    width: 35vw;
-    height: 35vw;
+    width: 100%;
+    height: 48vh;
   }
   #hrStorageChart {
     min-height: 300px;

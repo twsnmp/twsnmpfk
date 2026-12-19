@@ -1044,13 +1044,20 @@
   </div>
 </Modal>
 
-<Modal bind:open={showMagic} size="xl" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col space-y-4">
-    <div id="magicChart"></div>
-    <div class="m-5 grow" id="magicTableBase">
+<Modal
+  bind:open={showMagic}
+  size="xl"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[86vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    <div id="magicChart" class="shrink-0"></div>
+    <div class="flex-1 min-h-0 overflow-auto px-2" id="magicTableBase">
       <table id="magicTable" class="display compact" style="width:99%"></table>
     </div>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex flex-wrap justify-end items-center gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       {#if magicData.length > 0}
         <Select
           size="sm"

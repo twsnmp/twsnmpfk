@@ -134,7 +134,7 @@
       searching:false,
       info:false,
       scrollY: "25vh",
-      scrollCollapse: true,
+      scrollCollapse: false,
       data: results,
       order: [[1, "asc"]],
       language: getTableLang(),
@@ -278,8 +278,8 @@
       paging: false,
       searching: false,
       info: false,
-      scrollY: "90px",
-      scrollCollapse: true,
+      scrollY: "110px",
+      scrollCollapse: false,
       data: mtrHops,
       order: [[0, "asc"]],
       language: getTableLang(),
@@ -738,9 +738,23 @@
 
 <svelte:window onresize={resizeChart} />
 
-<Modal bind:open={show} size="xl" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col space-y-4">
-    <Tabs style="underline" contentClass="pt-2 bg-transparent">
+<Modal
+  bind:open={show}
+  size="xl"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[85vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <Tabs
+      style="underline"
+      class="shrink-0"
+      classes={{
+        divider: "shrink-0",
+        content: "flex-1 min-h-0 flex flex-col overflow-hidden p-0 pt-2 bg-transparent dark:bg-transparent mt-0",
+      }}
+    >
       <TabItem bind:open={pingTab} onclick={showPing}>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
@@ -748,7 +762,7 @@
           { $_('Ping.DoPing') }
         </div>
       {/snippet}
-        <div class="flex flex-col space-y-2 mb-2 bg-gray-800/40 p-2.5 rounded-lg border border-gray-700/60">
+        <div class="shrink-0 flex flex-col space-y-2 mb-2 bg-gray-800/40 p-2.5 rounded-lg border border-gray-700/60">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs font-semibold text-gray-300">
@@ -868,8 +882,10 @@
             {/if}
           </div>
         </div>
-        <div id="pingChart" class="mb-2"></div>
-        <div><table id="pingTable" class="display compact" style="width:99%"></table></div>
+        <div id="pingChart" class="shrink-0 mb-2"></div>
+        <div class="flex-1 min-h-0 overflow-hidden flex flex-col dt-flex-table">
+          <table id="pingTable" class="display compact" style="width:99%"></table>
+        </div>
       </TabItem>
       {#if canShowMtr}
         <TabItem onclick={showMTR}>
@@ -879,7 +895,7 @@
               { $_('Ping.MTR') || "MTR" }
             </div>
           {/snippet}
-          <div class="flex flex-col space-y-2.5 max-h-[60vh] overflow-y-auto pt-0 pb-1 pr-1">
+          <div class="flex-1 min-h-0 flex flex-col space-y-2.5 overflow-y-auto pt-0 pb-1 pr-1">
             <!-- ① 経路トポロジー・フローマップ (Hop Flow Diagram) -->
             <div class="flex-shrink-0 bg-gray-800/80 p-2.5 rounded-lg border border-gray-700 overflow-x-auto">
               <div class="text-xs font-bold text-gray-300 mb-1.5 flex items-center gap-2">
@@ -931,7 +947,7 @@
             </div>
 
             <!-- ③ MTR ホップ別プロファイルチャート -->
-            <div id="mtrChart" class="flex-shrink-0 block w-full" style="height: 180px; min-height: 180px;"></div>
+            <div id="mtrChart" class="flex-1 block w-full min-h-[180px]"></div>
           </div>
         </TabItem>
       {/if}
@@ -991,7 +1007,8 @@
         {/if}
       {/if}
     </Tabs>
-    <div class="flex justify-end space-x-2 mr-2">
+  </div>
+  <div class="flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700 shrink-0">
       {#if pingTab}
         <Toggle bind:checked={beep}>BEEP</Toggle>
         {#if wait}
@@ -1037,7 +1054,6 @@
         { $_('Ping.Close') }
       </GradientButton>
     </div>
-  </div>
 </Modal>
 
 <audio src={ping_ok} bind:this={sound_ok}></audio>
@@ -1054,9 +1070,9 @@
 
 <style>
   #pingChart {
-    min-height: 200px;
-    height: 20vh;
-    width:  98%;
+    min-height: 180px;
+    height: 22vh;
+    width: 98%;
     margin: 0 auto;
   }
   #chart3d,
@@ -1064,14 +1080,13 @@
   #linear,
   #world,
   #smoke {
-    min-height: 500px;
-    height: 70vh;
+    flex: 1 1 0%;
+    min-height: 0;
     width: 98%;
     margin: 0 auto;
   }
   #mtrChart {
     min-height: 180px;
-    height: 180px;
     width: 98%;
     margin: 0 auto;
   }

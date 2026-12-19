@@ -307,15 +307,17 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
   {#if !network}
-    <div class="text-center mt-10"><Spinner size="16" /></div>
+    <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
   {:else}
-    <form class="flex flex-col space-y-4" action="#">
-      <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
+    <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+      <h3 class="shrink-0 mb-3 font-medium text-gray-900 dark:text-white">
         {$_("Network.EditNetwork")}
       </h3>
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
       {#if network.Error}
         <Alert color="red" dismissable>
           <div class="flex">
@@ -435,10 +437,11 @@
           <Input class="h-9 text-xs" bind:value={network.Descr} size="sm" />
         </Label>
       </div>
-      <div class="m-5 grow">
+      <div class="mx-2 my-3">
         <table id="portTable" class="display compact" style="width:99%"></table>
       </div>
-      <div class="flex justify-end space-x-2 mr-2">
+      </div>
+      <div class="shrink-0 flex flex-wrap justify-end items-center gap-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
         {#if selectedCount > 0}
           <GradientButton
             shadow

@@ -582,11 +582,19 @@
   on:apply={onApplyAIAssist}
 />
 
-<Modal bind:open={showFilter} size="md" dismissable={false} outsideclose={false} class="w-full">
-  <form class="flex flex-col space-y-4" action="#" onsubmit={(e) => { e.preventDefault(); showFilter = false; refresh(); }}>
-    <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
+<Modal
+  bind:open={showFilter}
+  size="md"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[64vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#" onsubmit={(e) => { e.preventDefault(); showFilter = false; refresh(); }}>
+    <h3 class="shrink-0 mb-3 font-medium text-gray-900 dark:text-white">
       {$_("Trap.Filter")}
     </h3>
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
     <TimeRangeFilter bind:start={filter.Start} bind:end={filter.End} />
     <Checkbox bind:checked={filter.Single}>{$_("NetFlow.Single")}</Checkbox>
     {#if filter.Single}
@@ -749,7 +757,8 @@
         />
       </Label>
     </div>
-    <div class="flex justify-end space-x-2 mr-2">
+    </div>
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         color="blue"

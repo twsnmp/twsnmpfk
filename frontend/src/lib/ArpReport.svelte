@@ -113,7 +113,7 @@
       searching: true,
       info: false,
       scrollY: "300px",
-      scrollCollapse: true,
+      scrollCollapse: false,
       language: getTableLang(),
       data: ipRows,
       order: [[3, "desc"], [1, "desc"]],
@@ -207,10 +207,18 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[90vh]"
+  class="w-full h-[88vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-3">
-    <Tabs style="underline">
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <Tabs
+      style="underline"
+      class="shrink-0"
+      classes={{
+        divider: "shrink-0",
+        content: "flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 pt-3 bg-transparent mt-0",
+      }}
+    >
       <TabItem
         open
         onclick={() => {
@@ -298,7 +306,7 @@
         <div id="ip3D" class="w-full h-[460px]"></div>
       </TabItem>
     </Tabs>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700 min-h-[42px]">
       {#if hasAI}
         <GradientButton
           shadow

@@ -597,21 +597,24 @@
   size="xl"
   dismissable={true}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[88vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-2">
-    <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
+  <div class="flex-1 min-h-0 flex flex-col space-y-2 overflow-hidden">
+    <div class="shrink-0 flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
       <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">
         {$_("Correlation.ModalTitle") || "ポーリング間相関分析"}
       </span>
     </div>
-    {#if showCorrelationModal}
-      <Correlation
-        modalMode={true}
-        initialMode={corrMode}
-        initialPollingID1={corrPollingID1}
-        initialPollingID2={corrPollingID2}
-      />
-    {/if}
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1">
+      {#if showCorrelationModal}
+        <Correlation
+          modalMode={true}
+          initialMode={corrMode}
+          initialPollingID1={corrPollingID1}
+          initialPollingID2={corrPollingID2}
+        />
+      {/if}
+    </div>
   </div>
 </Modal>

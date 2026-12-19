@@ -255,15 +255,17 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[84vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
   {#if !polling}
-    <div class="text-center mt-10"><Spinner size="16" /></div>
+    <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
   {:else}
-    <form class="flex flex-col space-y-4" action="#">
-      <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
+    <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+      <h3 class="shrink-0 mb-3 font-medium text-gray-900 dark:text-white">
         {$_("Polling.EditPolling")}
       </h3>
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
       <div class="grid gap-4 mb-4 grid-cols-2">
         {#if !nodeID}
           <Label class="space-y-2 text-xs" color={nodeColor}>
@@ -486,7 +488,8 @@
         <span>{$_('Polling.RepairAction')}</span>
         <CodeJar syntax="twaction" {highlight} catchTab={true} resize="vertical" bind:value={polling.RepairAction}/>
       </Label>
-      <div class="flex justify-end space-x-2 mr-2">
+      </div>
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
         <GradientButton
           shadow
           color="blue"
@@ -527,10 +530,21 @@
   {/if}
 </Modal>
 
-<Modal bind:open={showList} size="xl" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col space-y-4">
-    <table id="pollingTable" class="display compact mt-2" style="width:99%"></table>
-    <div class="flex justify-end space-x-2 mr-2">
+<Modal
+  bind:open={showList}
+  size="xl"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[80vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="flex-1 min-h-0 overflow-auto px-2 py-1">
+      <div>
+        <table id="pollingTable" class="display compact mt-2" style="width:99%"></table>
+      </div>
+    </div>
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
       {#if selectedCount == 1}
         <GradientButton
           shadow

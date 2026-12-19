@@ -117,9 +117,16 @@
   });
 </script>
 
-<Modal bind:open={show} size="md" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col space-y-4">
-    <div class="flex items-center space-x-2 border-b pb-2 dark:border-gray-700">
+<Modal
+  bind:open={show}
+  size="md"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[62vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="shrink-0 flex items-center space-x-2 border-b pb-2 mb-3 dark:border-gray-700">
       <Icon path={icons.mdiDatabaseArrowRight} size={1.2} class="text-blue-500" />
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
         {$_("Migration.Title")}
@@ -127,7 +134,7 @@
     </div>
 
     {#if error}
-      <Alert color="red">
+      <Alert color="red" class="shrink-0 mb-3">
         <div class="flex items-center space-x-2">
           <Icon path={icons.mdiAlertCircle} size={1} />
           <span>{error}</span>
@@ -136,7 +143,7 @@
     {/if}
 
     {#if progress.status === "idle"}
-      <div class="space-y-3 py-1 text-sm text-gray-700 dark:text-gray-300">
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-3 py-1 text-sm text-gray-700 dark:text-gray-300">
         <p class="leading-relaxed">
           {$_("Migration.ConfirmDescription")}
         </p>
@@ -195,7 +202,7 @@
         {/if}
       </div>
 
-      <div class="flex justify-end space-x-2 pt-2 border-t dark:border-gray-700">
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
         <GradientButton
           shadow
           type="button"
@@ -218,7 +225,7 @@
         </GradientButton>
       </div>
     {:else}
-      <div class="flex flex-col space-y-2 py-2">
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 flex flex-col space-y-3 py-2">
         <div class="flex justify-between text-sm font-medium text-gray-700 dark:text-gray-300">
           <span class="flex items-center gap-2">
             {#if progress.status === "migrating"}
@@ -247,15 +254,15 @@
             {$_("Migration.CurrentBucket")}: <span class="font-mono font-semibold">{progress.bucket}</span>
           </div>
         {/if}
+
+        {#if progress.status === "done"}
+          <div class="p-3 bg-green-50 dark:bg-green-950/40 rounded-lg text-sm text-green-700 dark:text-green-300">
+            {$_("Migration.DoneDescription")}
+          </div>
+        {/if}
       </div>
 
-      {#if progress.status === "done"}
-        <div class="p-3 bg-green-50 dark:bg-green-950/40 rounded-lg text-sm text-green-700 dark:text-green-300">
-          {$_("Migration.DoneDescription")}
-        </div>
-      {/if}
-
-      <div class="flex justify-end space-x-2 pt-2 border-t dark:border-gray-700">
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
         <GradientButton
           shadow
           type="button"

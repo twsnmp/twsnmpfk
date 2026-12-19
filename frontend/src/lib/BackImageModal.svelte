@@ -194,11 +194,12 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[76vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
     <!-- Header -->
-    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+    <div class="shrink-0 flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3 mb-3">
       <div class="flex items-center gap-2">
         <Icon path={icons.mdiImage} size={0.9} class="text-sky-500" />
         <h3 class="text-base font-semibold text-gray-900 dark:text-white">
@@ -217,6 +218,7 @@
       {/if}
     </div>
 
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
     <!-- Position and Dimensions -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
       <Label class="space-y-1 text-xs">
@@ -381,9 +383,10 @@
         <p class="text-xs">{$_("Map.BackImageSelect")}</p>
       </div>
     {/if}
+    </div>
 
     <!-- Footer Action Buttons -->
-    <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700">
+    <div class="shrink-0 flex items-center justify-between pt-3 mt-3 border-t border-slate-200 dark:border-slate-700">
       <div class="flex items-center gap-2">
         <GradientButton
           shadow

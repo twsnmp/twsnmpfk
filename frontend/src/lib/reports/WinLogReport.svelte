@@ -1150,17 +1150,24 @@
 </div>
 
 <!-- Detailed Info Modal (twsnmpfc equivalent) -->
-<Modal bind:open={infoModalOpen} size="md" dismissable={true} outsideclose={true}>
+<Modal
+  bind:open={infoModalOpen}
+  size="md"
+  dismissable={true}
+  outsideclose={true}
+  class="w-full h-[64vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
   {#if selected}
-    <div class="p-3">
-      <div class="flex items-center gap-2 mb-4 pb-2 border-b border-gray-200 dark:border-gray-700">
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden p-1">
+      <div class="shrink-0 flex items-center gap-2 mb-3 pb-2 border-b border-gray-200 dark:border-gray-700">
         <Icon path={icons.mdiInformationOutline} size={1.2} class="text-blue-500" />
         <h3 class="text-base font-semibold text-gray-800 dark:text-gray-100">
           {$_("report.winDetailTitle") || "Windows イベント詳細"} ({activeTab.toUpperCase()})
         </h3>
       </div>
 
-      <div class="max-h-[60vh] overflow-y-auto space-y-2 text-xs">
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-2 text-xs">
         <table class="w-full text-left border-collapse">
           <tbody>
             <tr class="border-b border-gray-100 dark:border-gray-800">
@@ -1335,7 +1342,7 @@
         </table>
       </div>
 
-      <div class="flex justify-end mt-4 pt-2 border-t border-gray-200 dark:border-gray-700">
+      <div class="shrink-0 flex justify-end items-center mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
         <GradientButton shadow color="teal" size="xs" onclick={() => (infoModalOpen = false)}>
           <Icon path={icons.mdiClose} size={1} />
           {$_("common.close") || "閉じる"}

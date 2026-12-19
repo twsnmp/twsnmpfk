@@ -865,12 +865,21 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[90vh]"
+  class="w-full h-[88vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
   {#if !locConf}
-    <div class="text-center mt-10"><Spinner size="16" /></div>
+    <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
   {:else}
-    <Tabs style="underline">
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <Tabs
+      style="underline"
+      class="shrink-0"
+      classes={{
+        divider: "shrink-0",
+        content: "flex-1 min-h-0 flex flex-col overflow-hidden p-2 pt-3 bg-transparent mt-0",
+      }}
+    >
       <TabItem>
         {#snippet titleSlot()}
         <div class="flex items-center gap-2">
@@ -878,7 +887,8 @@
           {$_("Config.Map")}
         </div>
       {/snippet}
-        <form class="flex flex-col gap-2" action="#">
+        <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+          <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 flex flex-col gap-2">
           <!-- 行1: マップ名 / 言語 / マップサイズ / アイコンサイズ -->
           <div class="grid gap-2 grid-cols-6">
             <Label class="col-span-2 space-y-1 text-xs">
@@ -1212,8 +1222,9 @@
               </Label>
             </div>
           {/if}
+          </div>
           <!-- フッター: ログ形式 + アクションボタン -->
-          <div class="border-t pt-2 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="shrink-0 border-t border-gray-200 dark:border-gray-700 pt-3 mt-2 flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300">
               <span class="font-medium">{$_("Config.LogFormat")}:</span>
               {#if mapConf?.LogFormat === "parquet"}
@@ -1308,7 +1319,8 @@
           {$_("Config.Notify")}
         </div>
       {/snippet}
-        <form class="flex flex-col space-y-4" action="#">
+        <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+          <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 flex flex-col space-y-4">
           {#if showTestError}
             <Alert color="red" dismissable>
               <div class="flex">
@@ -1688,7 +1700,8 @@
               </GradientButton>
             {/if}
           </div>
-          <div class="flex justify-end space-x-2 mr-2">
+          </div>
+          <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
             <GradientButton
               shadow
               color="blue"
@@ -1768,7 +1781,8 @@
           {$_("Config.AI")}
         </div>
       {/snippet}
-        <form class="flex flex-col space-y-4" action="#">
+        <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+          <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 flex flex-col space-y-4">
           <Label class="space-y-2 text-xs">
             <span> {$_("Config.AIHighLevel")} </span>
             <Select
@@ -1796,7 +1810,8 @@
               size="sm"
             />
           </Label>
-          <div class="flex justify-end space-x-2 mr-2">
+          </div>
+          <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
             <GradientButton
               shadow
               color="blue"
@@ -1843,7 +1858,8 @@
           {$_("Config.LocConf")}
         </div>
       {/snippet}
-        <form class="flex flex-col space-y-4" action="#">
+        <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+          <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 flex flex-col space-y-4">
           {#if showLocStyleError}
             <Alert color="red" dismissable>
               <div class="flex">
@@ -1909,7 +1925,8 @@
               />
             </Label>
           </div>
-          <div class="flex justify-end space-x-2 mr-2">
+          </div>
+          <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
             <GradientButton
               shadow
               color="blue"
@@ -1956,18 +1973,21 @@
           {$_("Config.IconMan")}
         </div>
       {/snippet}
-        {#if iconImportError}
-          <Alert color="red" dismissable>
-            <div class="flex">
-              <Icon path={icons.mdiExclamation} size={1} />
-              {iconImportError}
+        <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div class="flex-1 min-h-0 overflow-auto pr-1 space-y-3">
+            {#if iconImportError}
+              <Alert color="red" dismissable>
+                <div class="flex">
+                  <Icon path={icons.mdiExclamation} size={1} />
+                  {iconImportError}
+                </div>
+              </Alert>
+            {/if}
+            <div>
+              <table id="iconTable" class="display compact mt-2" style="width:99%"></table>
             </div>
-          </Alert>
-        {/if}
-        <div>
-          <table id="iconTable" class="display compact mt-2" style="width:99%"></table>
-        </div>
-        <div class="flex justify-end space-x-2 mr-2 mt-3">
+          </div>
+          <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
           <GradientButton
             shadow
             color="blue"
@@ -2049,6 +2069,7 @@
             {$_("Config.Close")}
           </GradientButton>
         </div>
+        </div>
       </TabItem>
       <TabItem onclick={showMIBModules}>
         {#snippet titleSlot()}
@@ -2057,13 +2078,16 @@
           {$_("Config.MIB")}
         </div>
       {/snippet}
-        <div>
-          <table
-            id="mibModuleTable"
-            class="display compact mt-2"
-            style="width:99%"></table>
-        </div>
-        <div class="flex justify-end space-x-2 mr-2">
+        <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div class="flex-1 min-h-0 overflow-auto pr-1">
+            <div>
+              <table
+                id="mibModuleTable"
+                class="display compact mt-2"
+                style="width:99%"></table>
+            </div>
+          </div>
+          <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
           <GradientButton
             shadow
             color="lime"
@@ -2101,8 +2125,10 @@
             {$_("Config.Close")}
           </GradientButton>
         </div>
+        </div>
       </TabItem>
     </Tabs>
+    </div>
   {/if}
 </Modal>
 
@@ -2111,13 +2137,14 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    <div id="mibtree">
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    <div id="mibtree" class="flex-1 min-h-0 overflow-auto">
       <MibTree tree={mibTree} on:select={(e) => {}} />
     </div>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         type="button"
@@ -2139,46 +2166,49 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[320px] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <form class="flex flex-col space-y-4" action="#">
-    <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
+  <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+    <h3 class="shrink-0 mb-3 font-medium text-gray-900 dark:text-white">
       {$_("Config.EditIcon")}
     </h3>
-    <div class="grid gap-4 mb-4 md:grid-cols-3">
-      <Label class="space-y-2 text-xs">
-        <span>{$_('Config.IconFilter')}</span>
-        <Input
-          bind:value={filterIcon}
-          onchange={filterIconList}
-          size="sm"
-        />
-      </Label>
-      <Label class="space-y-2 text-xs">
-        <span> {$_("Node.Icon")} </span>
-        <Select
-          items={iconList}
-          bind:value={icon.Icon}
-          placeholder={$_("Config.SelectIcon")}
-          size="sm"
-          disabled={disableIconSelect}
-        />
-      </Label>
-      <div class="mt-5 ml-5">
-        <span class="mdi {icon.Icon} text-4xl"></span>
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
+      <div class="grid gap-4 md:grid-cols-3">
+        <Label class="space-y-2 text-xs">
+          <span>{$_('Config.IconFilter')}</span>
+          <Input
+            bind:value={filterIcon}
+            onchange={filterIconList}
+            size="sm"
+          />
+        </Label>
+        <Label class="space-y-2 text-xs">
+          <span> {$_("Node.Icon")} </span>
+          <Select
+            items={iconList}
+            bind:value={icon.Icon}
+            placeholder={$_("Config.SelectIcon")}
+            size="sm"
+            disabled={disableIconSelect}
+          />
+        </Label>
+        <div class="mt-5 ml-5">
+          <span class="mdi {icon.Icon} text-4xl"></span>
+        </div>
       </div>
+      <Label class="space-y-2 text-xs">
+        <span>{$_("Config.Name")}</span>
+        <Input
+          class="h-8"
+          bind:value={icon.Name}
+          required
+          size="sm"
+          color={hasIconTextError ? "red" : undefined}
+        />
+      </Label>
     </div>
-    <Label class="space-y-2 text-xs">
-      <span>{$_("Config.Name")}</span>
-      <Input
-        class="h-8"
-        bind:value={icon.Name}
-        required
-        size="sm"
-        color={hasIconTextError ? "red" : undefined}
-      />
-    </Label>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         color="blue"
@@ -2210,54 +2240,57 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[76vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <form class="flex flex-col space-y-4" action="#">
-    <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
+  <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+    <h3 class="shrink-0 mb-3 font-medium text-gray-900 dark:text-white">
       {$_("Config.SSHPublicKey")}
     </h3>
-    <Label class="w-full space-y-2 text-xs">
-      <div class="flex items-center">
-        <span>{$_("Config.MySSHPublicKey")}</span>
-        <Button
-          color="alternative"
-          type="button"
-          class="ml-2 !p-2"
-          onclick={copyMySSHPublicKey}
-          size="xs"
-        >
-          {#if copied}
-            <Icon path={icons.mdiCheck} size={1} />
-          {:else}
-            <Icon path={icons.mdiContentCopy} size={1} />
-          {/if}
-        </Button>
-        <Button
-          color="red"
-          type="button"
-          class="ml-2 !p-2"
-          onclick={refreshMySSHPublicKey}
-          size="xs"
-        >
-          <Icon path={icons.mdiRefresh} size={1} />
-        </Button>
-      </div>
-      <Textarea
-        rows={6}
-        class="w-full font-mono text-xs"
-        bind:value={sshMyPublicKey}
-        readonly
-      />
-    </Label>
-    <Label class="w-full space-y-2 text-xs">
-      <span class="block">{$_("Config.HostSSHPublicKey")}</span>
-      <Textarea
-        rows={10}
-        class="w-full font-mono text-xs"
-        bind:value={sshHostPublicKey}
-      />
-    </Label>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
+      <Label class="w-full space-y-2 text-xs">
+        <div class="flex items-center">
+          <span>{$_("Config.MySSHPublicKey")}</span>
+          <Button
+            color="alternative"
+            type="button"
+            class="ml-2 !p-2"
+            onclick={copyMySSHPublicKey}
+            size="xs"
+          >
+            {#if copied}
+              <Icon path={icons.mdiCheck} size={1} />
+            {:else}
+              <Icon path={icons.mdiContentCopy} size={1} />
+            {/if}
+          </Button>
+          <Button
+            color="red"
+            type="button"
+            class="ml-2 !p-2"
+            onclick={refreshMySSHPublicKey}
+            size="xs"
+          >
+            <Icon path={icons.mdiRefresh} size={1} />
+          </Button>
+        </div>
+        <Textarea
+          rows={6}
+          class="w-full font-mono text-xs"
+          bind:value={sshMyPublicKey}
+          readonly
+        />
+      </Label>
+      <Label class="w-full space-y-2 text-xs">
+        <span class="block">{$_("Config.HostSSHPublicKey")}</span>
+        <Textarea
+          rows={10}
+          class="w-full font-mono text-xs"
+          bind:value={sshHostPublicKey}
+        />
+      </Label>
+    </div>
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         color="blue"
@@ -2299,8 +2332,4 @@
 <Help bind:show={showHelp} page={helpPage} />
 
 <style>
-  #mibtree {
-    height: 70vh;
-    overflow: scroll;
-  }
 </style>

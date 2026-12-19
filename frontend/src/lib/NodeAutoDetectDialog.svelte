@@ -77,22 +77,24 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[76vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <h3 class="mb-2 text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-    <Icon path={icons.mdiAutoFix} size={1} />
-    {$_("Node.AutoDetect") || "ノード種別自動判定"}
-  </h3>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <h3 class="shrink-0 mb-3 pb-2 border-b border-gray-200 dark:border-gray-700 text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+      <Icon path={icons.mdiAutoFix} size={1} />
+      {$_("Node.AutoDetect") || "ノード種別自動判定"}
+    </h3>
 
-  {#if detecting}
-    <div class="flex flex-col items-center justify-center p-8 space-y-3">
-      <Spinner size="12" />
-      <span class="text-sm text-gray-600 dark:text-gray-300">
-        {$_("Node.Detecting") || "ノードのSNMP/HTTP/MAC情報を収集・判定中..."}
-      </span>
-    </div>
-  {:else if result}
-    <div class="space-y-4">
+    {#if detecting}
+      <div class="flex-1 min-h-0 flex flex-col items-center justify-center p-8 space-y-3">
+        <Spinner size="12" />
+        <span class="text-sm text-gray-600 dark:text-gray-300">
+          {$_("Node.Detecting") || "ノードのSNMP/HTTP/MAC情報を収集・判定中..."}
+        </span>
+      </div>
+    {:else if result}
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
       <div class="flex items-center space-x-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
         <div class="flex-shrink-0 text-blue-600 dark:text-blue-400">
           <span class="mdi {getIcon(result.Icon)} text-5xl"></span>
@@ -160,13 +162,13 @@
         </Checkbox>
       </div>
     </div>
-  {:else}
-    <div class="text-sm text-red-500 p-4">
-      {$_("Node.DetectFailed") || "ノード種別の検出に失敗しました。"}
-    </div>
-  {/if}
+    {:else}
+      <div class="flex-1 min-h-0 flex items-center justify-center text-sm text-red-500 p-4">
+        {$_("Node.DetectFailed") || "ノード種別の検出に失敗しました。"}
+      </div>
+    {/if}
 
-  <div class="flex justify-end space-x-2 mt-4 pt-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
     {#if result}
       <GradientButton
         shadow
@@ -201,5 +203,6 @@
       <Icon path={icons.mdiCancel} size={1} />
       {$_("Node.Cancel") || "閉じる"}
     </GradientButton>
+    </div>
   </div>
 </Modal>

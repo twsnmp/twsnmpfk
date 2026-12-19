@@ -101,9 +101,16 @@
   $: renderedContent = DOMPurify.sanitize(marked.parse(content || "") as string);
 </script>
 
-<Modal bind:open={show} size="lg" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col max-h-[70vh]">
-    <div class="flex items-center space-x-2 border-b pb-2 mb-3 dark:border-gray-700">
+<Modal
+  bind:open={show}
+  size="lg"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[76vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="shrink-0 flex items-center space-x-2 border-b pb-2 mb-3 dark:border-gray-700">
       <span class="text-purple-600 dark:text-purple-400">
         <Icon path={icons.mdiBrain} size={1.2} />
       </span>
@@ -113,7 +120,7 @@
     </div>
 
     {#if loading}
-      <div class="flex flex-col items-center justify-center p-6 space-y-3 min-h-[180px]">
+      <div class="flex-1 min-h-0 flex flex-col items-center justify-center p-6 space-y-3 bg-gray-50 dark:bg-gray-800/40 rounded-lg border border-gray-200 dark:border-gray-700">
         <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex items-center justify-center">
           <img src={nekos[nekoNo]} alt="loading animation" class="h-14 w-auto object-contain" />
         </div>
@@ -123,7 +130,7 @@
       </div>
     {:else}
       {#if error}
-        <Alert color="red" dismissable class="mb-3">
+        <Alert color="red" dismissable class="mb-3 shrink-0">
           <div class="flex items-center space-x-2">
             <Icon path={icons.mdiExclamation} size={1} />
             <span>{error}</span>
@@ -132,7 +139,7 @@
       {/if}
 
       <div
-        class="overflow-y-auto p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 min-h-[200px]"
+        class="flex-1 min-h-0 overflow-y-auto p-4 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700"
       >
         {#if content}
           <article
@@ -146,7 +153,7 @@
       </div>
     {/if}
 
-    <div class="flex justify-end space-x-2 mt-4">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
       {#if content && !loading}
         <GradientButton
           shadow

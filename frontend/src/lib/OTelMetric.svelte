@@ -196,23 +196,24 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[90vh]"
+  class="w-full h-[85vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    <div class="mb-2">{metricName}</div>
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    <div class="shrink-0 font-medium">{metricName}</div>
     <Select
       items={metricIndexes}
       bind:value={metricIndex}
       onchange={showTimeChart}
       placeholder=""
-      class="h-10 mb-2"
+      class="shrink-0 h-10"
       size="sm"
     />
-    <div id="metricChart"></div>
-    <div>
+    <div id="metricChart" class="shrink-0"></div>
+    <div class="flex-1 min-h-0 overflow-hidden flex flex-col dt-flex-table">
       <table id="metricTable" class="display compact" style="width:99%"></table>
     </div>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         type="button"
@@ -230,7 +231,7 @@
 <style>
   #metricChart {
     min-height: 200px;
-    height: 25vh;
+    height: 30vh;
     width: 98%;
     margin: 0 auto;
   }

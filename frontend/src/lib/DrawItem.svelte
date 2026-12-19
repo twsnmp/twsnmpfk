@@ -431,13 +431,14 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[84vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
   {#if !drawItem}
-    <div class="text-center mt-10"><Spinner size="16" /></div>
+    <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
   {:else}
-    <form class="flex flex-col space-y-4" action="#">
-      <div class="flex items-center justify-between border-b pb-2 dark:border-gray-700">
+    <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+      <div class="shrink-0 flex items-center justify-between border-b pb-2 mb-3 dark:border-gray-700">
         <h3 class="text-base font-semibold text-gray-900 dark:text-white flex items-center gap-2">
           <Icon path={icons.mdiPaletteOutline} size={1} class="text-blue-500" />
           {$_("DrawItem.EditDrawItem") || "描画アイテムの編集"}
@@ -445,7 +446,8 @@
       </div>
 
       <!-- Main 2-Pane Layout -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left Pane: Settings Form (7 Cols) -->
         <div class="lg:col-span-7 space-y-4">
           <!-- Type Selection (Categorized & Compact) -->
@@ -869,9 +871,10 @@
           </div>
         </div>
       </div>
+      </div>
 
       <!-- Action Buttons -->
-      <div class="flex justify-end space-x-2 pt-2 border-t dark:border-gray-700">
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
         <GradientButton
           shadow
           color="blue"

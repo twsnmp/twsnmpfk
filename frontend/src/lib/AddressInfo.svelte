@@ -124,22 +124,29 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[90vh]"
+  class="w-full h-[85vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  {#if wait}
-    <div class="text-center mt-10"><Spinner size="16" /></div>
-  {:else}
-    <form class="flex flex-col space-y-4" action="#">
-      <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
-        {$_('Address.AddressInfo')}
-      </h3>
-      <Label class="space-y-2 text-xs">
-        <span> {$_('Address.Address')} </span>
-        <Input class="h-8" bind:value={address} size="sm" />
-      </Label>
-    </form>
-    <table id="addrInfoTable" class="display compact" style="width:99%"></table>
-    <div class="flex justify-end space-x-2 mr-2">
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    {#if wait}
+      <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
+    {:else}
+      <form class="shrink-0 flex flex-col space-y-3" action="#">
+        <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
+          {$_('Address.AddressInfo')}
+        </h3>
+        <Label class="space-y-2 text-xs">
+          <span> {$_('Address.Address')} </span>
+          <Input class="h-8" bind:value={address} size="sm" />
+        </Label>
+      </form>
+      <div class="flex-1 min-h-0 overflow-auto">
+        <div>
+          <table id="addrInfoTable" class="display compact" style="width:99%"></table>
+        </div>
+      </div>
+    {/if}
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       {#if !wait && address}
         <GradientButton
           type="button"
@@ -206,5 +213,5 @@
         {$_("ArpReport.Close")}
       </GradientButton>
     </div>
-  {/if}
+  </div>
 </Modal>

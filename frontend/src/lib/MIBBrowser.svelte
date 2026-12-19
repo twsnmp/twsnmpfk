@@ -356,7 +356,6 @@
       paging: false,
       searching: true,
       info: false,
-      scrollY: "65vh",
       language: getTableLang(),
       select: {
         style: "multi+shift",
@@ -892,10 +891,11 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[86vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-3 min-h-[70vh] max-h-[85vh]">
-    <div class="flex flex-row items-center gap-2">
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    <div class="shrink-0 flex flex-row items-center gap-2">
       <div class="flex-auto">
         <Search
           size="sm"
@@ -935,7 +935,7 @@
     </div>
 
     <!-- Shortcuts row for quick MIB selection (matches GNMITool styling) -->
-    <div class="flex items-center gap-1.5 overflow-x-auto text-xs py-1 scrollbar-thin">
+    <div class="shrink-0 flex items-center gap-1.5 overflow-x-auto text-xs py-1 scrollbar-thin">
       <div class="flex items-center gap-1 text-[11px] font-semibold text-gray-700 dark:text-gray-300 shrink-0">
         <Icon path={icons.mdiLightningBolt} size={0.75} class="text-amber-500" />
         <span>{$_("MIBBrowser.Shortcuts") || "Shortcuts"}:</span>
@@ -963,7 +963,7 @@
     <!-- svelte-ignore a11y_mouse_events_have_key_events -->
     <div
       id="mibbrTable"
-      class="flex-1 overflow-auto"
+      class="flex-1 min-h-0 overflow-auto"
       onmouseover={handleTableMouseOver}
       onmousemove={handleTableMouseMove}
       onmouseleave={handleTableMouseLeave}
@@ -973,7 +973,7 @@
       <table id="mibTable" class="display compact" style="width:99%"></table>
     </div>
 
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       {#if nekoStatus != "waiting"}
         {#if selectedCount > 0}
           <GradientButton
@@ -1134,15 +1134,18 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    <Search
-      size="sm"
-      bind:value={mibTreeFilter}
-      placeholder={$_("MIBBrowser.ObjectName")}
-    />
-    <div id="mibtree">
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    <div class="shrink-0">
+      <Search
+        size="sm"
+        bind:value={mibTreeFilter}
+        placeholder={$_("MIBBrowser.ObjectName")}
+      />
+    </div>
+    <div id="mibtree" class="flex-1 min-h-0 overflow-auto">
       {#if filteredMibTree}
         <MibTree
           tree={filteredMibTree}
@@ -1157,7 +1160,7 @@
         />
       {/if}
     </div>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       {#if hasAI}
         <GradientButton
           shadow
@@ -1193,23 +1196,26 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[240px] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    {#if llmMIBsearchError}
-      <Alert color="red" dismissable>
-        <div class="flex">
-          <Icon path={icons.mdiExclamation} size={1} />
-          {llmMIBsearchError}
-        </div>
-      </Alert>
-    {/if}
-    <Search
-      size="sm"
-      bind:value={mibSearchPrompt}
-      placeholder={$_('MIBBrowser.AskAIQ')}
-    />
-    <div class="flex justify-end space-x-2 mr-2">
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="flex-1 min-h-0 overflow-y-auto space-y-4">
+      {#if llmMIBsearchError}
+        <Alert color="red" dismissable>
+          <div class="flex">
+            <Icon path={icons.mdiExclamation} size={1} />
+            {llmMIBsearchError}
+          </div>
+        </Alert>
+      {/if}
+      <Search
+        size="sm"
+        bind:value={mibSearchPrompt}
+        placeholder={$_('MIBBrowser.AskAIQ')}
+      />
+    </div>
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         type="button"
@@ -1241,15 +1247,18 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
     {#if resultMibTreeWait}
-      <Progressbar
-        progress={resultMibTreeProgress}
-        labelOutside={$_("MIBBrowser.An")}
-      />
-      <div class="flex justify-end space-x-2 mr-2">
+      <div class="flex-1 min-h-0 flex flex-col justify-center">
+        <Progressbar
+          progress={resultMibTreeProgress}
+          labelOutside={$_("MIBBrowser.An")}
+        />
+      </div>
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
         <GradientButton
           shadow
           type="button"
@@ -1264,12 +1273,14 @@
         </GradientButton>
       </div>
     {:else}
-      <div id="mibtree">
+      <div class="shrink-0">
         <Search
           size="sm"
           bind:value={resultMibTreeFilter}
           placeholder={$_("MIBBrowser.ObjectName")}
         />
+      </div>
+      <div id="mibtree" class="flex-1 min-h-0 overflow-auto">
         {#if filteredResultMibTree}
           <MibTree
             tree={filteredResultMibTree}
@@ -1286,7 +1297,7 @@
           />
         {/if}
       </div>
-      <div class="flex justify-end space-x-2 mr-2">
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
         {#if missingList}
           <GradientButton
             shadow
@@ -1321,11 +1332,16 @@
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    <table id="missingTable" class="display compact" style="width:99%"></table>
-    <div class="flex justify-end space-x-2 mr-2">
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="flex-1 min-h-0 overflow-auto">
+      <div>
+        <table id="missingTable" class="display compact" style="width:99%"></table>
+      </div>
+    </div>
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
       {#if selectedMissingCount == 1}
         <GradientButton
           shadow
@@ -1357,49 +1373,52 @@
   size="md"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[20vh]"
+  class="w-full h-[340px] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    {#if setError}
-      <Alert color="red" dismissable>
-        <div class="flex">
-          <Icon path={icons.mdiExclamation} size={1} />
-          {setError}
-        </div>
-      </Alert>
-    {/if}
-    <div class="grid gap-2 grid-cols-4">
-      <Label class="col-span-3 space-y-2 text-xs">
-        <span>{$_("MIBBrowser.ObjectName")}</span>
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <div class="flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">
+      {#if setError}
+        <Alert color="red" dismissable>
+          <div class="flex">
+            <Icon path={icons.mdiExclamation} size={1} />
+            {setError}
+          </div>
+        </Alert>
+      {/if}
+      <div class="grid gap-2 grid-cols-4">
+        <Label class="col-span-3 space-y-2 text-xs">
+          <span>{$_("MIBBrowser.ObjectName")}</span>
+          <Input
+            class="h-9 text-xs"
+            bind:value={setName}
+            placeholder={$_("MIBBrowser.ObjectName")}
+            required
+            size="sm"
+          />
+        </Label>
+        <Label class="space-y-2 text-xs">
+          <span>{$_("MIBBrowser.Type")}</span>
+          <Select
+            items={setTypeList}
+            bind:value={setType}
+            placeholder={$_("MIBBrowser.Type")}
+            classes={{ select: "h-9 py-1 text-xs" }}
+          />
+        </Label>
+      </div>
+      <Label class="space-y-2 text-xs">
+        <span>{$_("MIBBrowser.Value")}</span>
         <Input
           class="h-9 text-xs"
-          bind:value={setName}
-          placeholder={$_("MIBBrowser.ObjectName")}
+          bind:value={setValue}
+          placeholder={$_("MIBBrowser.Value")}
           required
           size="sm"
         />
       </Label>
-      <Label class="space-y-2 text-xs">
-        <span>{$_("MIBBrowser.Type")}</span>
-        <Select
-          items={setTypeList}
-          bind:value={setType}
-          placeholder={$_("MIBBrowser.Type")}
-          classes={{ select: "h-9 py-1 text-xs" }}
-        />
-      </Label>
     </div>
-    <Label class="space-y-2 text-xs">
-      <span>{$_("MIBBrowser.Value")}</span>
-      <Input
-        class="h-9 text-xs"
-        bind:value={setValue}
-        placeholder={$_("MIBBrowser.Value")}
-        required
-        size="sm"
-      />
-    </Label>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         color="red"
@@ -1435,8 +1454,4 @@
 <Neko bind:show={showNeko} status={nekoStatus} />
 
 <style>
-  #mibtree {
-    height: 70vh;
-    overflow: scroll;
-  }
 </style>

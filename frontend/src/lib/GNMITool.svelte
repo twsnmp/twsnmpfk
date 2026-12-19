@@ -310,10 +310,11 @@ value == "${d[0].Value}";`;
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[86vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-2.5 min-h-[70vh] max-h-[85vh]">
-    <div class="flex items-center justify-between pb-1 border-b border-gray-200 dark:border-gray-700">
+  <div class="flex-1 min-h-0 flex flex-col space-y-2.5 overflow-hidden">
+    <div class="shrink-0 flex items-center justify-between pb-1 border-b border-gray-200 dark:border-gray-700">
       <div class="flex items-center gap-2">
         <Icon path={icons.mdiRadioTower} size={1} class="text-cyan-500" />
         <span class="font-bold text-base text-gray-800 dark:text-gray-200">
@@ -333,7 +334,7 @@ value == "${d[0].Value}";`;
     </div>
 
     <!-- Controls Row with unified height -->
-    <div class="flex flex-row items-center gap-2">
+    <div class="shrink-0 flex flex-row items-center gap-2">
       <div class="w-52 shrink-0">
         <Input
           size="sm"
@@ -381,7 +382,7 @@ value == "${d[0].Value}";`;
     </div>
 
     <!-- Shortcuts row for quick Path selection -->
-    <div class="flex items-center gap-1.5 overflow-x-auto text-xs py-1 scrollbar-thin">
+    <div class="shrink-0 flex items-center gap-1.5 overflow-x-auto text-xs py-1 scrollbar-thin">
       <div class="flex items-center gap-1 text-[11px] font-semibold text-gray-700 dark:text-gray-300 shrink-0">
         <Icon path={icons.mdiLightningBolt} size={0.75} class="text-amber-500" />
         <span>{$_("GNMITool.Shortcuts")}:</span>
@@ -405,12 +406,12 @@ value == "${d[0].Value}";`;
     </div>
 
     <!-- DataTables Area wrapped in div to follow AGENTS.md rule -->
-    <div id="gnmiGetTableWrapper" class="flex-1 overflow-auto">
+    <div id="gnmiGetTableWrapper" class="flex-1 min-h-0 overflow-auto">
       <table id="gnmiGetTable" class="display compact" style="width:99%"></table>
     </div>
 
     <!-- Bottom Buttons Row -->
-    <div class="flex justify-end items-center space-x-2 mr-2 pt-1">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       {#if nekoStatus != "waiting"}
         {#if data && data.length > 0}
           <GradientButton
@@ -537,10 +538,11 @@ value == "${d[0].Value}";`;
   size="lg"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[80vh]"
+  class="w-full h-[82vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    <div class="flex items-center justify-between border-b pb-2 dark:border-gray-700">
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
+    <div class="shrink-0 flex items-center justify-between border-b pb-2 dark:border-gray-700">
       <div class="flex items-center gap-2">
         <Icon path={icons.mdiInformationOutline} size={1} class="text-cyan-500" />
         <span class="font-bold text-lg text-gray-800 dark:text-gray-200">
@@ -552,7 +554,7 @@ value == "${d[0].Value}";`;
       </Badge>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2">
         <span class="font-semibold text-gray-700 dark:text-gray-300">
           {$_("GNMITool.Encodings")}:
@@ -573,11 +575,11 @@ value == "${d[0].Value}";`;
     </div>
 
     <!-- Capabilities DataTables Area wrapped in div to follow AGENTS.md rule -->
-    <div id="gnmiCapTableWrapper" class="flex-1 overflow-auto max-h-[55vh]">
+    <div id="gnmiCapTableWrapper" class="flex-1 min-h-0 overflow-auto">
       <table id="gnmiCapTable" class="display compact" style="width:99%"></table>
     </div>
 
-    <div class="flex justify-end space-x-2 mr-2 pt-2">
+    <div class="shrink-0 flex justify-end items-center space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
       <GradientButton
         shadow
         type="button"

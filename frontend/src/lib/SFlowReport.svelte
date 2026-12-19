@@ -126,7 +126,7 @@
       searching: true,
       info: false,
       scrollY: "300px",
-      scrollCollapse: true,
+      scrollCollapse: false,
       language: getTableLang(),
       data: protoRows,
       order: [[2, "desc"]],
@@ -552,10 +552,18 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full min-h-[90vh]"
+  class="w-full h-[88vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
-  <div class="flex flex-col space-y-4">
-    <Tabs style="underline">
+  <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+    <Tabs
+      style="underline"
+      class="shrink-0"
+      classes={{
+        divider: "shrink-0",
+        content: "flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 pt-3 bg-transparent mt-0",
+      }}
+    >
       <TabItem
         open
         onclick={() => {
@@ -731,7 +739,7 @@
         <div id="map"></div>
       </TabItem>
     </Tabs>
-    <div class="flex justify-end space-x-2 mr-2">
+    <div class="shrink-0 flex flex-wrap justify-end items-center gap-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700 min-h-[42px]">
       {#if tab == "topList"}
         <Select
           placeholder={$_('NetFlowReport.SumType')}
@@ -883,18 +891,20 @@
   #fft,
   #fft3d,
   #flow {
-    min-height: 500px;
-    height: 70vh;
+    min-height: 400px;
+    height: 66vh;
     width: 98%;
     margin: 0 auto;
   }
   #topList {
-    height: 70vh;
+    height: 66vh;
+    min-height: 400px;
     width: 98%;
     margin: 0 auto;
   }
   #map {
-    height: 70vh;
+    height: 66vh;
+    min-height: 400px;
     width: 98%;
     margin: 0 auto;
   }

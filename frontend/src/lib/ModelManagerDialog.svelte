@@ -222,10 +222,17 @@
   }));
 </script>
 
-<Modal bind:open={show} size="lg" dismissable={false} outsideclose={false} class="w-full">
-  <div class="flex flex-col space-y-4">
+<Modal
+  bind:open={show}
+  size="lg"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[80vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
+  <div class="flex-1 min-h-0 flex flex-col space-y-3 overflow-hidden">
     <!-- Header -->
-    <div class="flex items-center justify-between border-b pb-2 dark:border-gray-700">
+    <div class="shrink-0 flex items-center justify-between border-b pb-2 dark:border-gray-700">
       <div class="flex items-center space-x-2">
         <Icon path={icons.mdiChip} size={1.2} />
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
@@ -242,7 +249,7 @@
     </div>
 
     {#if errorMsg}
-      <Alert color="red">
+      <Alert color="red" class="shrink-0">
         <div class="flex items-center justify-between w-full">
           <div class="flex items-center space-x-2">
             <Icon path={icons.mdiAlertCircle} size={1} />
@@ -256,7 +263,7 @@
     {/if}
 
     {#if infoMsg}
-      <Alert color="green">
+      <Alert color="green" class="shrink-0">
         <div class="flex items-center justify-between w-full">
           <div class="flex items-center space-x-2">
             <Icon path={icons.mdiCheckCircle} size={1} />
@@ -269,7 +276,7 @@
       </Alert>
     {/if}
 
-    <div class="space-y-4 max-h-[70vh] overflow-y-auto pr-1">
+    <div class="flex-1 min-h-0 space-y-4 overflow-y-auto overflow-x-hidden pr-1">
       <!-- Hardware Acceleration Status -->
       <div class="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border dark:border-gray-700 space-y-2">
         <div class="flex items-center space-x-2">
@@ -466,7 +473,7 @@
     </div>
 
     <!-- Footer -->
-    <div class="flex justify-end pt-2 border-t dark:border-gray-700">
+    <div class="shrink-0 flex justify-end pt-2 border-t border-gray-200 dark:border-gray-700">
       <Button color="alternative" size="sm" onclick={close}>
         {$_("ModelManager.Close")}
       </Button>

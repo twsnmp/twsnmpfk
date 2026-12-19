@@ -566,10 +566,17 @@
 </div>
 
 <!-- Sensor Details & Charts Modal -->
-<Modal bind:open={showInfoModal} size="xl" dismissable={false} outsideclose={false}>
+<Modal
+  bind:open={showInfoModal}
+  size="xl"
+  dismissable={false}
+  outsideclose={false}
+  class="w-full h-[80vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
+>
   {#if selected}
-    <div class="space-y-4 p-2 text-gray-800 dark:text-gray-100">
-      <div class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-3">
+    <div class="flex-1 min-h-0 flex flex-col overflow-hidden p-1 text-gray-800 dark:text-gray-100">
+      <div class="shrink-0 flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-3 mb-3">
         <div class="flex items-center gap-2">
           <Icon path={icons.mdiRadioTower} size={1.2} class="text-cyan-500" />
           <div>
@@ -586,6 +593,7 @@
         </div>
       </div>
 
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
         <div class="rounded-lg bg-gray-100 dark:bg-gray-800 p-2.5 border border-gray-200 dark:border-gray-700">
           <div class="text-gray-500 dark:text-gray-400">{$_("report.colTotal") || "回数"}</div>
@@ -653,16 +661,17 @@
           {/if}
         </div>
       {:else}
-        <div class="flex flex-col items-center justify-center p-8 bg-gray-50 dark:bg-gray-800/40 rounded-lg border border-gray-200 dark:border-gray-700 text-center my-2">
+        <div class="flex flex-col items-center justify-center p-8 bg-gray-50 dark:bg-gray-800/40 rounded-lg border border-gray-200 dark:border-gray-700 text-center my-2 min-h-[240px]">
           <Icon path={icons.mdiChartTimelineVariant} size={2} class="text-gray-400 mb-2" />
           <div class="text-sm font-medium text-gray-500 dark:text-gray-400">
             {$_("report.noTelemetryData") || "テレメトリ時系列グラフの記録データはまだありません"}
           </div>
         </div>
       {/if}
+      </div>
 
       <!-- Bottom Close Button (matches standard dialogs in TWSNMP FK) -->
-      <div class="flex justify-end space-x-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+      <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-3 border-t border-gray-200 dark:border-gray-700">
         <GradientButton shadow type="button" color="teal" onclick={() => (showInfoModal = false)} size="xs">
           <Icon path={icons.mdiCancel} size={1} />
           {$_("common.close") || "閉じる"}

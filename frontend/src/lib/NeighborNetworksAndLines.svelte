@@ -367,24 +367,27 @@
   size="xl"
   dismissable={false}
   outsideclose={false}
-  class="w-full"
+  class="w-full h-[84vh] max-h-[calc(100vh-2rem)]"
+  classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
   {#if wait}
-    <div class="text-center mt-10"><Spinner size="16" /></div>
+    <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
   {:else}
-    <form class="flex flex-col space-y-4" action="#">
-      <h3 class="mb-1 font-medium text-gray-900 dark:text-white">
+    <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
+      <h3 class="shrink-0 mb-2 font-medium text-gray-900 dark:text-white">
         {isNodeMode ? $_("NeighborNetworksAndLines.NodeTitle") : $_("NeighborNetworksAndLines.Title")}
       </h3>
-      {#if !isNodeMode}
-        <div class="m-5 grow">
-          <table id="networkTable" class="display compact" style="width:99%"></table>
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-4 px-2">
+        {#if !isNodeMode}
+          <div>
+            <table id="networkTable" class="display compact" style="width:99%"></table>
+          </div>
+        {/if}
+        <div>
+          <table id="lineTable" class="display compact" style="width:99%"></table>
         </div>
-      {/if}
-      <div class="m-5 grow">
-        <table id="lineTable" class="display compact" style="width:99%"></table>
       </div>
-      <div class="flex justify-between items-center mr-2">
+      <div class="shrink-0 flex justify-between items-center pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
         <div class="flex space-x-2">
           <GradientButton
             shadow
