@@ -120,7 +120,18 @@ You can now search for PCs, routers, servers, etc. connected to the managed netw
 
 ## New Features
 
-TWSNMP FK is continuously enhanced with new features. Here are the main new features and improvements added in v2.9.0 and earlier releases.
+TWSNMP FK is continuously enhanced with new features. Here are the main new features and improvements added in v2.10.0 and earlier releases.
+
+### New Features in v2.10.0
+
+#### Map Line Display, Formatting & Interaction Enhancements
+- **Separated Polling Measurement & Static Info**: `Polling for information` no longer overwrites static `Information`; when both are configured, the line displays `measurement (info)`.
+- **Traffic Rate (`bps`) & Measurement Formatting**: Formats line traffic (`bps`/`obps` and SNMP `ps` mode octets) in **bits/sec** (`bps`, `Kbps`, `Mbps`, `Gbps`) with bidirectional `↓rx / ↑tx` display and combined RX + TX line width scaling, plus PING RTT/loss and count formatting.
+- **Line Context Menu, Hover Tooltip & Editor Improvements**: Added right-click **Line Menu** (`Edit Line`, `Node 1/2 Polling Detail`, `Info Polling Detail`, `Correlation Analysis`, `Disconnect Line`), line hover tooltips, double-click to edit, `[Node Name]`-prefixed polling options, **Map Display Preview**, and inline disconnect confirmation.
+
+#### UI & MIB Improvements
+- **Fixed Modal Heights & Layout Optimization**: Standardized modal heights and layouts across dialogs and report screens to prevent vertical size jumping when content changes dynamically.
+- **Cisco EnvMon MIB Fix**: Fixed Cisco EnvMon MIB OIDs in `mib.txt`.
 
 ### New Features in v2.9.0
 
@@ -489,6 +500,22 @@ Right-click a network node on the map to display this menu.
 | Delete | Delete network node.|
 
 
+### Line menu
+
+Right-click a connection line on the map to display this menu (hovering over a line shows a tooltip with endpoint and polling details, and double-clicking opens the line editor).
+
+![](./images/en/map_line_menu.png)
+
+| Menu | Operation |
+| ---- | ---- |
+| Edit Line | Open the line configuration editor.|
+| Node 1 Polling Detail | Open the polling detail report for Node 1's endpoint monitor.|
+| Node 2 Polling Detail | Open the polling detail report for Node 2's endpoint monitor.|
+| Info Polling Detail | Open the polling detail report for the info polling monitor.|
+| Correlation Analysis | Open pair correlation analysis between the two endpoint pollings.|
+| Disconnect Line | Remove the connection line (requires confirmation).|
+
+
 ### Draw item menu
 Right -click the drawing item on the map to display it.
 
@@ -645,7 +672,7 @@ It is the editing screen of drawing item (polling result: gauge).It can be used 
 
 ### Line editing
 
-To edit the line, press the two nodes while pressing the shift key on the map screen.
+To edit a line, hold the Shift key and select two nodes on the map, double-click an existing line, or right-click a line and select **Edit Line**.
 
 ![](./images/en/map_edit_line.png)
 
@@ -660,8 +687,9 @@ To edit the line, press the two nodes while pressing the shift key on the map sc
 
 | Items | Contents |
 | ---- | ---- |
-| Polling for information | Polling for information displayed next to the line.<br> Specify the traffic monitor polling.|
-| Information | Set the character string to be displayed next to the line.<br> It will be overwritten by setting a polling for information.|
+| Polling for information | Polling monitor to display dynamic values (traffic rate in bps, PING RTT/loss, counts, etc.) on the line. Options are prefixed with `[Node Name]`.|
+| Information | Static memo label displayed on the line. When "Polling for information" is also configured, both are shown as `measurement (info)`.|
+| Map Display Preview | Preview of how the line label will appear on the map.|
 | Thickness of the line | It is the thickness of the line.|
 | Port | Specify the port number used when displaying the panel.|
 

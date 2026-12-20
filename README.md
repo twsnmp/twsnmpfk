@@ -197,6 +197,17 @@ Usage of twsnmpfk:
 
 ## History
 
+### v2.10.0
+
+#### Map Line Display, Formatting & Interaction Enhancements
+* **Separated Polling Measurement & Static Info**: `Polling for information` no longer overwrites static `Information`; when both are configured, the line displays `measurement (info)`.
+* **Traffic Rate (`bps`) & Measurement Formatting**: Formats line traffic (`bps`/`obps` and SNMP `ps` mode octets) in **bits/sec** (`bps`, `Kbps`, `Mbps`, `Gbps`) with bidirectional `↓rx / ↑tx` display and combined RX + TX line width scaling, plus PING RTT/loss and count formatting.
+* **Line Context Menu, Hover Tooltip & Editor Improvements**: Added right-click **Line Menu** (`Edit Line`, `Node 1/2 Polling Detail`, `Info Polling Detail`, `Correlation Analysis`, `Disconnect Line`), line hover tooltips, double-click to edit, `[Node Name]`-prefixed polling options, **Map Display Preview**, and inline disconnect confirmation.
+
+#### UI & MIB Improvements
+* **Fixed Modal Heights & Layout Optimization**: Standardized modal heights and layouts across dialogs and report screens to prevent vertical size jumping when content changes dynamically.
+* **Cisco EnvMon MIB Fix**: Fixed Cisco EnvMon MIB OIDs in `mib.txt`.
+
 ### v2.9.0
 
 #### TLS Post-Quantum Cryptography (PQC) Readiness Monitoring

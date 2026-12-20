@@ -129,6 +129,13 @@ Added support for SHA256/AES128 and SHA512/AES256, providing stronger security f
 
 Added support for opacity (transparency) and improved UI for background images.
 
+### New Features in v2.10.0
+
+- **Map Line Display, Formatting & Interaction**: Separated `Polling for information` and static `Information` (`measurement (info)`), formatted traffic rates in `bps`/`Kbps`/`Mbps`/`Gbps` (`↓rx / ↑tx`) with combined RX + TX line width scaling, added right-click **Line Menu**, hover tooltips, double-click editing, and **Map Display Preview** in Line Editor.
+- **UI & MIB Improvements**: Fixed modal heights and optimized layouts across 55 dialogs/reports to prevent vertical size jumping, and fixed Cisco EnvMon MIB OIDs in `mib.txt`.
+
+---
+
 ### New Features in v2.9.0
 
 - **TLS PQC Readiness Monitoring**: Added `pqc` mode and template to `tls` polling, plus a **PQC** status badge column (`full`, `kex`, `cert`, `none`) and TLS/KEX/signature details in Server Certificate Monitor and `get_server_certificate_list`.
@@ -514,6 +521,23 @@ Explores topology data from LLDP, CDP, STP, FDB, and ARP tables to display candi
 
 
 ---
+### Line menu
+Right-click a connection line on the map to display this menu (hovering shows a tooltip; double-clicking opens the line editor).
+
+![h:400 center](./images/en/map_line_menu.png)
+
+---
+| Menu | Operation |
+| ---- | ---- |
+| Edit Line | Open the line configuration editor.|
+| Node 1 Polling Detail | Open Node 1 endpoint polling detail report.|
+| Node 2 Polling Detail | Open Node 2 endpoint polling detail report.|
+| Info Polling Detail | Open info polling detail report.|
+| Correlation Analysis | Open pair correlation analysis between endpoint pollings.|
+| Disconnect Line | Remove the connection line (requires confirmation).|
+
+
+---
 ### Draw item menu
 Right -click the drawing item on the map to display it.
 
@@ -691,7 +715,7 @@ Displays polling results as modern twFathom-style KPI cards. Features sparklines
 
 ---
 ### Line editing
-To edit the line, press the two nodes while pressing the shift key on the map screen.
+To edit a line, hold the Shift key and select two nodes on the map, double-click an existing line, or right-click a line and select **Edit Line**.
 
 ![h:400 center](./images/en/map_edit_line.png)
 
@@ -707,8 +731,9 @@ To edit the line, press the two nodes while pressing the shift key on the map sc
 
 | Items | Contents |
 | ---- | ---- |
-| Polling for information | Polling for information displayed next to the line.<br> Specify the traffic monitor polling.|
-| Information | Set the character string to be displayed next to the line.<br> It will be overwritten by setting a polling for information.|
+| Polling for information | Polling monitor to display dynamic values (bps traffic, PING RTT/loss, counts, etc.) on the line. Prefixed with `[Node Name]`.|
+| Information | Static memo label displayed on the line. Shown as `measurement (info)` when combined with polling.|
+| Map Display Preview | Preview of the line label displayed on the map.|
 | Thickness of the line | It is the thickness of the line.|
 | Port | Specify the port number used when displaying the panel.|
 
