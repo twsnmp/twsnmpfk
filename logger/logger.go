@@ -112,6 +112,11 @@ func Start(ctx context.Context, v string, wg *sync.WaitGroup) error {
 	}
 	wg.Add(1)
 	go logger(ctx, wg)
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		fixHostWatch(ctx)
+	}()
 	return nil
 }
 

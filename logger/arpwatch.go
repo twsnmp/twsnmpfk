@@ -319,7 +319,39 @@ func normMACAddr(m string) string {
 // ノードリストのMACアドレスをチェックする
 func checkNodeMAC() {
 	datastore.ForEachNodes(func(n *datastore.NodeEnt) bool {
+		if n.AddrMode == "host" {
+			// ホスト名固定ノードはARP監視とは独立した fixHostWatch で定期解決する
+			return true
+		}
 		CheckNodeAddr(n)
+		return true
+	})
+}
+
+// fixHostWatch : ARP監視の有効/無効に関わらず、ホスト名固定ノードの名前解決を定期実行する
+func fixHostWatch(ctx context.Context) {
+	checkFixHostNodes(ctx)
+	timer := time.NewTicker(time.Second * 300)
+	defer timer.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			checkFixHostNodes(ctx)
+		}
+	}
+}
+
+// checkFixHostNodes : ホスト名固定ノードのIPアドレスを名前解決して更新する
+func checkFixHostNodes(ctx context.Context) {
+	datastore.ForEachNodes(func(n *datastore.NodeEnt) bool {
+		if ctx.Err() != nil {
+			return false
+		}
+		if n.AddrMode == "host" {
+			checkFixHostModeWithContext(ctx, n)
+		}
 		return true
 	})
 }
@@ -411,8 +443,12 @@ func checkFixMACMode(n *datastore.NodeEnt) {
 }
 
 func checkFixHostMode(n *datastore.NodeEnt) {
+	checkFixHostModeWithContext(context.Background(), n)
+}
+
+func checkFixHostModeWithContext(parentCtx context.Context, n *datastore.NodeEnt) {
 	r := &net.Resolver{}
-	ctx, cancel := context.WithTimeout(context.TODO(), time.Second*2)
+	ctx, cancel := context.WithTimeout(parentCtx, time.Second*3)
 	defer cancel()
 	ips, err := r.LookupHost(ctx, n.Name)
 	if err != nil {
