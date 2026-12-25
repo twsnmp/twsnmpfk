@@ -3,19 +3,70 @@ package notify
 
 import (
 	"bytes"
+	"crypto/rand"
 	"crypto/tls"
+	"encoding/hex"
 	"fmt"
 	"html/template"
 	"log"
 	"net"
+	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/wneessen/go-mail"
 
 	"github.com/twsnmp/twsnmpfk/datastore"
 	"github.com/twsnmp/twsnmpfk/i18n"
 )
+
+const defaultSMTPHelo = "localhost.localdomain"
+
+// sanitizeHELO returns hostname if it is a valid ASCII hostname for SMTP HELO/EHLO
+// and Message-ID headers; otherwise it falls back to defaultSMTPHelo.
+func sanitizeHELO(hostname string) string {
+	if hostname == "" || len(hostname) > 253 {
+		return defaultSMTPHelo
+	}
+	labels := strings.Split(hostname, ".")
+	for _, label := range labels {
+		if len(label) == 0 || len(label) > 63 {
+			return defaultSMTPHelo
+		}
+		if label[0] == '-' || label[len(label)-1] == '-' {
+			return defaultSMTPHelo
+		}
+		for i := 0; i < len(label); i++ {
+			c := label[i]
+			isAlphaNum := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+			if !isAlphaNum && c != '-' {
+				return defaultSMTPHelo
+			}
+		}
+	}
+	return hostname
+}
+
+func getSMTPHelo() string {
+	hostname, err := os.Hostname()
+	if err != nil {
+		return defaultSMTPHelo
+	}
+	return sanitizeHELO(hostname)
+}
+
+func applySafeMessageID(message *mail.Msg, helo string) {
+	helo = sanitizeHELO(helo)
+	b := make([]byte, 16)
+	var id string
+	if _, err := rand.Read(b); err == nil {
+		id = hex.EncodeToString(b)
+	} else {
+		id = strconv.FormatInt(time.Now().UnixNano(), 16)
+	}
+	message.SetMessageIDWithValue(fmt.Sprintf("%s@%s", id, helo))
+}
 
 func canSendMail() bool {
 	switch datastore.NotifyConf.Provider {
@@ -100,7 +151,9 @@ func sendMailSMTP(subject, body string) error {
 		portStr = ""
 	}
 
+	helo := getSMTPHelo()
 	var options []mail.Option
+	options = append(options, mail.WithHELO(helo))
 
 	if portStr != "" {
 		if port, err := strconv.Atoi(portStr); err == nil {
@@ -143,6 +196,7 @@ func sendMailSMTP(subject, body string) error {
 	}
 
 	message := mail.NewMsg()
+	applySafeMessageID(message, helo)
 	if err := message.From(datastore.NotifyConf.MailFrom); err != nil {
 		log.Printf("send mail err=%v", err)
 		return err
@@ -189,7 +243,9 @@ func sendTestMailSMTP(testConf *datastore.NotifyConfEnt) error {
 		portStr = ""
 	}
 
+	helo := getSMTPHelo()
 	var options []mail.Option
+	options = append(options, mail.WithHELO(helo))
 
 	if portStr != "" {
 		if port, err := strconv.Atoi(portStr); err == nil {
@@ -232,6 +288,7 @@ func sendTestMailSMTP(testConf *datastore.NotifyConfEnt) error {
 	}
 
 	message := mail.NewMsg()
+	applySafeMessageID(message, helo)
 	if err := message.From(testConf.MailFrom); err != nil {
 		log.Printf("send test mail err=%v", err)
 		return err
@@ -282,7 +339,9 @@ func sendMailOAuth2(server, subject, body string) error {
 	} else {
 		port, _ = strconv.Atoi(portStr)
 	}
+	helo := getSMTPHelo()
 	opts := []mail.Option{
+		mail.WithHELO(helo),
 		mail.WithTLSPortPolicy(mail.TLSMandatory),
 		mail.WithSMTPAuth(mail.SMTPAuthXOAUTH2),
 		mail.WithUsername(datastore.NotifyConf.User),
@@ -296,6 +355,7 @@ func sendMailOAuth2(server, subject, body string) error {
 		return err
 	}
 	message := mail.NewMsg()
+	applySafeMessageID(message, helo)
 	if err := message.From(datastore.NotifyConf.MailFrom); err != nil {
 		return err
 	}
@@ -325,7 +385,9 @@ func sendTestMailOAuth2(server string, testConf *datastore.NotifyConfEnt) error 
 	} else {
 		port, _ = strconv.Atoi(portStr)
 	}
+	helo := getSMTPHelo()
 	opts := []mail.Option{
+		mail.WithHELO(helo),
 		mail.WithTLSPortPolicy(mail.TLSMandatory),
 		mail.WithSMTPAuth(mail.SMTPAuthXOAUTH2),
 		mail.WithUsername(testConf.User),
@@ -339,6 +401,7 @@ func sendTestMailOAuth2(server string, testConf *datastore.NotifyConfEnt) error 
 		return err
 	}
 	message := mail.NewMsg()
+	applySafeMessageID(message, helo)
 	if err := message.From(testConf.MailFrom); err != nil {
 		return err
 	}
