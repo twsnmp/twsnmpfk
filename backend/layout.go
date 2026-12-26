@@ -3,6 +3,7 @@ package backend
 import (
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"sync"
 
@@ -120,8 +121,9 @@ func OptimizeLayout(mode int) (int, error) {
 }
 
 type nodeLineConn struct {
-	targetID string
-	portID   string
+	targetID     string
+	portID       string // port/polling ID on the source side
+	targetPortID string // port/polling ID on the target side
 }
 
 // Helper: build line connection graph
@@ -132,12 +134,14 @@ func getTopologyGraph() (map[string][]nodeLineConn, []*datastore.LineEnt) {
 	datastore.ForEachLines(func(l *datastore.LineEnt) bool {
 		lines = append(lines, l)
 		conns[l.NodeID1] = append(conns[l.NodeID1], nodeLineConn{
-			targetID: l.NodeID2,
-			portID:   l.PollingID1,
+			targetID:     l.NodeID2,
+			portID:       l.PollingID1,
+			targetPortID: l.PollingID2,
 		})
 		conns[l.NodeID2] = append(conns[l.NodeID2], nodeLineConn{
-			targetID: l.NodeID1,
-			portID:   l.PollingID2,
+			targetID:     l.NodeID1,
+			portID:       l.PollingID2,
+			targetPortID: l.PollingID1,
 		})
 		return true
 	})
@@ -200,74 +204,234 @@ func layoutHierarchical() (int, error) {
 		return true
 	})
 
-	conns, _ := getTopologyGraph()
+	conns, lines := getTopologyGraph()
+
+	nodeMap := make(map[string]*datastore.NodeEnt, len(nodeList))
+	for _, n := range nodeList {
+		nodeMap[n.ID] = n
+	}
+	netMap := make(map[string]*datastore.NetworkEnt, len(netList))
+	for _, net := range netList {
+		netMap[net.ID] = net
+	}
 
 	placedNodes := make(map[string]bool)
+	placedNets := make(map[string]bool)
 	updatedNodes := make(map[string]*datastore.NodeEnt)
 
-	// Step 1: Position Gateways / Routers at Layer 0 (Y = 100)
+	// Identify Gateways / Routers for Layer 0 (placed Bottom-Up after lower layers)
 	var gateways []*datastore.NodeEnt
+	isGW := make(map[string]bool)
 	for _, n := range nodeList {
 		if isGatewayOrRouter(n) {
 			gateways = append(gateways, n)
+			isGW[n.ID] = true
 		}
 	}
 
-	gwX := 150
-	for _, gw := range gateways {
-		gw.X = gwX
-		gw.Y = 100
-		placedNodes[gw.ID] = true
-		updatedNodes[gw.ID] = gw
-		gwX += 180
+	// Step 1: Order and position Networks (Switches) at Layer 1 (Y = 280)
+	orderedNets := orderNetworks(netList, conns)
+	const switchBaseY = 280
+	const switchGapX = 80
+	const switchMaxX = 2500
+
+	netX := int(defaultMinX)
+	netY := switchBaseY
+	rowMaxH := 0
+	maxNetBottomY := switchBaseY + defaultNetworkHeight
+
+	for _, net := range orderedNets {
+		w, h := networkDimensions(net)
+
+		// Count unique non-gateway child nodes directly connected to this network
+		childSet := make(map[string]bool)
+		for _, c := range conns["NET:"+net.ID] {
+			if !strings.HasPrefix(c.targetID, "NET:") && !isGW[c.targetID] && nodeMap[c.targetID] != nil {
+				childSet[c.targetID] = true
+			}
+		}
+		// Reserve enough horizontal span so child nodes can fan out under their ports
+		spanW := w
+		if len(childSet) > 0 {
+			needed := len(childSet) * int(defaultNodeSpacing)
+			if needed > spanW {
+				spanW = needed
+			}
+		}
+
+		if netX > int(defaultMinX) && netX+spanW > switchMaxX {
+			netX = int(defaultMinX)
+			netY += rowMaxH + 220
+			rowMaxH = 0
+		}
+
+		// Center the switch box within its reserved span
+		net.X = netX + (spanW-w)/2
+		net.Y = netY
+		_ = datastore.UpdateNetwork(net)
+		placedNets[net.ID] = true
+
+		if h > rowMaxH {
+			rowMaxH = h
+		}
+		if net.Y+h > maxNetBottomY {
+			maxNetBottomY = net.Y + h
+		}
+		netX += spanW + switchGapX
 	}
 
-	// Step 2: Position Networks (Switches) at Layer 1 (Y = 280)
-	netX := 120
-	for _, net := range netList {
-		net.X = netX
-		net.Y = 280
-		_ = datastore.UpdateNetwork(net)
+	// Step 2: Position nodes directly connected to switches (Layer 2)
+	// Includes multi-port nodes and lines with empty portID (handled by portOffset fallback)
+	var directSwitchNodes []*datastore.NodeEnt
+	directSet := make(map[string]bool)
+	for _, net := range orderedNets {
+		for _, c := range conns["NET:"+net.ID] {
+			if strings.HasPrefix(c.targetID, "NET:") || isGW[c.targetID] || directSet[c.targetID] {
+				continue
+			}
+			if n := nodeMap[c.targetID]; n != nil {
+				directSet[n.ID] = true
+				directSwitchNodes = append(directSwitchNodes, n)
+			}
+		}
+	}
 
-		// Map ports to connected nodes
-		portConnectedNodes := make(map[string][]*datastore.NodeEnt)
+	layerY := maxNetBottomY + 100
+	if len(directSwitchNodes) > 0 {
+		layerY = placeRowWithCrossingMinimization(
+			directSwitchNodes,
+			layerY,
+			defaultNodeSpacing,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
+		layerY += 130
+	}
 
-		netIDKey := "NET:" + net.ID
-		for _, conn := range conns[netIDKey] {
-			if !strings.HasPrefix(conn.targetID, "NET:") && conn.portID != "" {
-				node := datastore.GetNode(conn.targetID)
-				if node != nil && !placedNodes[node.ID] {
-					portConnectedNodes[conn.portID] = append(portConnectedNodes[conn.portID], node)
+	// Step 3: Place gateways in Layer 0 (Y = 100).
+	// Gateways connected to switches/Layer 2 anchor directly above them;
+	// gateways that only have unplaced downstream nodes (e.g. ntt.setup -> www.twise.co.jp)
+	// are placed to the right of the switch fan-out so their vertical lines never cut across switches.
+	if len(gateways) > 0 {
+		var anchoredGWs []*datastore.NodeEnt
+		var subtreeGWs []*datastore.NodeEnt
+		var isolatedGWs []*datastore.NodeEnt
+
+		for _, gw := range gateways {
+			if _, ok := nodeIdealX(gw.ID, conns, placedNodes, placedNets, nodeMap, netMap); ok {
+				anchoredGWs = append(anchoredGWs, gw)
+			} else if len(conns[gw.ID]) > 0 {
+				subtreeGWs = append(subtreeGWs, gw)
+			} else {
+				isolatedGWs = append(isolatedGWs, gw)
+			}
+		}
+
+		if len(anchoredGWs) > 0 {
+			placeRowWithCrossingMinimization(
+				anchoredGWs,
+				100,
+				160.0,
+				conns,
+				lines,
+				placedNodes,
+				placedNets,
+				nodeMap,
+				netMap,
+				updatedNodes,
+			)
+		}
+
+		// Compute clear X to the right of all placed switches and Layer 2 nodes
+		clearX := int(defaultMinX)
+		for _, net := range orderedNets {
+			w, _ := networkDimensions(net)
+			if net.X+w+100 > clearX {
+				clearX = net.X + w + 100
+			}
+		}
+		for _, n := range directSwitchNodes {
+			if n.X+int(defaultNodeSpacing) > clearX {
+				clearX = n.X + int(defaultNodeSpacing)
+			}
+		}
+		for _, gw := range anchoredGWs {
+			if gw.X+160 > clearX {
+				clearX = gw.X + 160
+			}
+		}
+
+		sort.SliceStable(subtreeGWs, func(i, j int) bool {
+			if subtreeGWs[i].Name != subtreeGWs[j].Name {
+				return subtreeGWs[i].Name < subtreeGWs[j].Name
+			}
+			return subtreeGWs[i].ID < subtreeGWs[j].ID
+		})
+		for _, gw := range subtreeGWs {
+			gw.X = clearX
+			gw.Y = 100
+			placedNodes[gw.ID] = true
+			updatedNodes[gw.ID] = gw
+			clearX += 160
+		}
+
+		sort.SliceStable(isolatedGWs, func(i, j int) bool {
+			if isolatedGWs[i].Name != isolatedGWs[j].Name {
+				return isolatedGWs[i].Name < isolatedGWs[j].Name
+			}
+			return isolatedGWs[i].ID < isolatedGWs[j].ID
+		})
+		isoX := int(defaultMinX)
+		if len(anchoredGWs) > 0 || len(subtreeGWs) > 0 {
+			isoX = clearX
+		}
+		for _, gw := range isolatedGWs {
+			gw.X = isoX
+			gw.Y = 100
+			placedNodes[gw.ID] = true
+			updatedNodes[gw.ID] = gw
+			isoX += 160
+		}
+	}
+
+	// BFS multi-hop connected nodes (Layer 3+)
+	for {
+		var nextLayer []*datastore.NodeEnt
+		for _, n := range nodeList {
+			if placedNodes[n.ID] {
+				continue
+			}
+			for _, c := range conns[n.ID] {
+				if !strings.HasPrefix(c.targetID, "NET:") && placedNodes[c.targetID] {
+					nextLayer = append(nextLayer, n)
+					break
 				}
 			}
 		}
-
-		// Position connected nodes directly below their respective switch ports
-		// Port X position on map = net.X + port.X * 45 + 30
-		for _, port := range net.Ports {
-			nodesForPort := portConnectedNodes[port.ID]
-			if len(nodesForPort) == 0 {
-				continue
-			}
-			portMapX := net.X + port.X*45 + 30
-			baseY := net.Y + net.H + 80
-
-			for idx, n := range nodesForPort {
-				// If multiple nodes connect to same port, stack them vertically with slight X offset
-				n.X = portMapX + (idx%2)*20
-				n.Y = baseY + idx*90
-				placedNodes[n.ID] = true
-				updatedNodes[n.ID] = n
-			}
+		if len(nextLayer) == 0 {
+			break
 		}
-
-		netX += net.W + 80
-		if netX > 2500 {
-			netX = 120
-		}
+		layerY = placeRowWithCrossingMinimization(
+			nextLayer,
+			layerY,
+			defaultNodeSpacing,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
+		layerY += 120
 	}
 
-	// Step 3: Position remaining connected nodes (e.g. server or client connected to router or other node)
+	// Any remaining connected nodes (disconnected connected-components not touching switches/gateways)
 	var remainingConnected []*datastore.NodeEnt
 	var unconnected []*datastore.NodeEnt
 
@@ -282,38 +446,63 @@ func layoutHierarchical() (int, error) {
 		}
 	}
 
-	// Position remaining connected nodes
-	remX := 120
-	remY := 700
-	for _, n := range remainingConnected {
-		n.X = remX
-		n.Y = remY
-		placedNodes[n.ID] = true
-		updatedNodes[n.ID] = n
-		remX += 130
-		if remX > 2200 {
-			remX = 120
-			remY += 100
+	if len(remainingConnected) > 0 {
+		layerY = placeRowWithCrossingMinimization(
+			remainingConnected,
+			layerY,
+			defaultNodeSpacing,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
+		layerY += 120
+	}
+
+	// Bottom-Up refinement for Gateways (Layer 0) now that all children are placed
+	if len(gateways) > 0 {
+		for _, gw := range gateways {
+			delete(placedNodes, gw.ID)
 		}
+		placeRowWithCrossingMinimization(
+			gateways,
+			100,
+			160.0,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
 	}
 
 	// Step 4: Position unconnected (isolated) nodes neatly in an inventory grid at the bottom
-	uncX := 120
-	uncY := remY + 160
-	for _, n := range unconnected {
-		n.X = uncX
-		n.Y = uncY
-		placedNodes[n.ID] = true
-		updatedNodes[n.ID] = n
-		uncX += 120
-		if uncX > 2200 {
-			uncX = 120
-			uncY += 100
+	if len(unconnected) > 0 {
+		sort.SliceStable(unconnected, func(i, j int) bool {
+			if unconnected[i].Name != unconnected[j].Name {
+				return unconnected[i].Name < unconnected[j].Name
+			}
+			return unconnected[i].ID < unconnected[j].ID
+		})
+		uncX := int(defaultMinX)
+		uncY := layerY + 40
+		for _, n := range unconnected {
+			n.X = uncX
+			n.Y = uncY
+			placedNodes[n.ID] = true
+			updatedNodes[n.ID] = n
+			uncX += 120
+			if uncX > int(defaultMaxRowX) {
+				uncX = int(defaultMinX)
+				uncY += 100
+			}
 		}
 	}
-
-	// Collision resolution: ensure nodes at the same Y level have at least 60px distance
-	resolveHorizontalOverlap(updatedNodes)
 
 	var saveList []*datastore.NodeEnt
 	for _, n := range updatedNodes {
@@ -349,71 +538,189 @@ func layoutCluster() (int, error) {
 	})
 
 	conns, _ := getTopologyGraph()
+
+	nodeMap := make(map[string]*datastore.NodeEnt, len(nodeList))
+	for _, n := range nodeList {
+		nodeMap[n.ID] = n
+	}
+
 	placedNodes := make(map[string]bool)
 	updatedNodes := make(map[string]*datastore.NodeEnt)
 
-	// Step 1: Arrange Networks (Switches) as cluster centers
-	clusterCenterX := 500
-	clusterCenterY := 500
-	maxClustW := 700
+	// Step 1: Arrange Networks (Switches) as cluster centers, ordered by inter-network links
+	orderedNets := orderNetworks(netList, conns)
 
-	for idx, net := range netList {
-		net.X = clusterCenterX - net.W/2
-		net.Y = clusterCenterY - net.H/2
-		_ = datastore.UpdateNetwork(net)
+	clusterX := 200.0
+	clusterCenterY := 450.0
+	rowMaxRadius := 250.0
+	maxBottomY := clusterCenterY + 250.0
 
-		// Collect all nodes connected to this network
-		var connectedNodes []*datastore.NodeEnt
+	for _, net := range orderedNets {
+		w, h := networkDimensions(net)
+
+		// Collect unique nodes connected to this network with their average port offset
+		type clusterChild struct {
+			node  *datastore.NodeEnt
+			avgDX float64
+			avgDY float64
+			count int
+		}
+		childMap := make(map[string]*clusterChild)
 		netIDKey := "NET:" + net.ID
 		for _, conn := range conns[netIDKey] {
-			if !strings.HasPrefix(conn.targetID, "NET:") {
-				n := datastore.GetNode(conn.targetID)
-				if n != nil && !placedNodes[n.ID] {
-					connectedNodes = append(connectedNodes, n)
-					placedNodes[n.ID] = true
+			if strings.HasPrefix(conn.targetID, "NET:") {
+				continue
+			}
+			n := nodeMap[conn.targetID]
+			if n == nil || placedNodes[n.ID] {
+				continue
+			}
+			dx, dy := portOffset(net, conn.portID)
+			ch, exists := childMap[n.ID]
+			if !exists {
+				ch = &clusterChild{node: n}
+				childMap[n.ID] = ch
+			}
+			ch.avgDX += dx
+			ch.avgDY += dy
+			ch.count++
+		}
+
+		children := make([]*clusterChild, 0, len(childMap))
+		for _, ch := range childMap {
+			ch.avgDX /= float64(ch.count)
+			ch.avgDY /= float64(ch.count)
+			placedNodes[ch.node.ID] = true
+			children = append(children, ch)
+		}
+
+		nodeCount := len(children)
+		radius := math.Max(float64(w)/2.0+150.0, float64(nodeCount)*34.0)
+		if radius < 200.0 {
+			radius = 200.0
+		}
+
+		if clusterX > 200.0 && clusterX+radius*2 > 2600.0 {
+			clusterX = 200.0
+			clusterCenterY += rowMaxRadius*2 + 220.0
+			rowMaxRadius = 250.0
+		}
+
+		centerX := clusterX + radius
+		net.X = int(math.Round(centerX - float64(w)/2.0))
+		net.Y = int(math.Round(clusterCenterY - float64(h)/2.0))
+		_ = datastore.UpdateNetwork(net)
+
+		if nodeCount > 0 {
+			// Check if ports span multiple rows
+			minPortY, maxPortY := math.MaxFloat64, -math.MaxFloat64
+			for _, ch := range children {
+				if ch.avgDY < minPortY {
+					minPortY = ch.avgDY
+				}
+				if ch.avgDY > maxPortY {
+					maxPortY = ch.avgDY
 				}
 			}
-		}
+			multiRow := (maxPortY - minPortY) > 20.0
+			midPortY := (minPortY + maxPortY) / 2.0
 
-		// Arrange nodes in concentric rings or circle around cluster center
-		nodeCount := len(connectedNodes)
-		if nodeCount > 0 {
-			radius := math.Max(float64(net.W/2+140), float64(nodeCount*28))
-			for i, n := range connectedNodes {
-				angle := float64(i) * (2.0 * math.Pi / float64(nodeCount))
-				n.X = int(float64(clusterCenterX) + radius*math.Cos(angle))
-				n.Y = int(float64(clusterCenterY) + radius*math.Sin(angle))
-				updatedNodes[n.ID] = n
+			sortByPortX := func(list []*clusterChild) {
+				sort.SliceStable(list, func(i, j int) bool {
+					if math.Abs(list[i].avgDX-list[j].avgDX) > 1e-6 {
+						return list[i].avgDX < list[j].avgDX
+					}
+					return list[i].node.ID < list[j].node.ID
+				})
+			}
+
+			placeArc := func(list []*clusterChild, startAngle, endAngle float64) {
+				if len(list) == 0 {
+					return
+				}
+				if len(list) == 1 {
+					angle := (startAngle + endAngle) / 2.0
+					list[0].node.X = int(math.Round(centerX + radius*math.Cos(angle)))
+					list[0].node.Y = int(math.Round(clusterCenterY + radius*math.Sin(angle)))
+					updatedNodes[list[0].node.ID] = list[0].node
+					return
+				}
+				step := (endAngle - startAngle) / float64(len(list)-1)
+				for i, ch := range list {
+					angle := startAngle + float64(i)*step
+					ch.node.X = int(math.Round(centerX + radius*math.Cos(angle)))
+					ch.node.Y = int(math.Round(clusterCenterY + radius*math.Sin(angle)))
+					updatedNodes[ch.node.ID] = ch.node
+				}
+			}
+
+			if !multiRow && nodeCount <= 8 {
+				// Place all nodes along the lower semicircle left-to-right matching port X order
+				sortByPortX(children)
+				placeArc(children, math.Pi*0.85, math.Pi*0.15)
+			} else if multiRow {
+				// Upper-row ports fan out above, lower-row ports fan out below, each left-to-right
+				var upper, lower []*clusterChild
+				for _, ch := range children {
+					if ch.avgDY <= midPortY {
+						upper = append(upper, ch)
+					} else {
+						lower = append(lower, ch)
+					}
+				}
+				sortByPortX(upper)
+				sortByPortX(lower)
+				placeArc(upper, -math.Pi*0.85, -math.Pi*0.15)
+				placeArc(lower, math.Pi*0.85, math.Pi*0.15)
+			} else {
+				// Many nodes on a single-row switch: alternate to upper/lower arcs preserving left-to-right port order
+				sortByPortX(children)
+				var upper, lower []*clusterChild
+				for i, ch := range children {
+					if i%2 == 0 {
+						lower = append(lower, ch)
+					} else {
+						upper = append(upper, ch)
+					}
+				}
+				placeArc(upper, -math.Pi*0.85, -math.Pi*0.15)
+				placeArc(lower, math.Pi*0.85, math.Pi*0.15)
 			}
 		}
 
-		// Next cluster center position
-		clusterCenterX += maxClustW + int(float64(nodeCount)*15)
-		if clusterCenterX > 2200 {
-			clusterCenterX = 500
-			clusterCenterY += 800
+		if radius > rowMaxRadius {
+			rowMaxRadius = radius
 		}
-		_ = idx
+		if clusterCenterY+radius > maxBottomY {
+			maxBottomY = clusterCenterY + radius
+		}
+		clusterX += radius*2 + 180.0
 	}
 
-	// Step 2: Handle remaining nodes with connections (sub-hubs or standard nodes)
+	// Step 2: Handle remaining nodes (place node-to-node connected pairs close, unconnected in grid)
 	var remaining []*datastore.NodeEnt
 	for _, n := range nodeList {
 		if !placedNodes[n.ID] {
 			remaining = append(remaining, n)
 		}
 	}
+	sort.SliceStable(remaining, func(i, j int) bool {
+		if remaining[i].Name != remaining[j].Name {
+			return remaining[i].Name < remaining[j].Name
+		}
+		return remaining[i].ID < remaining[j].ID
+	})
 
-	remX := 120
-	remY := clusterCenterY + 500
+	remX := int(defaultMinX)
+	remY := int(math.Round(maxBottomY)) + 150
 	for _, n := range remaining {
 		n.X = remX
 		n.Y = remY
 		updatedNodes[n.ID] = n
-		remX += 120
-		if remX > 2200 {
-			remX = 120
-			remY += 90
+		remX += 130
+		if remX > int(defaultMaxRowX) {
+			remX = int(defaultMinX)
+			remY += 100
 		}
 	}
 
@@ -450,108 +757,228 @@ func layoutCategorized() (int, error) {
 		return true
 	})
 
+	conns, lines := getTopologyGraph()
+
+	nodeMap := make(map[string]*datastore.NodeEnt, len(nodeList))
+	for _, n := range nodeList {
+		nodeMap[n.ID] = n
+	}
+	netMap := make(map[string]*datastore.NetworkEnt, len(netList))
+	for _, net := range netList {
+		netMap[net.ID] = net
+	}
+
 	// Category buckets
 	var gateways []*datastore.NodeEnt
 	var servers []*datastore.NodeEnt
 	var clients []*datastore.NodeEnt
 	var others []*datastore.NodeEnt
 
+	nodeCategory := make(map[string]int, len(nodeList))
 	for _, n := range nodeList {
 		if isGatewayOrRouter(n) {
 			gateways = append(gateways, n)
+			nodeCategory[n.ID] = 0
 		} else if isServer(n) {
 			servers = append(servers, n)
+			nodeCategory[n.ID] = 1
 		} else if isClient(n) {
 			clients = append(clients, n)
+			nodeCategory[n.ID] = 2
 		} else {
 			others = append(others, n)
+			nodeCategory[n.ID] = 3
 		}
 	}
 
+	placedNodes := make(map[string]bool)
+	placedNets := make(map[string]bool)
 	updatedNodes := make(map[string]*datastore.NodeEnt)
-	curY := 100
 
-	// Section 1: Gateways & Routers
+	// Reserve Y space for Section 1 (Gateways) which will be aligned Bottom-Up
+	curY := 100
+	gwY := curY
 	if len(gateways) > 0 {
-		gx := 120
-		for _, n := range gateways {
-			n.X = gx
-			n.Y = curY
-			updatedNodes[n.ID] = n
-			gx += 150
-			if gx > 2200 {
-				gx = 120
-				curY += 90
-			}
-		}
-		curY += 120
+		gwPerRow := int(math.Floor((defaultMaxRowX-defaultMinX)/150.0)) + 1
+		gwRows := (len(gateways)-1)/gwPerRow + 1
+		curY += (gwRows-1)*defaultSubRowStepY + 130
 	}
 
-	// Section 2: Switches (NetworkEnt)
-	if len(netList) > 0 {
-		nx := 120
+	// Section 2: Switches (NetworkEnt), ordered to keep connected switches adjacent
+	orderedNets := orderNetworks(netList, conns)
+	if len(orderedNets) > 0 {
+		nx := int(defaultMinX)
 		maxH := 0
-		for _, net := range netList {
-			net.X = nx
-			net.Y = curY
-			if net.H > maxH {
-				maxH = net.H
+		for _, net := range orderedNets {
+			w, h := networkDimensions(net)
+			// Estimate max connected nodes in any single lower category under this switch
+			catCounts := make(map[int]map[string]bool)
+			for _, c := range conns["NET:"+net.ID] {
+				if strings.HasPrefix(c.targetID, "NET:") {
+					continue
+				}
+				cat, ok := nodeCategory[c.targetID]
+				if !ok || cat == 0 {
+					continue
+				}
+				if catCounts[cat] == nil {
+					catCounts[cat] = make(map[string]bool)
+				}
+				catCounts[cat][c.targetID] = true
 			}
-			_ = datastore.UpdateNetwork(net)
-			nx += net.W + 60
-			if nx > 2200 {
-				nx = 120
-				curY += maxH + 40
+			maxCatChildren := 0
+			for _, s := range catCounts {
+				if len(s) > maxCatChildren {
+					maxCatChildren = len(s)
+				}
+			}
+			spanW := w
+			if maxCatChildren > 0 {
+				needed := maxCatChildren * int(defaultNodeSpacing)
+				if needed > spanW {
+					spanW = needed
+				}
+			}
+
+			if nx > int(defaultMinX) && nx+spanW > int(defaultMaxRowX) {
+				nx = int(defaultMinX)
+				curY += maxH + 60
 				maxH = 0
 			}
+			net.X = nx + (spanW-w)/2
+			net.Y = curY
+			if h > maxH {
+				maxH = h
+			}
+			_ = datastore.UpdateNetwork(net)
+			placedNets[net.ID] = true
+			nx += spanW + 60
 		}
-		curY += maxH + 100
+		curY += maxH + 110
 	}
 
-	// Section 3: Servers & Infrastructure
+	// Section 3: Servers & Infrastructure (Top-Down port-aware crossing minimization)
+	serversY := curY
 	if len(servers) > 0 {
-		sx := 120
-		for _, n := range servers {
-			n.X = sx
-			n.Y = curY
-			updatedNodes[n.ID] = n
-			sx += 140
-			if sx > 2200 {
-				sx = 120
-				curY += 90
-			}
-		}
+		curY = placeRowWithCrossingMinimization(
+			servers,
+			serversY,
+			140.0,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
 		curY += 130
 	}
 
 	// Section 4: Clients & PCs
+	clientsY := curY
 	if len(clients) > 0 {
-		cx := 120
-		for _, n := range clients {
-			n.X = cx
-			n.Y = curY
-			updatedNodes[n.ID] = n
-			cx += 130
-			if cx > 2200 {
-				cx = 120
-				curY += 90
-			}
-		}
+		curY = placeRowWithCrossingMinimization(
+			clients,
+			clientsY,
+			defaultNodeSpacing,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
 		curY += 130
 	}
 
 	// Section 5: Others & IoT
+	othersY := curY
 	if len(others) > 0 {
-		ox := 120
-		for _, n := range others {
-			n.X = ox
-			n.Y = curY
-			updatedNodes[n.ID] = n
-			ox += 120
-			if ox > 2200 {
-				ox = 120
-				curY += 90
+		placeRowWithCrossingMinimization(
+			others,
+			othersY,
+			120.0,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
+	}
+
+	// Section 1: Gateways & Routers (Bottom-Up alignment to Switches/Servers/Clients/Others)
+	if len(gateways) > 0 {
+		placeRowWithCrossingMinimization(
+			gateways,
+			gwY,
+			150.0,
+			conns,
+			lines,
+			placedNodes,
+			placedNets,
+			nodeMap,
+			netMap,
+			updatedNodes,
+		)
+	}
+
+	// Second Top-Down refinement pass on Servers/Clients/Others so nodes connected
+	// only to Gateways (e.g. ntt.setup -> www.twise.co.jp) also align cleanly
+	if len(gateways) > 0 {
+		if len(servers) > 0 {
+			for _, n := range servers {
+				delete(placedNodes, n.ID)
 			}
+			placeRowWithCrossingMinimization(
+				servers,
+				serversY,
+				140.0,
+				conns,
+				lines,
+				placedNodes,
+				placedNets,
+				nodeMap,
+				netMap,
+				updatedNodes,
+			)
+		}
+		if len(clients) > 0 {
+			for _, n := range clients {
+				delete(placedNodes, n.ID)
+			}
+			placeRowWithCrossingMinimization(
+				clients,
+				clientsY,
+				defaultNodeSpacing,
+				conns,
+				lines,
+				placedNodes,
+				placedNets,
+				nodeMap,
+				netMap,
+				updatedNodes,
+			)
+		}
+		if len(others) > 0 {
+			for _, n := range others {
+				delete(placedNodes, n.ID)
+			}
+			placeRowWithCrossingMinimization(
+				others,
+				othersY,
+				120.0,
+				conns,
+				lines,
+				placedNodes,
+				placedNets,
+				nodeMap,
+				netMap,
+				updatedNodes,
+			)
 		}
 	}
 
@@ -570,37 +997,4 @@ func layoutCategorized() (int, error) {
 	})
 
 	return len(saveList) + len(netList), nil
-}
-
-// resolveHorizontalOverlap ensures nodes on similar Y levels do not collide horizontally
-func resolveHorizontalOverlap(nodes map[string]*datastore.NodeEnt) {
-	const minXDist = 60
-	const yBand = 40
-
-	// Group by Y band
-	bands := make(map[int][]*datastore.NodeEnt)
-	for _, n := range nodes {
-		bandIdx := n.Y / yBand
-		bands[bandIdx] = append(bands[bandIdx], n)
-	}
-
-	for _, list := range bands {
-		if len(list) < 2 {
-			continue
-		}
-		// Sort by X
-		for i := 0; i < len(list)-1; i++ {
-			for j := i + 1; j < len(list); j++ {
-				if list[i].X > list[j].X {
-					list[i], list[j] = list[j], list[i]
-				}
-			}
-		}
-		// Push overlapping nodes to the right
-		for i := 0; i < len(list)-1; i++ {
-			if list[i+1].X-list[i].X < minXDist {
-				list[i+1].X = list[i].X + minXDist
-			}
-		}
-	}
 }

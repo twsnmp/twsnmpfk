@@ -690,7 +690,7 @@
         </div>
 
         <div
-          class="hidden group-hover:block absolute left-full top-0 ml-1 bg-slate-800/95 text-slate-200 border border-slate-700/80 shadow-2xl backdrop-blur-md rounded-xl p-1.5 min-w-[190px] space-y-0.5 select-none text-xs z-50"
+          class="hidden group-hover:block absolute left-full top-0 ml-1 bg-slate-800/95 text-slate-200 border border-slate-700/80 shadow-2xl backdrop-blur-md rounded-xl p-1.5 min-w-[150px] space-y-0.5 select-none text-xs z-50 whitespace-nowrap"
         >
           <div
             class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
