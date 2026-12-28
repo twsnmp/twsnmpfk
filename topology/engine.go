@@ -575,10 +575,11 @@ func (g *GraphEngine) Infer(
 		})
 	}
 
-	// Suppress conflicting low-confidence L2 links for endpoints that already have a confirmed L2 link
-	// (or a manually created line).
+	// Suppress conflicting low-confidence L2 links for endpoints or switch pairs
+	// that already have a confirmed L2 link (or a manually created line).
 	if g.Opts.SuppressConflictingLow {
 		endpointHasConfirmedL2 := make(map[string]bool)
+		confirmedL2Pairs := make(map[string]bool)
 		for _, el := range existingLines {
 			if el.Status == "rejected" {
 				continue
@@ -586,6 +587,7 @@ func (g *GraphEngine) Infer(
 			if !el.Auto || el.Status == "confirmed" || el.Status == "" {
 				e1 := resolver.CanonicalID(el.NodeID1)
 				e2 := resolver.CanonicalID(el.NodeID2)
+				confirmedL2Pairs[unorderedEntityPair(e1, e2)] = true
 				if ent := resolver.Entities[e1]; ent != nil && !ent.IsNetwork {
 					endpointHasConfirmedL2[e1] = true
 				}
@@ -598,6 +600,7 @@ func (g *GraphEngine) Infer(
 			if lk.Layer != "L2" || lk.Status != "confirmed" {
 				continue
 			}
+			confirmedL2Pairs[unorderedEntityPair(lk.EntityID1, lk.EntityID2)] = true
 			if ent := resolver.Entities[lk.EntityID1]; ent != nil && !ent.IsNetwork {
 				endpointHasConfirmedL2[lk.EntityID1] = true
 			}
@@ -608,6 +611,10 @@ func (g *GraphEngine) Infer(
 		for i := range links {
 			lk := &links[i]
 			if lk.Layer != "L2" || lk.Status != "pending" {
+				continue
+			}
+			if confirmedL2Pairs[unorderedEntityPair(lk.EntityID1, lk.EntityID2)] {
+				lk.Status = "suppressed"
 				continue
 			}
 			e1 := resolver.Entities[lk.EntityID1]

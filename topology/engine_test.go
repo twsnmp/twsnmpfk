@@ -379,3 +379,61 @@ func TestConflictSuppressionAndRejectedProtection(t *testing.T) {
 		t.Errorf("unexpected remaining link: %+v", res.Links[0])
 	}
 }
+
+func TestSharedBridgeMACDoesNotCrossMergeSwitches(t *testing.T) {
+	sw1 := &datastore.NetworkEnt{ID: "SW1", Name: "SW-CORE1", IP: "10.100.10.11"}
+	sw2 := &datastore.NetworkEnt{ID: "SW2", Name: "SW-DIST-IOS", IP: "10.100.10.12"}
+	obs := []*DeviceObservation{
+		{
+			TargetID:     "NET:SW1",
+			TargetIP:     "10.100.10.11",
+			SysName:      "SW-CORE1",
+			ChassisID:    "50:00:00:04:00:00",
+			IPAddresses:  []string{"10.100.10.11"},
+			MACAddresses: []string{"CC:CC:00:00:00:02", "50:00:00:04:00:00"},
+		},
+		{
+			TargetID:     "NET:SW2",
+			TargetIP:     "10.100.10.12",
+			SysName:      "SW-DIST-IOS",
+			ChassisID:    "50:00:00:05:00:00",
+			IPAddresses:  []string{"10.100.10.12"},
+			MACAddresses: []string{"CC:CC:00:00:00:02", "50:00:00:05:00:00"},
+		},
+	}
+	resolver := NewEntityResolver([]*datastore.NetworkEnt{sw1, sw2}, nil, obs)
+	if len(resolver.AliasToEntity) != 0 {
+		t.Fatalf("expected no cross-device merge on shared bridge MAC, got aliases=%+v", resolver.AliasToEntity)
+	}
+	if !resolver.SharedMACs["CC:CC:00:00:00:02"] {
+		t.Errorf("expected CC:CC:00:00:00:02 to be flagged as shared MAC")
+	}
+	if len(resolver.Entities["NET:SW1"].AltIPs) != 0 || len(resolver.Entities["NET:SW2"].AltIPs) != 0 {
+		t.Errorf("expected isolated AltIPs, got SW1=%v SW2=%v",
+			resolver.Entities["NET:SW1"].AltIPs, resolver.Entities["NET:SW2"].AltIPs)
+	}
+}
+
+func TestInferStructuredRolePrefersSwitchOverIPForwarding(t *testing.T) {
+	swObs := &DeviceObservation{
+		Capabilities:  []string{"router"},
+		IPForwarding:  true,
+		STPRootBridge: "50:00:00:04:00:00",
+		STPNeighbors:  []STPNeighborObs{{LocalIfIndex: 1, DesignatedBridge: "50:00:00:04:00:00"}},
+	}
+	if got := inferStructuredRole(swObs); got != "switch" {
+		t.Errorf("expected L2/L3 switch with STP to be classified as switch, got %q", got)
+	}
+	rtrObs := &DeviceObservation{
+		Capabilities: []string{"router"},
+		IPForwarding: true,
+		L3Neighbors:  []L3NeighborObs{{Protocol: "OSPF", RemoteIP: "10.100.1.2", State: "full"}},
+	}
+	if got := inferStructuredRole(rtrObs); got != "router" {
+		t.Errorf("expected OSPF router to be classified as router, got %q", got)
+	}
+	invalid := FindInvalidCIDRs([]string{"10.100.0.0./16", "192.168.1.241/32"})
+	if len(invalid) != 1 || invalid[0] != "10.100.0.0./16" {
+		t.Errorf("expected [10.100.0.0./16] invalid, got %v", invalid)
+	}
+}

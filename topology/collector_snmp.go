@@ -257,6 +257,9 @@ func snmpWalkCompat(ctx context.Context, agent *gosnmp.GoSNMP, rootOID string, f
 
 // Collect gathers full topology observations from a single SNMP-enabled target in one session.
 func (c *SNMPCollector) Collect(ctx context.Context, target TargetDevice) (*DeviceObservation, error) {
+	if ctx != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if !c.CanCollect(target) {
 		return nil, fmt.Errorf("snmp collector: target %s lacks SNMP config", target.IP)
 	}
@@ -285,7 +288,9 @@ func (c *SNMPCollector) Collect(ctx context.Context, target TargetDevice) (*Devi
 	}
 
 	// 1. Basic system scalars (sysName, sysObjectID, sysDescr, ipForwarding, dot1dBaseBridgeAddress, dot1dStpDesignatedRoot)
-	c.collectSystemScalars(agent, obs)
+	if err := c.collectSystemScalars(ctx, agent, obs); err != nil {
+		return nil, err
+	}
 
 	// 2. ENTITY-MIB serial numbers
 	c.collectEntitySerials(ctx, agent, obs)
@@ -328,7 +333,10 @@ func (c *SNMPCollector) Collect(ctx context.Context, target TargetDevice) (*Devi
 	return obs, nil
 }
 
-func (c *SNMPCollector) collectSystemScalars(agent *gosnmp.GoSNMP, obs *DeviceObservation) {
+func (c *SNMPCollector) collectSystemScalars(ctx context.Context, agent *gosnmp.GoSNMP, obs *DeviceObservation) error {
+	if ctx != nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
 	oids := []string{
 		oidSysDescr,
 		oidSysObjectID,
@@ -338,8 +346,11 @@ func (c *SNMPCollector) collectSystemScalars(agent *gosnmp.GoSNMP, obs *DeviceOb
 		oidDot1dStpDesignatedRoot,
 	}
 	res, err := agent.Get(oids)
-	if err != nil || res == nil {
-		return
+	if err != nil {
+		return err
+	}
+	if res == nil {
+		return fmt.Errorf("snmp get returned nil response")
 	}
 	for _, v := range res.Variables {
 		if v.Type == gosnmp.NoSuchObject || v.Type == gosnmp.NoSuchInstance || v.Value == nil {
@@ -369,6 +380,7 @@ func (c *SNMPCollector) collectSystemScalars(agent *gosnmp.GoSNMP, obs *DeviceOb
 			}
 		}
 	}
+	return nil
 }
 
 func (c *SNMPCollector) collectEntitySerials(ctx context.Context, agent *gosnmp.GoSNMP, obs *DeviceObservation) {
@@ -505,7 +517,8 @@ func (c *SNMPCollector) collectLAGMembership(ctx context.Context, agent *gosnmp.
 	}
 
 	// 2. IF-MIB ifStackStatus.<higherLayer>.<lowerLayer> = active(1)
-	// When higherLayer is a LAG (ifType == 161 or IsLAG) and lowerLayer is physical ethernet (ifType == 6)
+	// When higherLayer is a LAG (ifType == 161, IsLAG, or propVirtual(53) Port-channel/AE/Bond)
+	// and lowerLayer is physical ethernet (ifType == 6)
 	_ = snmpWalkCompat(ctx, agent, oidIfStackStatus, func(v gosnmp.SnmpPDU) error {
 		if gosnmp.ToBigInt(v.Value).Int64() != 1 { // active
 			return nil
@@ -522,13 +535,51 @@ func (c *SNMPCollector) collectLAGMembership(ctx context.Context, agent *gosnmp.
 		}
 		hiIf := ifMap[higher]
 		loIf := ifMap[lower]
-		if hiIf != nil && loIf != nil && (hiIf.IsLAG || hiIf.IfType == 161) && loIf.IfType == 6 {
+		if hiIf != nil && loIf != nil && isLAGInterface(hiIf) && loIf.IfType == 6 {
 			obs.LAGMembers[lower] = higher
 			loIf.LAGParent = higher
 			hiIf.IsLAG = true
 		}
 		return nil
 	})
+}
+
+func isLAGInterface(ifc *InterfaceObs) bool {
+	if ifc == nil {
+		return false
+	}
+	if ifc.IsLAG || ifc.IfType == 161 {
+		return true
+	}
+	// Cisco IOS/IOS-XE/vIOS-L2 reports Port-channel as propVirtual(53)
+	if ifc.IfType == 53 || ifc.IfType == 0 {
+		return isLAGInterfaceName(ifc.Name) || isLAGInterfaceName(ifc.Descr)
+	}
+	return false
+}
+
+func isLAGInterfaceName(raw string) bool {
+	s := strings.ToLower(strings.TrimSpace(raw))
+	if s == "" {
+		return false
+	}
+	prefixes := []string{
+		"port-channel", "portchannel", "etherchannel",
+		"bridge-aggregation", "route-aggregation",
+		"eth-trunk", "bond", "lag",
+	}
+	for _, p := range prefixes {
+		if strings.HasPrefix(s, p) {
+			return true
+		}
+	}
+	// Short prefixes that must be followed by a digit (e.g., "po1", "ae0")
+	for _, p := range []string{"po", "ae"} {
+		if strings.HasPrefix(s, p) && len(s) > len(p) && s[len(p)] >= '0' && s[len(p)] <= '9' {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *SNMPCollector) collectBridgePortMap(ctx context.Context, agent *gosnmp.GoSNMP) map[int]int {
@@ -836,11 +887,12 @@ func (c *SNMPCollector) collectFDB(ctx context.Context, agent *gosnmp.GoSNMP, ta
 			maxV = MaxCiscoVLANsPerDevice
 		}
 		scanned := 0
+		consecutiveErrors := 0
 		for _, vlan := range vlans {
 			if vlan <= 1 || (vlan >= 1002 && vlan <= 1005) { // Skip default VLAN 1 (already walked) and legacy FDDI/TR VLANs
 				continue
 			}
-			if scanned >= maxV || len(obs.FDBEntries) >= maxEntries {
+			if scanned >= maxV || len(obs.FDBEntries) >= maxEntries || consecutiveErrors >= 2 {
 				break
 			}
 			if ctx != nil && ctx.Err() != nil {
@@ -854,15 +906,22 @@ func (c *SNMPCollector) collectFDB(ctx context.Context, agent *gosnmp.GoSNMP, ta
 				vlanAgent = c.buildAgent(target, fmt.Sprintf("%s@%d", target.Community, vlan), "")
 			}
 			if err := vlanAgent.Connect(); err != nil {
+				consecutiveErrors++
 				continue
 			}
 			vPortMap := c.collectBridgePortMap(ctx, vlanAgent)
-			if len(vPortMap) == 0 {
-				vPortMap = portToIF
+			effectivePortMap := vPortMap
+			if len(effectivePortMap) == 0 {
+				effectivePortMap = portToIF
 			}
 			before := len(obs.FDBEntries)
-			c.walkDot1dFDB(ctx, vlanAgent, vlan, vPortMap, obs, maxEntries)
+			walkErr := c.walkDot1dFDB(ctx, vlanAgent, vlan, effectivePortMap, obs, maxEntries)
 			_ = vlanAgent.Conn.Close()
+			if len(vPortMap) == 0 && walkErr != nil && !errors.Is(walkErr, errWalkLimitReached) {
+				consecutiveErrors++
+				continue
+			}
+			consecutiveErrors = 0
 			// Deduplicate newly added entries
 			if len(obs.FDBEntries) > before {
 				dedup := obs.FDBEntries[:before]
@@ -879,8 +938,8 @@ func (c *SNMPCollector) collectFDB(ctx context.Context, agent *gosnmp.GoSNMP, ta
 	}
 }
 
-func (c *SNMPCollector) walkDot1dFDB(ctx context.Context, agent *gosnmp.GoSNMP, vlan int, portToIF map[int]int, obs *DeviceObservation, maxEntries int) {
-	_ = snmpWalkCompat(ctx, agent, oidDot1dTpFdbPort, func(v gosnmp.SnmpPDU) error {
+func (c *SNMPCollector) walkDot1dFDB(ctx context.Context, agent *gosnmp.GoSNMP, vlan int, portToIF map[int]int, obs *DeviceObservation, maxEntries int) error {
+	return snmpWalkCompat(ctx, agent, oidDot1dTpFdbPort, func(v gosnmp.SnmpPDU) error {
 		if len(obs.FDBEntries) >= maxEntries {
 			return errWalkLimitReached
 		}

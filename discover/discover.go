@@ -206,6 +206,15 @@ func discoverFromSeeds() error {
 			allowedCIDRs = append(allowedCIDRs, c)
 		}
 	}
+	if invalid := topology.FindInvalidCIDRs(allowedCIDRs); len(invalid) > 0 {
+		msg := fmt.Sprintf("invalid AllowedCIDRs: %s", strings.Join(invalid, ", "))
+		log.Printf("discover: %s", msg)
+		datastore.AddEventLog(&datastore.EventLogEnt{
+			Type:  "system",
+			Level: "warn",
+			Event: msg,
+		})
+	}
 
 	datastore.AddEventLog(&datastore.EventLogEnt{
 		Type:  "system",
@@ -253,12 +262,18 @@ func discoverFromSeeds() error {
 		}()
 
 		snmpCol := topology.NewSNMPCollector(topology.NewObservationCache(60 * time.Second))
+		if datastore.DiscoverConf.Timeout > 0 {
+			snmpCol.TimeoutSec = datastore.DiscoverConf.Timeout
+		}
+		if datastore.DiscoverConf.Retry >= 0 {
+			snmpCol.Retry = datastore.DiscoverConf.Retry
+		}
 		topology.ExploreFromSeeds(ctx, topology.SeedConfig{
 			SeedIPs:      seeds,
 			MaxDepth:     maxDepth,
 			MaxNodes:     maxNodes,
 			AllowedCIDRs: allowedCIDRs,
-		}, func(pCtx context.Context, ip string, _ int) (*topology.DeviceObservation, []string, error) {
+		}, func(pCtx context.Context, ip string, depth int) (*topology.DeviceObservation, []string, error) {
 			if Stop {
 				return nil, nil, fmt.Errorf("stopped")
 			}
@@ -266,20 +281,45 @@ func discoverFromSeeds() error {
 			Stat.Now = time.Now().Unix()
 			dent, ok := probeAndRegisterIP(ip, localServices, portScanSem, &mu)
 			if !ok {
+				log.Printf("seed discover ip=%s depth=%d unreachable (ping failed)", ip, depth)
 				return nil, nil, fmt.Errorf("unreachable")
 			}
-			var obs *topology.DeviceObservation
+			var target topology.TargetDevice
+			hasSNMP := false
 			if dent != nil && dent.SnmpConf != nil {
-				target := topology.TargetDevice{
+				target = topology.TargetDevice{
 					IP:        ip,
 					SnmpMode:  dent.SnmpConf.SnmpMode,
 					Community: dent.SnmpConf.Community,
 					User:      dent.SnmpConf.SnmpUser,
 					Password:  dent.SnmpConf.SnmpPassword,
 				}
-				if o, err := snmpCol.Collect(pCtx, target); err == nil {
-					obs = o
+				hasSNMP = true
+			} else if existing := datastore.FindNodeFromIP(ip); existing != nil && existing.SnmpMode != "" && existing.SnmpMode != "none" {
+				// Continue BFS traversal even when ReCheck=false skips re-probing an existing node.
+				target = topology.TargetDevice{
+					ID:        existing.ID,
+					IP:        ip,
+					SnmpMode:  existing.SnmpMode,
+					SnmpPort:  existing.SnmpPort,
+					Community: existing.Community,
+					User:      existing.User,
+					Password:  existing.Password,
 				}
+				hasSNMP = true
+			}
+			var obs *topology.DeviceObservation
+			if hasSNMP {
+				o, err := snmpCol.Collect(pCtx, target)
+				if err != nil {
+					log.Printf("seed discover snmp collect ip=%s depth=%d err=%v", ip, depth, err)
+				} else if o != nil {
+					obs = o
+					log.Printf("seed discover ip=%s depth=%d sys=%s lldp=%d cdp=%d l3=%d arp=%d",
+						ip, depth, o.SysName, len(o.LLDPNeighbors), len(o.CDPNeighbors), len(o.L3Neighbors), len(o.ARPNDPNeighbors))
+				}
+			} else {
+				log.Printf("seed discover ip=%s depth=%d no snmp config", ip, depth)
 			}
 			return obs, nil, nil
 		})

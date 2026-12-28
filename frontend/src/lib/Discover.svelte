@@ -134,6 +134,42 @@
     conf.SnmpConfigs = list;
   };
 
+  let allowedCIDRError = "";
+
+  const isValidCIDR = (cidr: string): boolean => {
+    const m = cidr.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+    if (!m) {
+      // Allow IPv6 CIDR (basic check)
+      if (cidr.includes(":") && cidr.includes("/")) {
+        const parts = cidr.split("/");
+        if (parts.length !== 2) return false;
+        const prefix = Number(parts[1]);
+        return Number.isInteger(prefix) && prefix >= 0 && prefix <= 128 && parts[0].length > 0;
+      }
+      return false;
+    }
+    for (let i = 1; i <= 4; i++) {
+      const oct = Number(m[i]);
+      if (oct < 0 || oct > 255) return false;
+    }
+    const prefix = Number(m[5]);
+    return prefix >= 0 && prefix <= 32;
+  };
+
+  const validateAllowedCIDRs = (raw: string): string => {
+    const trimmed = (raw || "").trim();
+    if (!trimmed) return "";
+    const invalid: string[] = [];
+    for (const part of trimmed.split(",")) {
+      const tok = part.trim();
+      if (!tok) continue;
+      if (!isValidCIDR(tok)) {
+        invalid.push(tok);
+      }
+    }
+    return invalid.length > 0 ? invalid.join(", ") : "";
+  };
+
   const start = async () => {
     conf.Retry *= 1;
     conf.Timeout *= 1;
@@ -141,6 +177,14 @@
     conf.AutoLayout = Number(conf.AutoLayout) || 0;
     conf.MaxDepth = Number(conf.MaxDepth) || 3;
     conf.MaxNodes = Number(conf.MaxNodes) || 500;
+    if (conf.Mode === "seed") {
+      const invalid = validateAllowedCIDRs(conf.AllowedCIDRs);
+      if (invalid) {
+        allowedCIDRError = invalid;
+        return;
+      }
+      allowedCIDRError = "";
+    }
     if (!conf.SnmpConfigs) {
       conf.SnmpConfigs = [];
     }
@@ -369,7 +413,7 @@
         {/if}
       </div>
       {#if conf.Mode === "seed"}
-        <div class="grid gap-4 mb-4 md:grid-cols-3">
+        <div class="grid gap-4 mb-4 md:grid-cols-2">
           <Label class="space-y-2 text-xs">
             <span>{$_("Discover.MaxDepth")}</span>
             <Input class="h-9 w-24 text-right text-xs" type="number" min={1} max={10} step={1} bind:value={conf.MaxDepth} size="sm" />
@@ -378,10 +422,23 @@
             <span>{$_("Discover.MaxNodes")}</span>
             <Input class="h-9 w-28 text-right text-xs" type="number" min={10} max={2000} step={10} bind:value={conf.MaxNodes} size="sm" />
           </Label>
-          <Label class="space-y-2 text-xs">
+        </div>
+        <div class="mb-4">
+          <Label class="space-y-2 text-xs block w-full">
             <span>{$_("Discover.AllowedCIDRs")}</span>
-            <Input class="h-9 text-xs" bind:value={conf.AllowedCIDRs} placeholder="10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16" size="sm" />
+            <Input
+              class="h-9 w-full text-xs font-mono"
+              bind:value={conf.AllowedCIDRs}
+              oninput={() => { allowedCIDRError = validateAllowedCIDRs(conf.AllowedCIDRs); }}
+              placeholder="10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16"
+              size="sm"
+            />
           </Label>
+          {#if allowedCIDRError}
+            <p class="mt-1 text-xs text-red-500 dark:text-red-400">
+              {$_("Discover.InvalidAllowedCIDRs")}: <span class="font-mono">{allowedCIDRError}</span>
+            </p>
+          {/if}
         </div>
       {/if}
       <div class="grid gap-4 mb-4 md:grid-cols-2">
@@ -410,7 +467,7 @@
           />
         </Label>
       </div>
-      <div class="grid gap-4 mb-4 grid-cols-4">
+      <div class="grid gap-3 mb-4 grid-cols-3">
         <Checkbox bind:checked={conf.PortScan}
           >{$_("Discover.PortScan")}</Checkbox
         >

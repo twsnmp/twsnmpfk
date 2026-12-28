@@ -211,3 +211,46 @@ func TestTracerouteAndActiveParsers(t *testing.T) {
 		t.Errorf("ParseSSDPResponse failed: banner=%q svcs=%+v", banner, svcs)
 	}
 }
+
+func TestCiscoPropVirtualLAGDetection(t *testing.T) {
+	cases := []struct {
+		ifc  InterfaceObs
+		want bool
+	}{
+		{InterfaceObs{Name: "Po1", Descr: "Port-channel1", IfType: 53}, true},
+		{InterfaceObs{Name: "Port-Channel1", IfType: 161}, true},
+		{InterfaceObs{Name: "ae0", IfType: 53}, true},
+		{InterfaceObs{Name: "Vlan10", Descr: "Vlan10", IfType: 53}, false},
+		{InterfaceObs{Name: "Gi0/1", Descr: "GigabitEthernet0/1", IfType: 6}, false},
+	}
+	for _, tc := range cases {
+		if got := isLAGInterface(&tc.ifc); got != tc.want {
+			t.Errorf("isLAGInterface(%+v) = %v, want %v", tc.ifc, got, tc.want)
+		}
+	}
+}
+
+func TestSeedSkipsVisitedSecondaryIPs(t *testing.T) {
+	probed := make(map[string]int)
+	ExploreFromSeeds(context.Background(), SeedConfig{
+		SeedIPs:  []string{"192.168.1.241"},
+		MaxDepth: 2,
+		MaxNodes: 20,
+	}, func(_ context.Context, ip string, _ int) (*DeviceObservation, []string, error) {
+		probed[ip]++
+		if ip == "192.168.1.241" {
+			return &DeviceObservation{
+				TargetIP:    ip,
+				IPAddresses: []string{"192.168.1.241", "10.100.1.1"},
+				NextHopSeeds: []string{"10.100.1.1", "10.100.1.2"},
+			}, nil, nil
+		}
+		return &DeviceObservation{TargetIP: ip}, nil, nil
+	})
+	if probed["10.100.1.1"] != 0 {
+		t.Errorf("expected secondary self IP 10.100.1.1 to be skipped, probed=%d", probed["10.100.1.1"])
+	}
+	if probed["10.100.1.2"] != 1 {
+		t.Errorf("expected neighbor 10.100.1.2 to be probed once, probed=%d", probed["10.100.1.2"])
+	}
+}

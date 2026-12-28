@@ -574,6 +574,7 @@
     "MaxDepth": "Max Hops",
     "MaxNodes": "Max Nodes",
     "AllowedCIDRs": "Allowed CIDRs (default RFC1918)",
+    "InvalidAllowedCIDRs": "Invalid CIDR syntax",
     "UseGNMI": "gNMI Topology",
     "UseSSH": "SSH Read-Only Fallback",
     "UseActiveProbe": "mDNS/SSDP/Traceroute",

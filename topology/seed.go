@@ -2,6 +2,7 @@ package topology
 
 import (
 	"context"
+	"log"
 	"net"
 	"strings"
 )
@@ -48,12 +49,29 @@ func ParseAllowedCIDRs(raw string) []*net.IPNet {
 		}
 		if _, ipnet, err := net.ParseCIDR(tok); err == nil {
 			out = append(out, ipnet)
+		} else {
+			log.Printf("topology seed: invalid AllowedCIDR %q ignored: %v", tok, err)
 		}
 	}
 	if len(out) == 0 {
 		return DefaultAllowedCIDRs()
 	}
 	return out
+}
+
+// FindInvalidCIDRs returns any non-empty CIDR entries that fail net.ParseCIDR.
+func FindInvalidCIDRs(cidrs []string) []string {
+	var invalid []string
+	for _, raw := range cidrs {
+		tok := strings.TrimSpace(raw)
+		if tok == "" {
+			continue
+		}
+		if _, _, err := net.ParseCIDR(tok); err != nil {
+			invalid = append(invalid, tok)
+		}
+	}
+	return invalid
 }
 
 // IPAllowed checks whether an IP string falls inside any allowed CIDR.
@@ -93,8 +111,14 @@ func ExploreFromSeeds(ctx context.Context, cfg SeedConfig, probe SeedProbeFunc) 
 		allowed = DefaultAllowedCIDRs()
 	} else {
 		for _, c := range cfg.AllowedCIDRs {
-			if _, ipnet, err := net.ParseCIDR(strings.TrimSpace(c)); err == nil {
+			tok := strings.TrimSpace(c)
+			if tok == "" {
+				continue
+			}
+			if _, ipnet, err := net.ParseCIDR(tok); err == nil {
 				allowed = append(allowed, ipnet)
+			} else {
+				log.Printf("topology seed: invalid AllowedCIDR %q ignored: %v", tok, err)
 			}
 		}
 		if len(allowed) == 0 {
@@ -138,6 +162,17 @@ func ExploreFromSeeds(ctx context.Context, cfg SeedConfig, probe SeedProbeFunc) 
 			ParentIP:    curr.parentIP,
 			Observation: obs,
 		})
+
+		// Mark all secondary/interface IPs of this discovered device as visited
+		// to prevent redundant probing of multi-homed routers/switches.
+		if obs != nil {
+			for _, selfIP := range obs.IPAddresses {
+				selfIP = strings.TrimSpace(selfIP)
+				if selfIP != "" {
+					visited[selfIP] = true
+				}
+			}
+		}
 
 		if curr.depth >= maxDepth {
 			continue

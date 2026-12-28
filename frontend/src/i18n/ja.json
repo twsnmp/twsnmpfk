@@ -558,6 +558,7 @@
     "MaxDepth": "最大ホップ数",
     "MaxNodes": "最大発見ノード数",
     "AllowedCIDRs": "許可CIDR (空欄でRFC1918)",
+    "InvalidAllowedCIDRs": "不正なCIDR表記があります",
     "UseGNMI": "gNMIトポロジー取得",
     "UseSSH": "SSH読取専用補完",
     "UseActiveProbe": "mDNS/SSDP/Traceroute補完",

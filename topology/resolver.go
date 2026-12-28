@@ -19,6 +19,7 @@ type EntityResolver struct {
 	BySerial        map[string]string  // Uppercase SerialNumber -> EntityID
 	ByName          map[string]string  // Lowercase SysName/Name -> EntityID
 	AliasToEntity   map[string]string  // Secondary/duplicate EntityID -> Canonical EntityID
+	SharedMACs      map[string]bool    // Virtual/colliding MACs (VRRP/HSRP/shared bridge MAC) excluded from merging
 	DuplicateGroups []DuplicateNodeProposal
 }
 
@@ -33,6 +34,7 @@ func NewEntityResolver(networks []*datastore.NetworkEnt, nodes []*datastore.Node
 		BySerial:      make(map[string]string),
 		ByName:        make(map[string]string),
 		AliasToEntity: make(map[string]string),
+		SharedMACs:    detectSharedMACs(observations),
 	}
 
 	// Deterministic ordering for reproducible canonical selection.
@@ -178,10 +180,14 @@ func (r *EntityResolver) indexEntity(ent *Entity) {
 		setIfBetter(r.ByIP, ip, ent.EntityID)
 	}
 	for _, mac := range ent.MACs {
-		setIfBetter(r.ByMAC, mac, ent.EntityID)
+		if !r.isSharedMAC(mac) {
+			setIfBetter(r.ByMAC, mac, ent.EntityID)
+		}
 	}
 	for _, ch := range ent.ChassisIDs {
-		setIfBetter(r.ByChassis, ch, ent.EntityID)
+		if !r.isSharedMAC(ch) {
+			setIfBetter(r.ByChassis, ch, ent.EntityID)
+		}
 	}
 	for _, sn := range ent.SerialNumbers {
 		setIfBetter(r.BySerial, sn, ent.EntityID)
@@ -232,11 +238,13 @@ func (r *EntityResolver) findOrMergeForObservation(obs *DeviceObservation, dupMa
 	// Chassis ID match
 	if obs.ChassisID != "" {
 		chKey := normalizeChassisKey(obs.ChassisID)
-		if id, ok := r.ByChassis[chKey]; ok {
-			addMatch(id, "chassis:"+chKey)
-		}
-		if id, ok := r.ByMAC[chKey]; ok {
-			addMatch(id, "chassis-mac:"+chKey)
+		if !r.isSharedMAC(chKey) {
+			if id, ok := r.ByChassis[chKey]; ok {
+				addMatch(id, "chassis:"+chKey)
+			}
+			if id, ok := r.ByMAC[chKey]; ok {
+				addMatch(id, "chassis-mac:"+chKey)
+			}
 		}
 	}
 	// IP addresses match (target IP + all ipAdEntAddr)
@@ -252,9 +260,9 @@ func (r *EntityResolver) findOrMergeForObservation(obs *DeviceObservation, dupMa
 			}
 		}
 	}
-	// MAC addresses match
+	// MAC addresses match (excluding shared/virtual MACs such as VRRP/HSRP or cloned bridge MACs)
 	for _, m := range obs.MACAddresses {
-		if nm := NormalizeMAC(m); nm != "" {
+		if nm := NormalizeMAC(m); nm != "" && !r.isSharedMAC(nm) {
 			if id, ok := r.ByMAC[nm]; ok {
 				addMatch(id, "mac:"+nm)
 			}
@@ -334,9 +342,11 @@ func (r *EntityResolver) enrichEntity(ent *Entity, obs *DeviceObservation) {
 	}
 	if obs.ChassisID != "" {
 		chKey := normalizeChassisKey(obs.ChassisID)
-		ent.ChassisIDs = appendUnique(ent.ChassisIDs, chKey)
-		if nm := NormalizeMAC(obs.ChassisID); nm != "" {
-			ent.MACs = appendUnique(ent.MACs, nm)
+		if !r.isSharedMAC(chKey) {
+			ent.ChassisIDs = appendUnique(ent.ChassisIDs, chKey)
+			if nm := NormalizeMAC(obs.ChassisID); nm != "" {
+				ent.MACs = appendUnique(ent.MACs, nm)
+			}
 		}
 	}
 	for _, sn := range obs.SerialNumbers {
@@ -358,7 +368,7 @@ func (r *EntityResolver) enrichEntity(ent *Entity, obs *DeviceObservation) {
 		}
 	}
 	for _, m := range obs.MACAddresses {
-		if nm := NormalizeMAC(m); nm != "" {
+		if nm := NormalizeMAC(m); nm != "" && !r.isSharedMAC(nm) {
 			ent.MACs = appendUnique(ent.MACs, nm)
 		}
 	}
@@ -371,7 +381,9 @@ func (r *EntityResolver) enrichEntity(ent *Entity, obs *DeviceObservation) {
 	for _, ifc := range obs.Interfaces {
 		if nm := NormalizeMAC(ifc.MAC); nm != "" {
 			ifc.MAC = nm
-			ent.MACs = appendUnique(ent.MACs, nm)
+			if !r.isSharedMAC(nm) {
+				ent.MACs = appendUnique(ent.MACs, nm)
+			}
 		}
 		for _, ip := range ifc.IPs {
 			if isUsableDeviceIP(ip) && ip != ent.PrimaryIP {
@@ -577,17 +589,14 @@ func inferStructuredRole(obs *DeviceObservation) string {
 			break
 		}
 	}
-	if hasRoutingPeer || (hasRouterCap && !hasBridgeCap) {
+	if hasRoutingPeer {
 		return "router"
 	}
-	if hasBridgeCap || len(obs.FDBEntries) > 0 || len(obs.STPNeighbors) > 0 || obs.IsSTPRoot {
-		if hasRouterCap || obs.IPForwarding {
-			// L3 switch behaves as switch in L2 fabric, router in L3
-			return "switch"
-		}
+	if hasBridgeCap || len(obs.FDBEntries) > 0 || len(obs.STPNeighbors) > 0 || obs.STPRootBridge != "" || obs.IsSTPRoot {
+		// L2/L3 switches stay "switch" in the L2 fabric even when ipForwarding=1 or LLDP advertises router
 		return "switch"
 	}
-	if obs.IPForwarding {
+	if hasRouterCap || obs.IPForwarding {
 		return "router"
 	}
 	return ""
@@ -648,4 +657,111 @@ func appendUnique(slice []string, val string) []string {
 		}
 	}
 	return append(slice, val)
+}
+
+func (r *EntityResolver) isSharedMAC(key string) bool {
+	if key == "" {
+		return false
+	}
+	if isVirtualSharedMAC(key) {
+		return true
+	}
+	return r != nil && r.SharedMACs[key]
+}
+
+// isVirtualSharedMAC detects well-known gateway redundancy virtual MACs (VRRP, HSRP, GLBP)
+// that are legitimately shared across multiple distinct physical routers.
+func isVirtualSharedMAC(mac string) bool {
+	m := NormalizeMAC(mac)
+	if m == "" {
+		return false
+	}
+	return strings.HasPrefix(m, "00:00:5E:00:01:") || // VRRPv2/v3 IPv4
+		strings.HasPrefix(m, "00:00:5E:00:02:") || // VRRPv3 IPv6
+		strings.HasPrefix(m, "00:00:0C:07:AC:") || // HSRPv1
+		strings.HasPrefix(m, "00:00:0C:9F:F") || // HSRPv2
+		strings.HasPrefix(m, "00:07:B4:00:") // GLBP
+}
+
+// detectSharedMACs finds MAC addresses that appear across multiple distinct observed devices
+// (disjoint IP sets and different SysNames/TargetIDs), such as virtualized dummy bridge MACs
+// (e.g., CC:CC:00:00:00:02 on Cisco vIOS-L2) or cloned virtual switch MACs.
+func detectSharedMACs(observations []*DeviceObservation) map[string]bool {
+	shared := make(map[string]bool)
+	type obsIdentity struct {
+		targetID string
+		sysName  string
+		ips      map[string]bool
+	}
+	macOwners := make(map[string][]obsIdentity)
+
+	for _, obs := range observations {
+		if obs == nil {
+			continue
+		}
+		id := obsIdentity{
+			targetID: obs.TargetID,
+			sysName:  normalizeHostName(obs.SysName),
+			ips:      make(map[string]bool),
+		}
+		if obs.TargetIP != "" {
+			id.ips[obs.TargetIP] = true
+		}
+		for _, ip := range obs.IPAddresses {
+			if isUsableDeviceIP(ip) {
+				id.ips[ip] = true
+			}
+		}
+		seenInObs := make(map[string]bool)
+		collect := func(raw string) {
+			if nm := NormalizeMAC(raw); nm != "" && !seenInObs[nm] {
+				seenInObs[nm] = true
+				macOwners[nm] = append(macOwners[nm], id)
+			}
+		}
+		collect(obs.ChassisID)
+		for _, m := range obs.MACAddresses {
+			collect(m)
+		}
+		for _, ifc := range obs.Interfaces {
+			collect(ifc.MAC)
+		}
+	}
+
+	ipsOverlap := func(a, b map[string]bool) bool {
+		for ip := range a {
+			if b[ip] {
+				return true
+			}
+		}
+		return false
+	}
+
+	for mac, owners := range macOwners {
+		if isVirtualSharedMAC(mac) {
+			shared[mac] = true
+			continue
+		}
+		if len(owners) < 2 {
+			continue
+		}
+		for i := 0; i < len(owners); i++ {
+			for j := i + 1; j < len(owners); j++ {
+				a, b := owners[i], owners[j]
+				if ipsOverlap(a.ips, b.ips) {
+					continue
+				}
+				diffName := a.sysName != "" && b.sysName != "" && a.sysName != b.sysName
+				diffTarget := a.targetID != "" && b.targetID != "" && a.targetID != b.targetID
+				if diffName || diffTarget {
+					shared[mac] = true
+					break
+				}
+			}
+			if shared[mac] {
+				break
+			}
+		}
+	}
+	return shared
 }
