@@ -81,9 +81,23 @@ func BuildNetJSON(mapName string, includeMetrics bool) *NetJSONGraph {
 		if n.Loc != "" {
 			props["loc"] = n.Loc
 		}
+		if n.Role != "" {
+			props["role"] = n.Role
+		}
+		if n.SerialNumber != "" {
+			props["serial"] = n.SerialNumber
+		}
+		if n.VLAN > 0 {
+			props["vlan"] = n.VLAN
+		}
 		var addrs []string
 		if n.IP != "" {
-			addrs = []string{n.IP}
+			addrs = append(addrs, n.IP)
+		}
+		for _, aip := range n.AltIPs {
+			if aip != "" && aip != n.IP {
+				addrs = append(addrs, aip)
+			}
 		}
 		graph.Nodes = append(graph.Nodes, NetJSONNode{
 			ID:             n.ID,
@@ -109,9 +123,23 @@ func BuildNetJSON(mapName string, includeMetrics bool) *NetJSONGraph {
 		if nw.Descr != "" {
 			props["descr"] = nw.Descr
 		}
+		if nw.Role != "" {
+			props["role"] = nw.Role
+		}
+		if nw.IsSTPRoot {
+			props["stp_root"] = true
+		}
+		if nw.SerialNumber != "" {
+			props["serial"] = nw.SerialNumber
+		}
 		var addrs []string
 		if nw.IP != "" {
-			addrs = []string{nw.IP}
+			addrs = append(addrs, nw.IP)
+		}
+		for _, aip := range nw.AltIPs {
+			if aip != "" && aip != nw.IP {
+				addrs = append(addrs, aip)
+			}
 		}
 		graph.Nodes = append(graph.Nodes, NetJSONNode{
 			ID:             "NET:" + nw.ID,
@@ -123,13 +151,28 @@ func BuildNetJSON(mapName string, includeMetrics bool) *NetJSONGraph {
 	})
 
 	datastore.ForEachLines(func(l *datastore.LineEnt) bool {
-		if l == nil || l.NodeID1 == "" || l.NodeID2 == "" {
+		if l == nil || l.NodeID1 == "" || l.NodeID2 == "" || datastore.IsRejectedLine(l) {
 			return true
 		}
 		props := map[string]any{
 			"id":    l.ID,
 			"state": l.State,
 			"width": l.Width,
+		}
+		if l.Auto {
+			props["auto"] = true
+		}
+		if l.Status != "" {
+			props["status"] = l.Status
+		}
+		if l.Score > 0 {
+			props["confidence"] = l.Score
+		}
+		if l.Layer != "" {
+			props["layer"] = l.Layer
+		}
+		if len(l.Evidences) > 0 {
+			props["evidences"] = l.Evidences
 		}
 		if infoStr := datastore.FormatLineDisplayInfo(l); infoStr != "" {
 			props["info"] = infoStr

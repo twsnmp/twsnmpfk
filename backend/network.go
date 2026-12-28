@@ -14,6 +14,7 @@ import (
 	"github.com/twsnmp/twsnmpfk/datastore"
 	"github.com/twsnmp/twsnmpfk/logger"
 	"github.com/twsnmp/twsnmpfk/ping"
+	"github.com/twsnmp/twsnmpfk/topology"
 )
 
 var checkNetworkCh = make(chan string, 32)
@@ -175,14 +176,19 @@ func getNetworkPorts(n *datastore.NetworkEnt) {
 		}
 	}
 	ifIndexs := []string{}
+	lagIfIndex := make(map[string]bool)
 	err = agent.Walk(datastore.MIBDB.NameToOID("ifType"), func(variable gosnmp.SnmpPDU) error {
 		a := strings.SplitN(datastore.MIBDB.OIDToName(variable.Name), ".", 2)
 		if len(a) != 2 {
 			return nil
 		}
-		// Ethernet ONLY
-		if getMIBStringVal(variable.Value) == "6" {
+		// Ethernet (6) or IEEE 802.3ad LAG (161)
+		t := getMIBStringVal(variable.Value)
+		if t == "6" || t == "161" {
 			ifIndexs = append(ifIndexs, a[1])
+			if t == "161" {
+				lagIfIndex[a[1]] = true
+			}
 		}
 		return nil
 	})
@@ -215,6 +221,7 @@ func getNetworkPorts(n *datastore.NetworkEnt) {
 					ID:      index,
 					Index:   index,
 					Polling: fmt.Sprintf("ifOperStatus.%s", index),
+					IsLAG:   lagIfIndex[index],
 				})
 				x++
 				if x > 24 {
@@ -231,8 +238,10 @@ func getNetworkPorts(n *datastore.NetworkEnt) {
 }
 
 type FindNeighborNetworksAndLinesResp struct {
-	Networks []datastore.NetworkEnt `json:"Networks"`
-	Lines    []NeighborLineEnt      `json:"Lines"`
+	Networks        []datastore.NetworkEnt           `json:"Networks"`
+	Lines           []NeighborLineEnt                `json:"Lines"`
+	VirtualSwitches []topology.VirtualSwitchProposal `json:"VirtualSwitches,omitempty"`
+	DuplicateNodes  []topology.DuplicateNodeProposal `json:"DuplicateNodes,omitempty"`
 }
 
 // FindNeighborNetworksAndLines 接続可能なLineと隣接する未登録のネットワークを検索する

@@ -46,6 +46,10 @@
     AutoLayout,
     UndoAutoLayout,
     HasUndoAutoLayout,
+    ApproveLine,
+    RejectLine,
+    ToggleNodePosLock,
+    ToggleNetworkPosLock,
   } from "../../wailsjs/go/main/App";
   import { BrowserOpenURL } from "../../wailsjs/runtime";
   import MIBBrowser from "./MIBBrowser.svelte";
@@ -322,6 +326,42 @@
     contextTargetLine = null;
     if (!lid || isLocked) return;
     await DeleteLine(lid).catch(console.error);
+    refreshMap();
+  };
+
+  const handleApproveLine = async () => {
+    const lid = contextTargetLine?.ID || "";
+    showLineMenu = false;
+    confirmDisconnectLine = false;
+    contextTargetLine = null;
+    if (!lid || isLocked) return;
+    await ApproveLine(lid).catch(console.error);
+    refreshMap();
+  };
+
+  const handleRejectLine = async () => {
+    const lid = contextTargetLine?.ID || "";
+    showLineMenu = false;
+    confirmDisconnectLine = false;
+    contextTargetLine = null;
+    if (!lid || isLocked) return;
+    await RejectLine(lid).catch(console.error);
+    refreshMap();
+  };
+
+  const handleToggleNodeLock = async () => {
+    const nid = selectedNode;
+    showNodeMenu = false;
+    if (!nid || isLocked) return;
+    await ToggleNodePosLock(nid).catch(console.error);
+    refreshMap();
+  };
+
+  const handleToggleNetworkLock = async () => {
+    const nid = selectedNetwork;
+    showNetworkMenu = false;
+    if (!nid || isLocked) return;
+    await ToggleNetworkPosLock(nid).catch(console.error);
     refreshMap();
   };
 
@@ -713,6 +753,13 @@
             <span class="text-amber-400"><Icon path={icons.mdiViewGridOutline} size={0.7} /></span>
             <div>{$_("Map.AutoLayoutCategorized")}</div>
           </div>
+          <div
+            class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+            onclick={() => applyAutoLayout(4)}
+          >
+            <span class="text-sky-400"><Icon path={icons.mdiLan} size={0.7} /></span>
+            <div>{$_("Map.AutoLayoutVLANCluster")}</div>
+          </div>
         </div>
       </div>
       {#if hasUndo}
@@ -984,6 +1031,18 @@
           {$_("Map.Copy")}
         </div>
       </div>
+      {#if !isLocked}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-amber-300"
+          onclick={handleToggleNodeLock}
+        >
+          <span class="text-amber-400"><Icon path={nodeMap[selectedNode]?.PosLocked ? icons.mdiLockOpenOutline : icons.mdiLock} size={0.7} /></span>
+          <div>
+            {nodeMap[selectedNode]?.PosLocked ? $_("Map.UnlockPos") : $_("Map.LockPos")}
+          </div>
+        </div>
+      {/if}
 
       <div class="border-t border-slate-700/60 my-1"></div>
 
@@ -1189,6 +1248,18 @@
           {$_('Map.EditLine')}
         </div>
       </div>
+      {#if !isLocked}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-amber-300"
+          onclick={handleToggleNetworkLock}
+        >
+          <span class="text-amber-400"><Icon path={networkMap[selectedNetwork]?.PosLocked ? icons.mdiLockOpenOutline : icons.mdiLock} size={0.7} /></span>
+          <div>
+            {networkMap[selectedNetwork]?.PosLocked ? $_("Map.UnlockPos") : $_("Map.LockPos")}
+          </div>
+        </div>
+      {/if}
 
       <div class="border-t border-slate-700/60 my-1"></div>
 
@@ -1272,6 +1343,25 @@
     <div
       class="bg-slate-800/95 text-slate-200 border border-slate-700/80 shadow-2xl backdrop-blur-md rounded-xl p-1.5 min-w-[205px] space-y-0.5 select-none text-xs"
     >
+      {#if !isLocked && contextTargetLine.Status === "pending"}
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-emerald-500/20 text-emerald-300 font-medium"
+          onclick={handleApproveLine}
+        >
+          <span class="text-emerald-400"><Icon path={icons.mdiCheck} size={0.7} /></span>
+          <div>{$_("Line.ContextApprove") || "推測ラインを承認"}</div>
+        </div>
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div
+          class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-amber-500/20 text-amber-300 font-medium"
+          onclick={handleRejectLine}
+        >
+          <span class="text-amber-400"><Icon path={icons.mdiClose} size={0.7} /></span>
+          <div>{$_("Line.ContextReject") || "推測ラインを却下"}</div>
+        </div>
+        <div class="border-t border-slate-700/60 my-1"></div>
+      {/if}
       {#if !isLocked}
         <!-- svelte-ignore a11y-no-static-element-interactions -->
         <div

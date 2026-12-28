@@ -14,6 +14,10 @@ export function ApplyNodeDetection(arg1, arg2, arg3) {
   return window['go']['main']['App']['ApplyNodeDetection'](arg1, arg2, arg3);
 }
 
+export function ApproveLine(arg1) {
+  return window['go']['main']['App']['ApproveLine'](arg1);
+}
+
 export function AutoConnectLines(arg1) {
   return window['go']['main']['App']['AutoConnectLines'](arg1);
 }
@@ -778,6 +782,10 @@ export function Ping(arg1) {
   return window['go']['main']['App']['Ping'](arg1);
 }
 
+export function RejectLine(arg1) {
+  return window['go']['main']['App']['RejectLine'](arg1);
+}
+
 export function ResetArpTable() {
   return window['go']['main']['App']['ResetArpTable']();
 }
@@ -868,6 +876,14 @@ export function TestNotifyConf(arg1) {
 
 export function TestWebhook(arg1) {
   return window['go']['main']['App']['TestWebhook'](arg1);
+}
+
+export function ToggleNetworkPosLock(arg1) {
+  return window['go']['main']['App']['ToggleNetworkPosLock'](arg1);
+}
+
+export function ToggleNodePosLock(arg1) {
+  return window['go']['main']['App']['ToggleNodePosLock'](arg1);
 }
 
 export function ToggleSensorIgnore(arg1) {

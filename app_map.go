@@ -24,11 +24,14 @@ func (a *App) GetNodes() map[string]datastore.NodeEnt {
 	return ret
 }
 
-// GetLines retunrs map lines
+// GetLines retunrs map lines (excluding user-rejected inferred lines)
 func (a *App) GetLines() []datastore.LineEnt {
 	backend.UpdateLineState()
 	ret := []datastore.LineEnt{}
 	datastore.ForEachLines(func(l *datastore.LineEnt) bool {
+		if datastore.IsRejectedLine(l) {
+			return true
+		}
 		ret = append(ret, *l)
 		return true
 	})
@@ -305,7 +308,30 @@ func (a *App) UpdateNetworkPos(pe UpdatePosEnt) {
 	if n := datastore.GetNetwork(pe.ID); n != nil {
 		n.X = pe.X
 		n.Y = pe.Y
+		_ = datastore.UpdateNetwork(n)
 	}
+}
+
+// ToggleNodePosLock toggles manual position lock for a node to protect it during auto layout.
+func (a *App) ToggleNodePosLock(id string) bool {
+	n := datastore.GetNode(id)
+	if n == nil {
+		return false
+	}
+	n.PosLocked = !n.PosLocked
+	_ = datastore.UpdateNode(n)
+	return n.PosLocked
+}
+
+// ToggleNetworkPosLock toggles manual position lock for a network switch container.
+func (a *App) ToggleNetworkPosLock(id string) bool {
+	n := datastore.GetNetwork(id)
+	if n == nil {
+		return false
+	}
+	n.PosLocked = !n.PosLocked
+	_ = datastore.UpdateNetwork(n)
+	return n.PosLocked
 }
 
 func setLineState(l *datastore.LineEnt) {
@@ -607,6 +633,24 @@ func (a *App) DeleteLine(id string) bool {
 	return true
 }
 
+// ApproveLine approves a pending auto-discovered line and locks it as confirmed.
+func (a *App) ApproveLine(id string) bool {
+	if err := backend.ApproveLine(id); err != nil {
+		log.Printf("ApproveLine err=%v", err)
+		return false
+	}
+	return true
+}
+
+// RejectLine rejects an auto-discovered line so it is hidden and never re-suggested.
+func (a *App) RejectLine(id string) bool {
+	if err := backend.RejectLine(id); err != nil {
+		log.Printf("RejectLine err=%v", err)
+		return false
+	}
+	return true
+}
+
 func getNodeName(id string) string {
 	if n := datastore.GetNode(id); n != nil {
 		return n.Name
@@ -766,6 +810,27 @@ func (a *App) UpdateNetwork(n datastore.NetworkEnt) bool {
 			log.Printf("netwrok not found id=%s", n.ID)
 		}
 		return a.addNetwork(n)
+	}
+	// Preserve server-managed topology and lock metadata
+	n.PosLocked = rn.PosLocked
+	n.IsSTPRoot = rn.IsSTPRoot
+	if n.STPRootID == "" {
+		n.STPRootID = rn.STPRootID
+	}
+	if len(n.AltIPs) == 0 && len(rn.AltIPs) > 0 {
+		n.AltIPs = rn.AltIPs
+	}
+	if len(n.AltMACs) == 0 && len(rn.AltMACs) > 0 {
+		n.AltMACs = rn.AltMACs
+	}
+	if n.SerialNumber == "" {
+		n.SerialNumber = rn.SerialNumber
+	}
+	if n.Role == "" {
+		n.Role = rn.Role
+	}
+	if n.VLAN == 0 {
+		n.VLAN = rn.VLAN
 	}
 	datastore.UpdateNetwork(&n)
 	datastore.AddEventLog(&datastore.EventLogEnt{

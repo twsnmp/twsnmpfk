@@ -63,6 +63,20 @@
     if (!conf.SnmpConfigs) {
       conf.SnmpConfigs = [];
     }
+    if (!conf.Mode) {
+      conf.Mode = "range";
+    }
+    conf.SeedIPs = conf.SeedIPs || "";
+    conf.AllowedCIDRs = conf.AllowedCIDRs || "";
+    if (!conf.MaxDepth) {
+      conf.MaxDepth = 3;
+    }
+    if (!conf.MaxNodes) {
+      conf.MaxNodes = 500;
+    }
+    conf.UseGNMI = Boolean(conf.UseGNMI);
+    conf.UseSSH = Boolean(conf.UseSSH);
+    conf.UseActiveProbe = Boolean(conf.UseActiveProbe);
     conf.X = posX;
     conf.Y = posY;
     if (await updateDiscover()) {
@@ -125,6 +139,8 @@
     conf.Timeout *= 1;
     conf.AutoLine = Number(conf.AutoLine) || 0;
     conf.AutoLayout = Number(conf.AutoLayout) || 0;
+    conf.MaxDepth = Number(conf.MaxDepth) || 3;
+    conf.MaxNodes = Number(conf.MaxNodes) || 500;
     if (!conf.SnmpConfigs) {
       conf.SnmpConfigs = [];
     }
@@ -324,16 +340,50 @@
         {$_("Discover.Discover")}
       </h3>
       <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 space-y-4">
-      <div class="grid gap-4 mb-4 md:grid-cols-2">
+      <div class="grid gap-4 mb-4 md:grid-cols-3">
         <Label class="space-y-2 text-xs">
-          <span>{$_("Discover.StartIP")}</span>
-          <Input class="h-9 text-xs" bind:value={conf.StartIP} size="sm" />
+          <span>{$_("Discover.Mode")}</span>
+          <Select
+            items={[
+              { value: "range", name: $_("Discover.ModeRange") },
+              { value: "seed", name: $_("Discover.ModeSeed") },
+            ]}
+            bind:value={conf.Mode}
+            classes={{ select: "h-9 py-1 text-xs" }}
+          />
         </Label>
-        <Label class="space-y-2 text-xs">
-          <span>{$_("Discover.EndIP")}</span>
-          <Input class="h-9 text-xs" bind:value={conf.EndIP} size="sm" />
-        </Label>
+        {#if conf.Mode === "seed"}
+          <Label class="space-y-2 text-xs md:col-span-2">
+            <span>{$_("Discover.SeedIPs")}</span>
+            <Input class="h-9 text-xs" bind:value={conf.SeedIPs} placeholder="192.168.1.1, 10.0.0.1" size="sm" />
+          </Label>
+        {:else}
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Discover.StartIP")}</span>
+            <Input class="h-9 text-xs" bind:value={conf.StartIP} size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Discover.EndIP")}</span>
+            <Input class="h-9 text-xs" bind:value={conf.EndIP} size="sm" />
+          </Label>
+        {/if}
       </div>
+      {#if conf.Mode === "seed"}
+        <div class="grid gap-4 mb-4 md:grid-cols-3">
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Discover.MaxDepth")}</span>
+            <Input class="h-9 w-24 text-right text-xs" type="number" min={1} max={10} step={1} bind:value={conf.MaxDepth} size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Discover.MaxNodes")}</span>
+            <Input class="h-9 w-28 text-right text-xs" type="number" min={10} max={2000} step={10} bind:value={conf.MaxNodes} size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Discover.AllowedCIDRs")}</span>
+            <Input class="h-9 text-xs" bind:value={conf.AllowedCIDRs} placeholder="10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16" size="sm" />
+          </Label>
+        </div>
+      {/if}
       <div class="grid gap-4 mb-4 md:grid-cols-2">
         <Label class="space-y-2 text-xs">
           <span> {$_("Discover.Timeout")} </span>
@@ -379,6 +429,15 @@
         <Checkbox bind:checked={conf.AutoDetectAI}
           >{$_('Discover.AutoDetectAI')}</Checkbox
         >
+        <Checkbox bind:checked={conf.UseGNMI}
+          >{$_('Discover.UseGNMI')}</Checkbox
+        >
+        <Checkbox bind:checked={conf.UseSSH}
+          >{$_('Discover.UseSSH')}</Checkbox
+        >
+        <Checkbox bind:checked={conf.UseActiveProbe}
+          >{$_('Discover.UseActiveProbe')}</Checkbox
+        >
       </div>
       <div class="grid gap-4 mb-4 md:grid-cols-2">
         <Label class="space-y-2 text-xs">
@@ -401,6 +460,7 @@
               { value: 1, name: $_("Discover.AutoLayoutHierarchical") },
               { value: 2, name: $_("Discover.AutoLayoutCluster") },
               { value: 3, name: $_("Discover.AutoLayoutCategorized") },
+              { value: 4, name: $_("Discover.AutoLayoutVLANCluster") },
             ]}
             bind:value={conf.AutoLayout}
             classes={{ select: "h-9 py-1 text-xs" }}
@@ -531,16 +591,18 @@
           <Icon path={icons.mdiSearchWeb} size={1} />
           {$_("Discover.Start")}
         </GradientButton>
-        <GradientButton
-          shadow
-          type="button"
-          color="red"
-          onclick={getIPRange}
-          size="xs"
-        >
-          <Icon path={icons.mdiMagicStaff} size={1} />
-          {$_("Discover.AutoIPRange")}
-        </GradientButton>
+        {#if conf.Mode !== "seed"}
+          <GradientButton
+            shadow
+            type="button"
+            color="red"
+            onclick={getIPRange}
+            size="xs"
+          >
+            <Icon path={icons.mdiMagicStaff} size={1} />
+            {$_("Discover.AutoIPRange")}
+          </GradientButton>
+        {/if}
         <GradientButton
           shadow
           type="button"

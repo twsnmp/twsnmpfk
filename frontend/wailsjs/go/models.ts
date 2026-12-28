@@ -431,8 +431,14 @@ export namespace backend {
 	    Info: string;
 	    PollingInfo?: string;
 	    Port: string;
+	    Auto?: boolean;
+	    Status?: string;
+	    Score?: number;
+	    Layer?: string;
+	    Evidences?: string[];
 	    Confidence: string;
 	    Reason: string;
+	    IsLAG?: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new NeighborLineEnt(source);
@@ -453,13 +459,21 @@ export namespace backend {
 	        this.Info = source["Info"];
 	        this.PollingInfo = source["PollingInfo"];
 	        this.Port = source["Port"];
+	        this.Auto = source["Auto"];
+	        this.Status = source["Status"];
+	        this.Score = source["Score"];
+	        this.Layer = source["Layer"];
+	        this.Evidences = source["Evidences"];
 	        this.Confidence = source["Confidence"];
 	        this.Reason = source["Reason"];
+	        this.IsLAG = source["IsLAG"];
 	    }
 	}
 	export class FindNeighborNetworksAndLinesResp {
 	    Networks: datastore.NetworkEnt[];
 	    Lines: NeighborLineEnt[];
+	    VirtualSwitches?: topology.VirtualSwitchProposal[];
+	    DuplicateNodes?: topology.DuplicateNodeProposal[];
 	
 	    static createFrom(source: any = {}) {
 	        return new FindNeighborNetworksAndLinesResp(source);
@@ -469,6 +483,8 @@ export namespace backend {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.Networks = this.convertValues(source["Networks"], datastore.NetworkEnt);
 	        this.Lines = this.convertValues(source["Lines"], NeighborLineEnt);
+	        this.VirtualSwitches = this.convertValues(source["VirtualSwitches"], topology.VirtualSwitchProposal);
+	        this.DuplicateNodes = this.convertValues(source["DuplicateNodes"], topology.DuplicateNodeProposal);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1114,6 +1130,14 @@ export namespace datastore {
 	    AutoLine: number;
 	    AutoLayout: number;
 	    SnmpConfigs: SnmpConfEnt[];
+	    Mode: string;
+	    SeedIPs: string;
+	    MaxDepth: number;
+	    MaxNodes: number;
+	    AllowedCIDRs: string;
+	    UseGNMI: boolean;
+	    UseSSH: boolean;
+	    UseActiveProbe: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new DiscoverConfEnt(source);
@@ -1136,6 +1160,14 @@ export namespace datastore {
 	        this.AutoLine = source["AutoLine"];
 	        this.AutoLayout = source["AutoLayout"];
 	        this.SnmpConfigs = this.convertValues(source["SnmpConfigs"], SnmpConfEnt);
+	        this.Mode = source["Mode"];
+	        this.SeedIPs = source["SeedIPs"];
+	        this.MaxDepth = source["MaxDepth"];
+	        this.MaxNodes = source["MaxNodes"];
+	        this.AllowedCIDRs = source["AllowedCIDRs"];
+	        this.UseGNMI = source["UseGNMI"];
+	        this.UseSSH = source["UseSSH"];
+	        this.UseActiveProbe = source["UseActiveProbe"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1258,6 +1290,11 @@ export namespace datastore {
 	    Info: string;
 	    PollingInfo?: string;
 	    Port: string;
+	    Auto?: boolean;
+	    Status?: string;
+	    Score?: number;
+	    Layer?: string;
+	    Evidences?: string[];
 	
 	    static createFrom(source: any = {}) {
 	        return new LineEnt(source);
@@ -1278,6 +1315,11 @@ export namespace datastore {
 	        this.Info = source["Info"];
 	        this.PollingInfo = source["PollingInfo"];
 	        this.Port = source["Port"];
+	        this.Auto = source["Auto"];
+	        this.Status = source["Status"];
+	        this.Score = source["Score"];
+	        this.Layer = source["Layer"];
+	        this.Evidences = source["Evidences"];
 	    }
 	}
 	export class LocConfEnt {
@@ -1542,6 +1584,9 @@ export namespace datastore {
 	    X: number;
 	    Y: number;
 	    State: string;
+	    IsLAG?: boolean;
+	    LAGMembers?: string[];
+	    VLAN?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new PortEnt(source);
@@ -1556,6 +1601,9 @@ export namespace datastore {
 	        this.X = source["X"];
 	        this.Y = source["Y"];
 	        this.State = source["State"];
+	        this.IsLAG = source["IsLAG"];
+	        this.LAGMembers = source["LAGMembers"];
+	        this.VLAN = source["VLAN"];
 	    }
 	}
 	export class NetworkEnt {
@@ -1580,6 +1628,14 @@ export namespace datastore {
 	    Error: string;
 	    LLDP: boolean;
 	    Ports: PortEnt[];
+	    PosLocked?: boolean;
+	    Role?: string;
+	    AltIPs?: string[];
+	    AltMACs?: string[];
+	    SerialNumber?: string;
+	    VLAN?: number;
+	    IsSTPRoot?: boolean;
+	    STPRootID?: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new NetworkEnt(source);
@@ -1608,6 +1664,14 @@ export namespace datastore {
 	        this.Error = source["Error"];
 	        this.LLDP = source["LLDP"];
 	        this.Ports = this.convertValues(source["Ports"], PortEnt);
+	        this.PosLocked = source["PosLocked"];
+	        this.Role = source["Role"];
+	        this.AltIPs = source["AltIPs"];
+	        this.AltMACs = source["AltMACs"];
+	        this.SerialNumber = source["SerialNumber"];
+	        this.VLAN = source["VLAN"];
+	        this.IsSTPRoot = source["IsSTPRoot"];
+	        this.STPRootID = source["STPRootID"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -1655,6 +1719,12 @@ export namespace datastore {
 	    AutoAck: boolean;
 	    Loc: string;
 	    SnmpPort: number;
+	    PosLocked?: boolean;
+	    Role?: string;
+	    AltIPs?: string[];
+	    AltMACs?: string[];
+	    SerialNumber?: string;
+	    VLAN?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new NodeEnt(source);
@@ -1688,6 +1758,12 @@ export namespace datastore {
 	        this.AutoAck = source["AutoAck"];
 	        this.Loc = source["Loc"];
 	        this.SnmpPort = source["SnmpPort"];
+	        this.PosLocked = source["PosLocked"];
+	        this.Role = source["Role"];
+	        this.AltIPs = source["AltIPs"];
+	        this.AltMACs = source["AltMACs"];
+	        this.SerialNumber = source["SerialNumber"];
+	        this.VLAN = source["VLAN"];
 	    }
 	}
 	export class NotifyConfEnt {
@@ -3550,6 +3626,53 @@ export namespace sigma {
 	        this.rule_count = source["rule_count"];
 	        this.description = source["description"];
 	        this.rules = source["rules"];
+	    }
+	}
+
+}
+
+export namespace topology {
+	
+	export class DuplicateNodeProposal {
+	    PrimaryEntityID: string;
+	    DuplicateIDs: string[];
+	    MatchReason: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DuplicateNodeProposal(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.PrimaryEntityID = source["PrimaryEntityID"];
+	        this.DuplicateIDs = source["DuplicateIDs"];
+	        this.MatchReason = source["MatchReason"];
+	    }
+	}
+	export class VirtualSwitchProposal {
+	    SuggestedID: string;
+	    Name: string;
+	    UplinkEntityID: string;
+	    UplinkPortID: string;
+	    UplinkPortName: string;
+	    DownstreamNodeIDs: string[];
+	    MACCount: number;
+	    Confidence: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new VirtualSwitchProposal(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.SuggestedID = source["SuggestedID"];
+	        this.Name = source["Name"];
+	        this.UplinkEntityID = source["UplinkEntityID"];
+	        this.UplinkPortID = source["UplinkPortID"];
+	        this.UplinkPortName = source["UplinkPortName"];
+	        this.DownstreamNodeIDs = source["DownstreamNodeIDs"];
+	        this.MACCount = source["MACCount"];
+	        this.Confidence = source["Confidence"];
 	    }
 	}
 

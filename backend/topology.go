@@ -1,8 +1,8 @@
 package backend
 
 import (
+	"context"
 	"fmt"
-	"log"
 	"net"
 	"strconv"
 	"strings"
@@ -10,74 +10,82 @@ import (
 	"github.com/gosnmp/gosnmp"
 	"github.com/twsnmp/twsnmpfk/datastore"
 	"github.com/twsnmp/twsnmpfk/i18n"
+	"github.com/twsnmp/twsnmpfk/topology"
 )
 
-// NeighborLineEnt extends datastore.LineEnt with confidence level and reasoning
+// NeighborLineEnt extends datastore.LineEnt with confidence label, reasoning, and LAG indicator.
+// Score, Layer, and Evidences are inherited from embedded datastore.LineEnt.
 type NeighborLineEnt struct {
 	datastore.LineEnt
 	Confidence string `json:"Confidence"` // "strict" | "speculative"
-	Reason     string `json:"Reason"`     // "LLDP" | "CDP" | "STP" | "FDB-Edge" | "FDB-Heuristic" | "ARP/Subnet" | "AI"
+	Reason     string `json:"Reason"`     // Primary evidence label
+	IsLAG      bool   `json:"IsLAG,omitempty"`
 }
 
-// FindTopologyForNetwork searches neighbor networks and connecting lines using LLDP, CDP, STP, FDB and ARP.
+// FindTopologyForNetwork searches neighbor networks and connecting lines using the unified
+// multi-protocol topology collector & graph engine (with per-session cache).
 func FindTopologyForNetwork(n *datastore.NetworkEnt) (*FindNeighborNetworksAndLinesResp, error) {
 	ret := &FindNeighborNetworksAndLinesResp{
 		Networks: []datastore.NetworkEnt{},
 		Lines:    []NeighborLineEnt{},
 	}
-
-	agent := getSNMPAgentForNetwork(n)
-	if agent == nil {
-		n.Error = "Invalid SNMP config"
-		return ret, fmt.Errorf("invalid SNMP config")
-	}
-	err := agent.Connect()
-	if err != nil {
-		n.Error = fmt.Sprintf("SNMP connect err=%s", err)
-		return ret, err
-	}
-	defer agent.Conn.Close()
-
-	// Port map by index and ID for local network
-	portByIndex := make(map[string]*datastore.PortEnt)
-	portByID := make(map[string]*datastore.PortEnt)
-	for i := range n.Ports {
-		p := &n.Ports[i]
-		portByIndex[p.Index] = p
-		portByID[p.ID] = p
+	if n == nil {
+		return ret, fmt.Errorf("network is nil")
 	}
 
-	// 1. Build bridge port to ifIndex mapping
-	portToIFIndexMap := make(map[int]int)
-	_ = agent.Walk(datastore.MIBDB.NameToOID("dot1dBasePortIfIndex"), func(variable gosnmp.SnmpPDU) error {
-		a := strings.SplitN(datastore.MIBDB.OIDToName(variable.Name), ".", 2)
-		if len(a) != 2 {
-			return nil
+	opts := DefaultTopologyRunOptions()
+	target := BuildTargetDeviceFromNetwork(n)
+	collectors := buildCollectors(opts)
+
+	obsList := topology.CollectAll(context.Background(), []topology.TargetDevice{target}, collectors, topology.RunnerConfig{MaxConcurrency: 1})
+	if len(obsList) == 0 {
+		// Fallback to legacy error reporting when SNMP connection fails
+		agent := getSNMPAgentForNetwork(n)
+		if agent == nil {
+			n.Error = "Invalid SNMP config"
+			return ret, fmt.Errorf("invalid SNMP config")
 		}
-		if idx, err := strconv.Atoi(a[1]); err == nil {
-			portToIFIndexMap[idx] = int(gosnmp.ToBigInt(variable.Value).Int64())
+		if err := agent.Connect(); err != nil {
+			n.Error = fmt.Sprintf("SNMP connect err=%s", err)
+			return ret, err
 		}
-		return nil
-	})
+		_ = agent.Conn.Close()
+		return ret, nil
+	}
 
-	// 2. LLDP Discovery
-	findLLDPTopology(agent, n, ret, portByIndex)
+	nets, nodes, existingLines := collectExistingMapState()
+	res := topology.NewGraphEngine(topology.DefaultInferenceOptions()).Infer(nets, nodes, existingLines, obsList)
+	persistEnrichedEntities(res)
 
-	// 3. CDP (CISCO-CDP-MIB) Discovery
-	findCDPTopology(agent, n, ret, portByIndex)
-
-	// 4. STP (BRIDGE-MIB Spanning Tree) Discovery
-	findSTPTopology(agent, n, ret, portByIndex, portToIFIndexMap)
-
-	// 5. ARP Table for IP <-> MAC resolution
-	ipToMac, macToIP := getNetworkARPTable(agent)
-
-	// 6. FDB Discovery (Edge port & Cascade heuristic)
-	findFDBTopology(agent, n, ret, portByIndex, portToIFIndexMap, ipToMac, macToIP)
-
-	// 7. ARP Direct Discovery (Router/switch port to node connections)
-	findARPTopology(agent, n, ret, portByIndex)
-
+	netKey := "NET:" + n.ID
+	for _, lk := range res.Links {
+		if lk.EntityID1 != netKey && lk.EntityID2 != netKey {
+			continue
+		}
+		nl := inferredLinkToNeighborLine(lk)
+		isNetPair := strings.HasPrefix(nl.NodeID1, "NET:") && strings.HasPrefix(nl.NodeID2, "NET:")
+		if !hasNeighborLine(ret.Lines, &nl.LineEnt) && !datastore.HasLine(&nl.LineEnt, isNetPair) {
+			ret.Lines = append(ret.Lines, nl)
+		}
+	}
+	for _, unreg := range res.UnregisteredNetworks {
+		ret.Networks = append(ret.Networks, datastore.NetworkEnt{
+			Name:      unreg.Name,
+			IP:        unreg.IP,
+			SystemID:  unreg.SystemID,
+			Descr:     unreg.Descr,
+			SnmpMode:  n.SnmpMode,
+			Community: n.Community,
+			Password:  n.Password,
+			User:      n.User,
+			HPorts:    n.HPorts,
+			Ports:     []datastore.PortEnt{},
+			X:         n.X,
+			Y:         n.Y + n.H,
+		})
+	}
+	ret.VirtualSwitches = res.VirtualSwitches
+	ret.DuplicateNodes = res.DuplicateNodes
 	return ret, nil
 }
 
@@ -752,7 +760,8 @@ func hasNeighborLine(lines []NeighborLineEnt, l1 *datastore.LineEnt) bool {
 	return false
 }
 
-// FindNodeConnection searches candidate switch connections for a specific regular node
+// FindNodeConnection searches candidate switch/router connections for a specific regular node
+// using the unified multi-device topology inference engine.
 func FindNodeConnection(nodeID string) ([]NeighborLineEnt, error) {
 	nodeID = strings.TrimPrefix(nodeID, "NODE:")
 	node := datastore.GetNode(nodeID)
@@ -761,20 +770,18 @@ func FindNodeConnection(nodeID string) ([]NeighborLineEnt, error) {
 	}
 
 	var candidates []NeighborLineEnt
-	datastore.ForEachNetworks(func(n *datastore.NetworkEnt) bool {
-		resp, err := FindTopologyForNetwork(n)
-		if err != nil {
-			return true
-		}
-		for _, l := range resp.Lines {
-			if l.NodeID2 == node.ID || l.NodeID1 == node.ID {
-				candidates = append(candidates, l)
+	if res, err := RunTopologyInference(context.Background(), DefaultTopologyRunOptions()); err == nil && res != nil {
+		for _, lk := range res.Links {
+			if lk.EntityID1 == node.ID || lk.EntityID2 == node.ID {
+				nl := inferredLinkToNeighborLine(lk)
+				if !hasNeighborLine(candidates, &nl.LineEnt) && !datastore.HasLine(&nl.LineEnt, false) {
+					candidates = append(candidates, nl)
+				}
 			}
 		}
-		return true
-	})
+	}
 
-	// If no connections found via SNMP MIBs, fallback to subnet heuristics
+	// If no connections found via MIBs/gNMI/SSH/Traceroute, fallback to subnet heuristics
 	if len(candidates) == 0 {
 		var networks []*datastore.NetworkEnt
 		datastore.ForEachNetworks(func(n *datastore.NetworkEnt) bool {
@@ -793,59 +800,19 @@ func FindNodeConnection(nodeID string) ([]NeighborLineEnt, error) {
 }
 
 // AutoConnectLines automatically detects and creates lines across all network nodes
+// using bidirectional LLDP/CDP verification, LAG aggregation, FDB set intersection,
+// L3 routing, gNMI/SSH collectors, and confidence-based conflict suppression.
 func AutoConnectLines(mode int) (int, int, error) {
 	if mode <= datastore.AutoLineNone {
 		return 0, 0, nil
 	}
 
-	strictCount := 0
-	speculativeCount := 0
-	var allSpeculativeLines []NeighborLineEnt
-
-	// 1. Gather lines from all switches
-	datastore.ForEachNetworks(func(n *datastore.NetworkEnt) bool {
-		resp, err := FindTopologyForNetwork(n)
-		if err != nil {
-			log.Printf("AutoConnectLines network=%s err=%v", n.Name, err)
-			return true
-		}
-
-		for _, l := range resp.Lines {
-			if l.Confidence == "strict" {
-				if !datastore.HasLine(&l.LineEnt, false) && !datastore.HasLine(&l.LineEnt, true) {
-					if err := datastore.AddLine(&l.LineEnt); err == nil {
-						strictCount++
-					}
-				}
-			} else if mode == datastore.AutoLineSpeculative {
-				allSpeculativeLines = append(allSpeculativeLines, l)
-			}
-		}
-		return true
-	})
-
-	// 2. Connect speculative lines if requested
-	if mode == datastore.AutoLineSpeculative {
-		for _, l := range allSpeculativeLines {
-			if !datastore.HasLine(&l.LineEnt, false) && !datastore.HasLine(&l.LineEnt, true) {
-				if err := datastore.AddLine(&l.LineEnt); err == nil {
-					speculativeCount++
-				}
-			}
-		}
-
-		// 3. Trigger AI topology inference for remaining unattached nodes if LLM is enabled
-		aiLines, err := InferRemainingLinesWithAI()
-		if err == nil {
-			for _, l := range aiLines {
-				if !datastore.HasLine(&l.LineEnt, false) && !datastore.HasLine(&l.LineEnt, true) {
-					if err := datastore.AddLine(&l.LineEnt); err == nil {
-						speculativeCount++
-					}
-				}
-			}
-		}
+	res, err := RunTopologyInference(context.Background(), DefaultTopologyRunOptions())
+	if err != nil {
+		return 0, 0, err
 	}
+
+	strictCount, speculativeCount := applyAutoConnectResult(res, mode)
 
 	if strictCount > 0 || speculativeCount > 0 {
 		datastore.AddEventLog(&datastore.EventLogEnt{

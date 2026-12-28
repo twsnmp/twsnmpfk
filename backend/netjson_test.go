@@ -59,8 +59,8 @@ func TestBuildNetJSON_LineDisplayInfo(t *testing.T) {
 	datastore.Init(ctx, td, wg)
 	defer datastore.CloseDB()
 
-	n1 := &datastore.NodeEnt{Name: "A", State: "normal"}
-	n2 := &datastore.NodeEnt{Name: "B", State: "normal"}
+	n1 := &datastore.NodeEnt{Name: "A", IP: "10.0.0.1", AltIPs: []string{"10.0.1.1"}, State: "normal"}
+	n2 := &datastore.NodeEnt{Name: "B", IP: "10.0.0.2", State: "normal"}
 	if err := datastore.AddNode(n1); err != nil {
 		t.Fatal(err)
 	}
@@ -74,23 +74,50 @@ func TestBuildNetJSON_LineDisplayInfo(t *testing.T) {
 		PollingInfo: "10 MBPS",
 		Width:       2,
 		State:       "normal",
+		Auto:        true,
+		Status:      "confirmed",
+		Score:       95,
+		Layer:       "L2",
+		Evidences:   []string{"LLDP-Bidir"},
 	}
 	if err := datastore.AddLine(l); err != nil {
+		t.Fatal(err)
+	}
+	rej := &datastore.LineEnt{
+		NodeID1: n1.ID,
+		NodeID2: n2.ID,
+		Auto:    true,
+		Status:  "rejected",
+	}
+	if err := datastore.AddLine(rej); err != nil {
 		t.Fatal(err)
 	}
 
 	g := BuildNetJSON("TestMap", false)
 	found := false
 	for _, link := range g.Links {
+		if link.Properties["id"] == rej.ID {
+			t.Errorf("rejected line %s must not be exported to NetJSON", rej.ID)
+		}
 		if link.Properties["id"] == l.ID {
 			found = true
 			if got := link.Properties["info"]; got != "10 MBPS (Primary)" {
 				t.Errorf("expected link info='10 MBPS (Primary)', got %v", got)
 			}
-			break
+			if got := link.Properties["confidence"]; got != 95 {
+				t.Errorf("expected confidence=95, got %v", got)
+			}
+			if got := link.Properties["layer"]; got != "L2" {
+				t.Errorf("expected layer='L2', got %v", got)
+			}
 		}
 	}
 	if !found {
 		t.Fatalf("expected link %s in NetJSON output, got %d links", l.ID, len(g.Links))
+	}
+	for _, node := range g.Nodes {
+		if node.ID == n1.ID && len(node.LocalAddresses) != 2 {
+			t.Errorf("expected 2 LocalAddresses (IP+AltIPs) for n1, got %+v", node.LocalAddresses)
+		}
 	}
 }

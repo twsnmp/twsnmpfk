@@ -26,6 +26,7 @@ import (
 	"github.com/twsnmp/twsnmpfk/datastore"
 	"github.com/twsnmp/twsnmpfk/i18n"
 	"github.com/twsnmp/twsnmpfk/ping"
+	"github.com/twsnmp/twsnmpfk/topology"
 )
 
 // GRID : 自動発見時にノードを配置する間隔
@@ -56,21 +57,24 @@ type DiscoverStat struct {
 }
 
 type discoverInfoEnt struct {
-	IP          string
-	HostName    string
-	SysName     string
-	SysObjectID string
-	SysDescr    string
-	MAC         string
-	Vendor      string
-	HTTPTitle   string
-	HTTPServer  string
-	HTTPBody    string
-	IfMap       map[string]string
-	ServerList  map[string]bool
-	X           int
-	Y           int
-	SnmpConf    *datastore.SnmpConfEnt
+	IP           string
+	HostName     string
+	SysName      string
+	SysObjectID  string
+	SysDescr     string
+	MAC          string
+	Vendor       string
+	HTTPTitle    string
+	HTTPServer   string
+	HTTPBody     string
+	IfMap        map[string]string
+	ServerList   map[string]bool
+	AltIPs       []string
+	SerialNumber string
+	LocalService *topology.LocalServiceInfo
+	X            int
+	Y            int
+	SnmpConf     *datastore.SnmpConfEnt
 }
 
 // StopDiscover : 自動発見を停止する
@@ -94,6 +98,9 @@ func StartDiscover() error {
 }
 
 func Discover() error {
+	if datastore.DiscoverConf.Mode == "seed" {
+		return discoverFromSeeds()
+	}
 	sip, err := ipv4.FromDots(datastore.DiscoverConf.StartIP)
 	if err != nil {
 		return fmt.Errorf("discover start ip err=%v", err)
@@ -132,6 +139,12 @@ func Discover() error {
 	pacer := time.NewTicker(time.Millisecond * 80)
 	go func() {
 		defer pacer.Stop()
+		var localServices map[string]*topology.LocalServiceInfo
+		if datastore.DiscoverConf.UseActiveProbe && !Stop {
+			probeCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			localServices = topology.ProbeLocalServices(probeCtx, nil, 1500*time.Millisecond)
+			cancel()
+		}
 		for ; sip <= eip && !Stop; sip++ {
 			select {
 			case <-pacer.C:
@@ -150,92 +163,7 @@ func Discover() error {
 					return
 				}
 				ipstr := ipv4.ToDots(ip)
-				node := datastore.FindNodeFromIP(ipstr)
-				if node != nil && !datastore.DiscoverConf.ReCheck {
-					log.Printf("discover skip ip=%s", ipstr)
-					return
-				}
-				r := ping.DoPing(ipstr, datastore.DiscoverConf.Timeout, datastore.DiscoverConf.Retry, 64, 0)
-				if r.Stat == ping.PingOK {
-					dent := discoverInfoEnt{
-						IP:         ipstr,
-						IfMap:      make(map[string]string),
-						ServerList: make(map[string]bool),
-					}
-					if arp := datastore.GetArpEnt(ipstr); arp != nil {
-						dent.MAC = arp.MAC
-						dent.Vendor = arp.Vendor
-						if dent.Vendor == "" && dent.MAC != "" {
-							dent.Vendor = datastore.FindVendor(dent.MAC)
-						}
-					}
-					if node != nil {
-						if dent.MAC == "" && node.MAC != "" {
-							dent.MAC = node.MAC
-						}
-						if (dent.Vendor == "" || dent.Vendor == "Unknown") && node.Vendor != "" {
-							dent.Vendor = node.Vendor
-						}
-					}
-					r := &net.Resolver{}
-					ctx, cancel := context.WithTimeout(context.TODO(), time.Second*2)
-					defer cancel()
-					if names, err := r.LookupAddr(ctx, ipstr); err == nil && len(names) > 0 {
-						dent.HostName = names[0]
-					}
-					getSnmpInfo(ipstr, &dent)
-					if datastore.DiscoverConf.PortScan {
-						portScanSem <- true
-						checkServer(&dent)
-						<-portScanSem
-					}
-					mu.Lock()
-					dent.X = X
-					dent.Y = Y
-					Stat.Found++
-					if node == nil {
-						X += GRID
-						if X > GRID*10 {
-							X = GRID
-							Y += GRID
-						}
-					}
-					if datastore.DiscoverConf.AddNetwork {
-						if dent.ServerList["lldp"] || dent.ServerList["bridge"] {
-							if datastore.FindNetworkByIP(ipstr) == nil {
-								X = GRID
-								Y += GRID
-							}
-						}
-					}
-					if dent.SysName != "" {
-						Stat.Snmp++
-					}
-					if dent.ServerList["http"] || dent.ServerList["https"] {
-						Stat.Web++
-					}
-					if dent.ServerList["cifs"] || dent.ServerList["nfs"] {
-						Stat.File++
-					}
-					if dent.ServerList["rdp"] || dent.ServerList["vnc"] {
-						Stat.RDP++
-					}
-					if dent.ServerList["ldap"] || dent.ServerList["ldaps"] || dent.ServerList["kerberos"] {
-						Stat.LDAP++
-					}
-					if dent.ServerList["smtp"] || dent.ServerList["imap"] || dent.ServerList["pop3"] {
-						Stat.Mail++
-					}
-					if dent.ServerList["ssh"] {
-						Stat.SSH++
-					}
-					if node == nil {
-						addFoundNode(&dent)
-					} else {
-						updateNode(node, &dent)
-					}
-					mu.Unlock()
-				}
+				probeAndRegisterIP(ipstr, localServices, portScanSem, &mu)
 			}(sip)
 		}
 		for len(sem) > 0 {
@@ -243,24 +171,296 @@ func Discover() error {
 			Stat.Now = time.Now().Unix()
 			Stat.Wait = len(sem)
 		}
-		if datastore.DiscoverConf.AutoLine > datastore.AutoLineNone {
-			if _, _, err := backend.AutoConnectLines(datastore.DiscoverConf.AutoLine); err != nil {
-				log.Printf("auto connect lines err=%v", err)
-			}
-		}
-		if datastore.DiscoverConf.AutoLayout > datastore.AutoLayoutNone {
-			if _, err := backend.OptimizeLayout(datastore.DiscoverConf.AutoLayout); err != nil {
-				log.Printf("auto layout err=%v", err)
-			}
-		}
-		Stat.Running = false
-		datastore.AddEventLog(&datastore.EventLogEnt{
-			Type:  "system",
-			Level: "info",
-			Event: fmt.Sprintf(i18n.Trans("End discover %s - %s"), datastore.DiscoverConf.StartIP, datastore.DiscoverConf.EndIP),
-		})
+		finalizeDiscovery(fmt.Sprintf("%s - %s", datastore.DiscoverConf.StartIP, datastore.DiscoverConf.EndIP))
 	}()
 	return nil
+}
+
+func discoverFromSeeds() error {
+	var seeds []string
+	for _, s := range strings.Split(datastore.DiscoverConf.SeedIPs, ",") {
+		s = strings.TrimSpace(s)
+		if s != "" && net.ParseIP(s) != nil {
+			seeds = append(seeds, s)
+		}
+	}
+	if len(seeds) == 0 && net.ParseIP(datastore.DiscoverConf.StartIP) != nil {
+		seeds = append(seeds, datastore.DiscoverConf.StartIP)
+	}
+	if len(seeds) == 0 {
+		return fmt.Errorf("discover seed ips are empty")
+	}
+
+	maxDepth := datastore.DiscoverConf.MaxDepth
+	if maxDepth <= 0 {
+		maxDepth = 3
+	}
+	maxNodes := datastore.DiscoverConf.MaxNodes
+	if maxNodes <= 0 {
+		maxNodes = 500
+	}
+	var allowedCIDRs []string
+	for _, c := range strings.Split(datastore.DiscoverConf.AllowedCIDRs, ",") {
+		c = strings.TrimSpace(c)
+		if c != "" {
+			allowedCIDRs = append(allowedCIDRs, c)
+		}
+	}
+
+	datastore.AddEventLog(&datastore.EventLogEnt{
+		Type:  "system",
+		Level: "info",
+		Event: fmt.Sprintf(i18n.Trans("Start seed discover %s (depth=%d)"), strings.Join(seeds, ","), maxDepth),
+	})
+
+	Stop = false
+	Stat.Total = uint32(maxNodes)
+	Stat.Sent = 0
+	Stat.Found = 0
+	Stat.Snmp = 0
+	Stat.Web = 0
+	Stat.Mail = 0
+	Stat.SSH = 0
+	Stat.File = 0
+	Stat.RDP = 0
+	Stat.Wait = 0
+	Stat.Running = true
+	Stat.StartTime = time.Now().Unix()
+	Stat.Now = Stat.StartTime
+	X = (1 + datastore.DiscoverConf.X/GRID) * GRID
+	Y = (1 + datastore.DiscoverConf.Y/GRID) * GRID
+
+	go func() {
+		var mu sync.Mutex
+		portScanSem := make(chan bool, 2)
+		var localServices map[string]*topology.LocalServiceInfo
+		if datastore.DiscoverConf.UseActiveProbe && !Stop {
+			probeCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			localServices = topology.ProbeLocalServices(probeCtx, nil, 1500*time.Millisecond)
+			cancel()
+		}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		go func() {
+			for Stat.Running {
+				if Stop {
+					cancel()
+					return
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+		}()
+
+		snmpCol := topology.NewSNMPCollector(topology.NewObservationCache(60 * time.Second))
+		topology.ExploreFromSeeds(ctx, topology.SeedConfig{
+			SeedIPs:      seeds,
+			MaxDepth:     maxDepth,
+			MaxNodes:     maxNodes,
+			AllowedCIDRs: allowedCIDRs,
+		}, func(pCtx context.Context, ip string, _ int) (*topology.DeviceObservation, []string, error) {
+			if Stop {
+				return nil, nil, fmt.Errorf("stopped")
+			}
+			Stat.Sent++
+			Stat.Now = time.Now().Unix()
+			dent, ok := probeAndRegisterIP(ip, localServices, portScanSem, &mu)
+			if !ok {
+				return nil, nil, fmt.Errorf("unreachable")
+			}
+			var obs *topology.DeviceObservation
+			if dent != nil && dent.SnmpConf != nil {
+				target := topology.TargetDevice{
+					IP:        ip,
+					SnmpMode:  dent.SnmpConf.SnmpMode,
+					Community: dent.SnmpConf.Community,
+					User:      dent.SnmpConf.SnmpUser,
+					Password:  dent.SnmpConf.SnmpPassword,
+				}
+				if o, err := snmpCol.Collect(pCtx, target); err == nil {
+					obs = o
+				}
+			}
+			return obs, nil, nil
+		})
+
+		Stat.Total = Stat.Sent
+		finalizeDiscovery("seed:" + strings.Join(seeds, ","))
+	}()
+	return nil
+}
+
+func finalizeDiscovery(label string) {
+	if datastore.DiscoverConf.AutoLine > datastore.AutoLineNone {
+		if _, _, err := backend.AutoConnectLines(datastore.DiscoverConf.AutoLine); err != nil {
+			log.Printf("auto connect lines err=%v", err)
+		}
+	}
+	if datastore.DiscoverConf.AutoLayout > datastore.AutoLayoutNone {
+		if _, err := backend.OptimizeLayout(datastore.DiscoverConf.AutoLayout); err != nil {
+			log.Printf("auto layout err=%v", err)
+		}
+	}
+	Stat.Running = false
+	datastore.AddEventLog(&datastore.EventLogEnt{
+		Type:  "system",
+		Level: "info",
+		Event: fmt.Sprintf(i18n.Trans("End discover %s"), label),
+	})
+}
+
+func probeAndRegisterIP(ipstr string, localServices map[string]*topology.LocalServiceInfo, portScanSem chan bool, mu *sync.Mutex) (*discoverInfoEnt, bool) {
+	node := datastore.FindNodeFromIP(ipstr)
+	if node != nil && !datastore.DiscoverConf.ReCheck {
+		log.Printf("discover skip ip=%s", ipstr)
+		return nil, true
+	}
+	r := ping.DoPing(ipstr, datastore.DiscoverConf.Timeout, datastore.DiscoverConf.Retry, 64, 0)
+	if r.Stat != ping.PingOK {
+		return nil, false
+	}
+	dent := discoverInfoEnt{
+		IP:         ipstr,
+		IfMap:      make(map[string]string),
+		ServerList: make(map[string]bool),
+	}
+	if arp := datastore.GetArpEnt(ipstr); arp != nil {
+		dent.MAC = arp.MAC
+		dent.Vendor = arp.Vendor
+		if dent.Vendor == "" && dent.MAC != "" {
+			dent.Vendor = datastore.FindVendor(dent.MAC)
+		}
+	}
+	if node != nil {
+		if dent.MAC == "" && node.MAC != "" {
+			dent.MAC = node.MAC
+		}
+		if (dent.Vendor == "" || dent.Vendor == "Unknown") && node.Vendor != "" {
+			dent.Vendor = node.Vendor
+		}
+	}
+	res := &net.Resolver{}
+	ctx, cancel := context.WithTimeout(context.TODO(), time.Second*2)
+	defer cancel()
+	if names, err := res.LookupAddr(ctx, ipstr); err == nil && len(names) > 0 {
+		dent.HostName = names[0]
+	}
+	if localServices != nil {
+		if ls, ok := localServices[ipstr]; ok && ls != nil {
+			dent.LocalService = ls
+			if dent.HostName == "" && ls.HostName != "" {
+				dent.HostName = ls.HostName
+			}
+			if summary := topology.FormatLocalServiceSummary(ls); summary != "" {
+				if dent.HTTPServer == "" {
+					dent.HTTPServer = summary
+				} else {
+					dent.HTTPServer += " " + summary
+				}
+			}
+		}
+	}
+	getSnmpInfo(ipstr, &dent)
+	if datastore.DiscoverConf.PortScan {
+		portScanSem <- true
+		checkServer(&dent)
+		<-portScanSem
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	// Multi-homed chassis deduplication: check if this IP belongs to an already-discovered node
+	// via ENTITY-MIB serial number or shared ipAddrTable / MAC identity.
+	if node == nil {
+		if existing := findExistingMultiHomedNode(&dent); existing != nil {
+			node = existing
+			addAltIPToNode(node, ipstr)
+			for _, aip := range dent.AltIPs {
+				addAltIPToNode(node, aip)
+			}
+			if dent.SerialNumber != "" && node.SerialNumber == "" {
+				node.SerialNumber = dent.SerialNumber
+			}
+		}
+	}
+
+	dent.X = X
+	dent.Y = Y
+	Stat.Found++
+	if node == nil {
+		X += GRID
+		if X > GRID*10 {
+			X = GRID
+			Y += GRID
+		}
+	}
+	if datastore.DiscoverConf.AddNetwork {
+		if dent.ServerList["lldp"] || dent.ServerList["bridge"] {
+			if datastore.FindNetworkByIP(ipstr) == nil {
+				X = GRID
+				Y += GRID
+			}
+		}
+	}
+	if dent.SysName != "" {
+		Stat.Snmp++
+	}
+	if dent.ServerList["http"] || dent.ServerList["https"] {
+		Stat.Web++
+	}
+	if dent.ServerList["cifs"] || dent.ServerList["nfs"] {
+		Stat.File++
+	}
+	if dent.ServerList["rdp"] || dent.ServerList["vnc"] {
+		Stat.RDP++
+	}
+	if dent.ServerList["ldap"] || dent.ServerList["ldaps"] || dent.ServerList["kerberos"] {
+		Stat.LDAP++
+	}
+	if dent.ServerList["smtp"] || dent.ServerList["imap"] || dent.ServerList["pop3"] {
+		Stat.Mail++
+	}
+	if dent.ServerList["ssh"] {
+		Stat.SSH++
+	}
+	if node == nil {
+		addFoundNode(&dent)
+	} else {
+		updateNode(node, &dent)
+	}
+	return &dent, true
+}
+
+func findExistingMultiHomedNode(dent *discoverInfoEnt) *datastore.NodeEnt {
+	if dent == nil {
+		return nil
+	}
+	if dent.SerialNumber != "" {
+		if n := datastore.FindNodeFromSerial(dent.SerialNumber); n != nil {
+			return n
+		}
+	}
+	for _, aip := range dent.AltIPs {
+		if aip != "" && aip != dent.IP {
+			if n := datastore.FindNodeFromIP(aip); n != nil {
+				return n
+			}
+		}
+	}
+	return nil
+}
+
+func addAltIPToNode(n *datastore.NodeEnt, ip string) {
+	if n == nil || ip == "" || ip == n.IP {
+		return
+	}
+	for _, existing := range n.AltIPs {
+		if existing == ip {
+			return
+		}
+	}
+	n.AltIPs = append(n.AltIPs, ip)
 }
 
 func ClearStat() {
@@ -407,6 +607,32 @@ func trySnmp(t string, snmpConf *datastore.SnmpConfEnt, dent *discoverInfoEnt) b
 			return fmt.Errorf("checkend")
 		})
 	}
+	// Collect secondary IPs (ipAdEntAddr) and ENTITY-MIB serial number for multi-homed deduplication
+	ipCount := 0
+	_ = agent.Walk(".1.3.6.1.2.1.4.20.1.1", func(variable gosnmp.SnmpPDU) error {
+		ipCount++
+		if ipCount > 32 {
+			return fmt.Errorf("limit")
+		}
+		ip := strings.TrimSpace(getMIBStringVal(variable.Value))
+		if parsed := net.ParseIP(ip); parsed != nil && !parsed.IsLoopback() && !parsed.IsUnspecified() && ip != dent.IP {
+			dent.AltIPs = append(dent.AltIPs, ip)
+		}
+		return nil
+	})
+	snCount := 0
+	_ = agent.Walk(".1.3.6.1.2.1.47.1.1.1.1.11", func(variable gosnmp.SnmpPDU) error {
+		snCount++
+		if snCount > 16 {
+			return fmt.Errorf("limit")
+		}
+		sn := strings.TrimSpace(getMIBStringVal(variable.Value))
+		if len(sn) >= 4 && !strings.EqualFold(sn, "none") && !strings.EqualFold(sn, "unknown") {
+			dent.SerialNumber = strings.ToUpper(sn)
+			return fmt.Errorf("found")
+		}
+		return nil
+	})
 	return true
 }
 
@@ -425,14 +651,16 @@ func addFoundNode(dent *discoverInfoEnt) {
 		dent.Vendor = datastore.FindVendor(dent.MAC)
 	}
 	n := datastore.NodeEnt{
-		Name:   dent.HostName,
-		IP:     dent.IP,
-		MAC:    dent.MAC,
-		Vendor: dent.Vendor,
-		Icon:   "desktop",
-		X:      dent.X,
-		Y:      dent.Y,
-		Descr:  fmt.Sprintf(i18n.Trans("Found at %s"), time.Now().Format("2006/01/02")),
+		Name:         dent.HostName,
+		IP:           dent.IP,
+		MAC:          dent.MAC,
+		Vendor:       dent.Vendor,
+		AltIPs:       dent.AltIPs,
+		SerialNumber: dent.SerialNumber,
+		Icon:         "desktop",
+		X:            dent.X,
+		Y:            dent.Y,
+		Descr:        fmt.Sprintf(i18n.Trans("Found at %s"), time.Now().Format("2006/01/02")),
 	}
 	if n.Name == "" {
 		if dent.SysName != "" {
@@ -488,6 +716,16 @@ func addFoundNode(dent *discoverInfoEnt) {
 			if dent.ServerList[s] {
 				funcList = append(funcList, s)
 			}
+		}
+	}
+	if dent.LocalService != nil && n.Icon == "desktop" {
+		switch dent.LocalService.CategoryHint {
+		case "printer":
+			n.Icon = "printer"
+		case "nas":
+			n.Icon = "nas"
+		case "media", "iot":
+			n.Icon = "iot"
 		}
 	}
 	if len(funcList) > 0 {

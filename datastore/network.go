@@ -10,37 +10,48 @@ import (
 )
 
 type PortEnt struct {
-	ID      string `json:"ID"`
-	Name    string `json:"Name"`
-	Polling string `json:"Polling"`
-	Index   string `json:"Index"`
-	X       int    `json:"X"`
-	Y       int    `json:"Y"`
-	State   string `json:"State"`
+	ID         string   `json:"ID"`
+	Name       string   `json:"Name"`
+	Polling    string   `json:"Polling"`
+	Index      string   `json:"Index"`
+	X          int      `json:"X"`
+	Y          int      `json:"Y"`
+	State      string   `json:"State"`
+	IsLAG      bool     `json:"IsLAG,omitempty"`
+	LAGMembers []string `json:"LAGMembers,omitempty"`
+	VLAN       int      `json:"VLAN,omitempty"`
 }
 
 type NetworkEnt struct {
-	ID        string    `json:"ID"`
-	Name      string    `json:"Name"`
-	Descr     string    `json:"Descr"`
-	IP        string    `json:"IP"`
-	SnmpMode  string    `json:"SnmpMode"`
-	Community string    `json:"Community"`
-	User      string    `json:"User"`
-	Password  string    `json:"Password"`
-	SnmpPort  int       `json:"SnmpPort"`
-	URL       string    `json:"URL"`
-	ArpWatch  bool      `json:"ArpWatch"`
-	Unmanaged bool      `json:"Unmanaged"`
-	HPorts    int       `json:"HPorts"`
-	X         int       `json:"X"`
-	Y         int       `json:"Y"`
-	W         int       `json:"W"`
-	H         int       `json:"H"`
-	SystemID  string    `json:"SystemID"`
-	Error     string    `json:"Error"`
-	LLDP      bool      `json:"LLDP"`
-	Ports     []PortEnt `json:"Ports"`
+	ID           string    `json:"ID"`
+	Name         string    `json:"Name"`
+	Descr        string    `json:"Descr"`
+	IP           string    `json:"IP"`
+	SnmpMode     string    `json:"SnmpMode"`
+	Community    string    `json:"Community"`
+	User         string    `json:"User"`
+	Password     string    `json:"Password"`
+	SnmpPort     int       `json:"SnmpPort"`
+	URL          string    `json:"URL"`
+	ArpWatch     bool      `json:"ArpWatch"`
+	Unmanaged    bool      `json:"Unmanaged"`
+	HPorts       int       `json:"HPorts"`
+	X            int       `json:"X"`
+	Y            int       `json:"Y"`
+	W            int       `json:"W"`
+	H            int       `json:"H"`
+	SystemID     string    `json:"SystemID"`
+	Error        string    `json:"Error"`
+	LLDP         bool      `json:"LLDP"`
+	Ports        []PortEnt `json:"Ports"`
+	PosLocked    bool      `json:"PosLocked,omitempty"`
+	Role         string    `json:"Role,omitempty"`
+	AltIPs       []string  `json:"AltIPs,omitempty"`
+	AltMACs      []string  `json:"AltMACs,omitempty"`
+	SerialNumber string    `json:"SerialNumber,omitempty"`
+	VLAN         int       `json:"VLAN,omitempty"`
+	IsSTPRoot    bool      `json:"IsSTPRoot,omitempty"`
+	STPRootID    string    `json:"STPRootID,omitempty"`
 }
 
 func AddNetwork(n *NetworkEnt) error {
@@ -136,34 +147,71 @@ func ForEachNetworks(f func(*NetworkEnt) bool) {
 // FindNetwork : システムIDと管理IPでNetwrorkを検索する
 func FindNetwork(id, ip string) *NetworkEnt {
 	var ret *NetworkEnt
+	var ipMatch *NetworkEnt
+	normID := strings.ToUpper(strings.TrimSpace(id))
 	networks.Range(func(_, v interface{}) bool {
 		if n, ok := v.(*NetworkEnt); ok {
-			if n.SystemID == id {
-				ret = n
-				return false
+			if normID != "" {
+				if strings.EqualFold(n.SystemID, normID) {
+					ret = n
+					return false
+				}
+				for _, m := range n.AltMACs {
+					if strings.EqualFold(m, normID) {
+						ret = n
+						return false
+					}
+				}
 			}
-			if n.IP == ip {
-				ret = n
+			if ip != "" && ipMatch == nil {
+				if n.IP == ip {
+					ipMatch = n
+				} else {
+					for _, aip := range n.AltIPs {
+						if aip == ip {
+							ipMatch = n
+							break
+						}
+					}
+				}
 			}
 		}
 		return true
 	})
-	return ret
+	if ret != nil {
+		return ret
+	}
+	return ipMatch
 }
 
 // FindNetworkByIP : 管理IPでNetwrorkを検索する
 func FindNetworkByIP(ip string) *NetworkEnt {
+	if ip == "" {
+		return nil
+	}
 	var ret *NetworkEnt
+	var altMatch *NetworkEnt
 	networks.Range(func(_, v interface{}) bool {
 		if n, ok := v.(*NetworkEnt); ok {
 			if n.IP == ip {
 				ret = n
 				return false
 			}
+			if altMatch == nil {
+				for _, aip := range n.AltIPs {
+					if aip == ip {
+						altMatch = n
+						break
+					}
+				}
+			}
 		}
 		return true
 	})
-	return ret
+	if ret != nil {
+		return ret
+	}
+	return altMatch
 }
 
 // 保存する前にサイズを補正する

@@ -531,18 +531,24 @@ const getLinePos = (id: string, polling: string) => {
       return undefined;
     }
     const net = networks[a[1]];
-    if (!net || !net.Ports) {
+    if (!net) {
       return undefined;
     }
     let pi = -1;
-    for (let i = 0; i < net.Ports.length; i++) {
-      if (net.Ports[i].ID === polling) {
-        pi = i;
-        break;
+    if (polling && net.Ports) {
+      for (let i = 0; i < net.Ports.length; i++) {
+        if (net.Ports[i].ID === polling) {
+          pi = i;
+          break;
+        }
       }
     }
     if (pi < 0) {
-      return undefined;
+      // Anchor at switch center when port is unspecified (matches backend layout_crossing.go portOffset)
+      return {
+        X: net.X + (net.W || 320) / 2,
+        Y: net.Y + (net.H || 140) / 2,
+      };
     }
     return {
       X: net.X + net.Ports[pi].X * 45 + 10 + 20,
@@ -605,6 +611,11 @@ const drawNetworks = (p5: P5) => {
     p5.textSize(fontSize);
     p5.fill("#eee");
     p5.text(networks[k].Name, 5, fontSize + 5);
+    if (networks[k].PosLocked) {
+      p5.noStroke();
+      p5.fill("#f59e0b");
+      p5.circle((networks[k].W || 320) - 10, 10, 8);
+    }
     if (!networks[k].Ports || networks[k].Ports.length < 1) {
       if (networks[k].Error !== "") {
         p5.fill("#cc3300");
@@ -661,6 +672,9 @@ const computeLineGeometries = (): LineGeom[] => {
   const pairCounts = new Map<string, number>();
 
   for (const l of lines || []) {
+    if (l.Status === "rejected") {
+      continue;
+    }
     const lp1 = getLinePos(l.NodeID1, l.PollingID1);
     if (!lp1) {
       continue;
@@ -842,12 +856,20 @@ const drawLines = (p5: P5, dark: boolean) => {
   const ctx = p5.drawingContext as CanvasRenderingContext2D;
 
   for (const g of geoms) {
-    const { p1, p2, c1x, c1y, c2x, c2y, xm, ym, isCurved, lw, stColor1, stColor2, infoText, id } = g;
+    const { line: l, p1, p2, c1x, c1y, c2x, c2y, xm, ym, isCurved, lw, stColor1, stColor2, infoText, id } = g;
     const isHovered = Boolean(hoveredLineId && id === hoveredLineId);
+    const isPending = l && l.Status === "pending";
+    const isL3 = l && l.Layer === "L3";
 
     p5.push();
     ctx.save();
     ctx.lineCap = "round";
+    if (isPending) {
+      ctx.setLineDash([7, 5]);
+      ctx.globalAlpha = 0.82;
+    } else if (isL3) {
+      ctx.setLineDash([12, 4, 3, 4]);
+    }
 
     if (isHovered) {
       ctx.beginPath();
@@ -1131,6 +1153,11 @@ const drawNodes = (p5: P5, dark: boolean) => {
           p5.textSize(Math.max(fontSize - 2, 8));
           p5.text(n.IP || "", 0, iconSize / 2 + 8 + fontSize + fontSize / 2);
         }
+      }
+      if (n.PosLocked) {
+        p5.noStroke();
+        p5.fill("#f59e0b");
+        p5.circle(iconSize / 2, -iconSize / 2, 8);
       }
     } catch (e) {
       console.error("drawNodes error:", k, e);

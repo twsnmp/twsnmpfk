@@ -494,3 +494,148 @@ func TestSinglePortZeroCrossings(t *testing.T) {
 		}
 	}
 }
+
+func TestLayoutPosLockedProtection(t *testing.T) {
+	_, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	lockedNet := &datastore.NetworkEnt{
+		Name:      "LockedSW",
+		IP:        "192.168.1.2",
+		X:         777,
+		Y:         333,
+		PosLocked: true,
+		Ports:     []datastore.PortEnt{{ID: "p1", Name: "p1", X: 0, Y: 0}},
+	}
+	_ = datastore.AddNetwork(lockedNet)
+
+	lockedNode := &datastore.NodeEnt{
+		Name:      "LockedServer",
+		IP:        "192.168.1.10",
+		Icon:      "server",
+		X:         999,
+		Y:         555,
+		PosLocked: true,
+	}
+	_ = datastore.AddNode(lockedNode)
+
+	freeNode := &datastore.NodeEnt{
+		Name: "FreePC",
+		IP:   "192.168.1.20",
+		Icon: "desktop",
+		X:    10,
+		Y:    10,
+	}
+	_ = datastore.AddNode(freeNode)
+
+	_ = datastore.AddLine(&datastore.LineEnt{
+		NodeID1:    "NET:" + lockedNet.ID,
+		PollingID1: "p1",
+		NodeID2:    freeNode.ID,
+	})
+
+	for _, mode := range []int{
+		datastore.AutoLayoutHierarchical,
+		datastore.AutoLayoutCluster,
+		datastore.AutoLayoutCategorized,
+		datastore.AutoLayoutVLANCluster,
+	} {
+		if _, err := OptimizeLayout(mode); err != nil {
+			t.Fatalf("mode %d error: %v", mode, err)
+		}
+		gotNet := datastore.GetNetwork(lockedNet.ID)
+		if gotNet.X != 777 || gotNet.Y != 333 {
+			t.Errorf("mode %d moved locked network: got (%d,%d), want (777,333)", mode, gotNet.X, gotNet.Y)
+		}
+		gotNode := datastore.GetNode(lockedNode.ID)
+		if gotNode.X != 999 || gotNode.Y != 555 {
+			t.Errorf("mode %d moved locked node: got (%d,%d), want (999,555)", mode, gotNode.X, gotNode.Y)
+		}
+	}
+}
+
+func TestLayoutMultiTierSwitchesAndSTPRoot(t *testing.T) {
+	_, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	core := &datastore.NetworkEnt{
+		Name:      "CoreSW",
+		IP:        "10.0.0.1",
+		IsSTPRoot: true,
+		W:         200,
+		H:         90,
+		Ports: []datastore.PortEnt{
+			{ID: "p1", Name: "p1", X: 0, Y: 0},
+			{ID: "p2", Name: "p2", X: 1, Y: 0},
+		},
+	}
+	dist := &datastore.NetworkEnt{
+		Name: "DistSW",
+		IP:   "10.0.0.2",
+		W:    200,
+		H:    90,
+		Ports: []datastore.PortEnt{
+			{ID: "p1", Name: "p1", X: 0, Y: 0},
+			{ID: "p2", Name: "p2", X: 1, Y: 0},
+		},
+	}
+	hub := &datastore.NetworkEnt{
+		Name:      "DeskHub",
+		Unmanaged: true,
+		W:         200,
+		H:         90,
+		Ports: []datastore.PortEnt{
+			{ID: "p1", Name: "p1", X: 0, Y: 0},
+			{ID: "p2", Name: "p2", X: 1, Y: 0},
+		},
+	}
+	_ = datastore.AddNetwork(core)
+	_ = datastore.AddNetwork(dist)
+	_ = datastore.AddNetwork(hub)
+
+	host := &datastore.NodeEnt{Name: "PC1", IP: "10.0.0.50", Icon: "desktop"}
+	_ = datastore.AddNode(host)
+
+	_ = datastore.AddLine(&datastore.LineEnt{NodeID1: "NET:" + core.ID, PollingID1: "p1", NodeID2: "NET:" + dist.ID, PollingID2: "p1"})
+	_ = datastore.AddLine(&datastore.LineEnt{NodeID1: "NET:" + dist.ID, PollingID1: "p2", NodeID2: "NET:" + hub.ID, PollingID2: "p1"})
+	_ = datastore.AddLine(&datastore.LineEnt{NodeID1: "NET:" + hub.ID, PollingID1: "p2", NodeID2: host.ID})
+
+	if _, err := OptimizeLayout(datastore.AutoLayoutHierarchical); err != nil {
+		t.Fatalf("OptimizeLayout error: %v", err)
+	}
+
+	gotCore := datastore.GetNetwork(core.ID)
+	gotDist := datastore.GetNetwork(dist.ID)
+	gotHub := datastore.GetNetwork(hub.ID)
+	gotHost := datastore.GetNode(host.ID)
+
+	if !(gotCore.Y < gotDist.Y && gotDist.Y < gotHub.Y && gotHub.Y < gotHost.Y) {
+		t.Errorf("expected multi-tier vertical hierarchy Core(%d) < Dist(%d) < Hub(%d) < Host(%d)",
+			gotCore.Y, gotDist.Y, gotHub.Y, gotHost.Y)
+	}
+}
+
+func TestLayoutVLANCluster(t *testing.T) {
+	_, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	n1 := &datastore.NodeEnt{Name: "V10-A", IP: "10.10.0.10", VLAN: 10}
+	n2 := &datastore.NodeEnt{Name: "V10-B", IP: "10.10.0.11", VLAN: 10}
+	n3 := &datastore.NodeEnt{Name: "V20-A", IP: "10.20.0.10", VLAN: 20}
+	_ = datastore.AddNode(n1)
+	_ = datastore.AddNode(n2)
+	_ = datastore.AddNode(n3)
+
+	if _, err := OptimizeLayout(datastore.AutoLayoutVLANCluster); err != nil {
+		t.Fatalf("AutoLayoutVLANCluster error: %v", err)
+	}
+	g1 := datastore.GetNode(n1.ID)
+	g2 := datastore.GetNode(n2.ID)
+	g3 := datastore.GetNode(n3.ID)
+	if g1.Y != g2.Y {
+		t.Errorf("expected VLAN 10 nodes on same row, got Y=%d and Y=%d", g1.Y, g2.Y)
+	}
+	if g3.Y <= g1.Y {
+		t.Errorf("expected VLAN 20 cluster below VLAN 10, got V20.Y=%d <= V10.Y=%d", g3.Y, g1.Y)
+	}
+}

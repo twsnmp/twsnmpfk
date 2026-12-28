@@ -10,19 +10,34 @@ import (
 )
 
 type LineEnt struct {
-	ID          string `json:"ID"`
-	NodeID1     string `json:"NodeID1"`
-	PollingID1  string `json:"PollingID1"`
-	State1      string `json:"State1"`
-	NodeID2     string `json:"NodeID2"`
-	PollingID2  string `json:"PollingID2"`
-	State2      string `json:"State2"`
-	PollingID   string `json:"PollingID"`
-	Width       int    `json:"Width"`
-	State       string `json:"State"`
-	Info        string `json:"Info"`
-	PollingInfo string `json:"PollingInfo,omitempty"`
-	Port        string `json:"Port"`
+	ID          string   `json:"ID"`
+	NodeID1     string   `json:"NodeID1"`
+	PollingID1  string   `json:"PollingID1"`
+	State1      string   `json:"State1"`
+	NodeID2     string   `json:"NodeID2"`
+	PollingID2  string   `json:"PollingID2"`
+	State2      string   `json:"State2"`
+	PollingID   string   `json:"PollingID"`
+	Width       int      `json:"Width"`
+	State       string   `json:"State"`
+	Info        string   `json:"Info"`
+	PollingInfo string   `json:"PollingInfo,omitempty"`
+	Port        string   `json:"Port"`
+	Auto        bool     `json:"Auto,omitempty"`
+	Status      string   `json:"Status,omitempty"` // ""|"confirmed"|"pending"|"rejected"
+	Score       int      `json:"Score,omitempty"`  // 0-100 confidence score
+	Layer       string   `json:"Layer,omitempty"`  // "L2"|"L3"
+	Evidences   []string `json:"Evidences,omitempty"`
+}
+
+// IsRejectedLine returns true when a line was explicitly rejected by the user.
+func IsRejectedLine(l *LineEnt) bool {
+	return l != nil && l.Status == "rejected"
+}
+
+// IsPendingLine returns true when a line is awaiting user approval.
+func IsPendingLine(l *LineEnt) bool {
+	return l != nil && l.Status == "pending"
 }
 
 // FormatLineDisplayInfo returns the combined polling measurement and static memo for display.
@@ -124,27 +139,35 @@ func ForEachLines(f func(*LineEnt) bool) {
 
 // HasLine : 同じラインを探す
 func HasLine(l1 *LineEnt, isNet bool) bool {
-	ret := false
+	return FindLineByEndpoints(l1, isNet) != nil
+}
+
+// FindLineByEndpoints finds an existing line matching l1's endpoints (and ports when isNet is true).
+func FindLineByEndpoints(l1 *LineEnt, isNet bool) *LineEnt {
+	var ret *LineEnt
+	if l1 == nil {
+		return nil
+	}
 	lines.Range(func(_, v interface{}) bool {
 		if l2, ok := v.(*LineEnt); ok {
 			if isNet {
 				if l1.NodeID1 == l2.NodeID1 && l1.PollingID1 == l2.PollingID1 &&
 					l1.NodeID2 == l2.NodeID2 && l1.PollingID2 == l2.PollingID2 {
-					ret = true
+					ret = l2
 					return false
 				}
 				if l1.NodeID1 == l2.NodeID2 && l1.PollingID1 == l2.PollingID2 &&
 					l1.NodeID2 == l2.NodeID1 && l1.PollingID2 == l2.PollingID1 {
-					ret = true
+					ret = l2
 					return false
 				}
 			} else {
 				if l1.NodeID1 == l2.NodeID1 && l1.NodeID2 == l2.NodeID2 {
-					ret = true
+					ret = l2
 					return false
 				}
 				if l1.NodeID1 == l2.NodeID2 && l1.NodeID2 == l2.NodeID1 {
-					ret = true
+					ret = l2
 					return false
 				}
 			}

@@ -14,6 +14,8 @@ export function AnalyzeSigmaLogs(arg1:Array<datastore.SyslogEnt>,arg2:Array<stri
 
 export function ApplyNodeDetection(arg1:string,arg2:boolean,arg3:boolean):Promise<boolean>;
 
+export function ApproveLine(arg1:string):Promise<boolean>;
+
 export function AutoConnectLines(arg1:number):Promise<Record<string, number>>;
 
 export function AutoGrok(arg1:string):Promise<string>;
@@ -396,6 +398,8 @@ export function MigrateLogStoreToParquet():Promise<void>;
 
 export function Ping(arg1:main.PingReq):Promise<main.PingRes>;
 
+export function RejectLine(arg1:string):Promise<boolean>;
+
 export function ResetArpTable():Promise<boolean>;
 
 export function ResetLogReport(arg1:string):Promise<void>;
@@ -441,6 +445,10 @@ export function StopDiscover():Promise<void>;
 export function TestNotifyConf(arg1:datastore.NotifyConfEnt):Promise<boolean>;
 
 export function TestWebhook(arg1:datastore.NotifyConfEnt):Promise<boolean>;
+
+export function ToggleNetworkPosLock(arg1:string):Promise<boolean>;
+
+export function ToggleNodePosLock(arg1:string):Promise<boolean>;
 
 export function ToggleSensorIgnore(arg1:string):Promise<void>;
 

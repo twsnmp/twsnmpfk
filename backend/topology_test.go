@@ -5,13 +5,15 @@ import (
 	"testing"
 
 	"github.com/twsnmp/twsnmpfk/datastore"
+	"github.com/twsnmp/twsnmpfk/topology"
 )
 
 func TestMIBSymbolsLoaded(t *testing.T) {
-	// Initialize or check MIBDB has loaded our new symbols
+	// Initialize or check MIBDB has loaded our topology symbols
 	symbols := []string{
 		"dot1dBaseBridgeAddress",
 		"dot1dBasePortIfIndex",
+		"dot1dStpDesignatedRoot",
 		"dot1dStpPortTable",
 		"dot1dStpPortDesignatedBridge",
 		"dot1dStpPortDesignatedPort",
@@ -25,6 +27,13 @@ func TestMIBSymbolsLoaded(t *testing.T) {
 		"cdpCacheDevicePort",
 		"lldpRemoteSystemsData",
 		"lldpRemManAddrTable",
+		"entPhysicalSerialNum",
+		"dot3adAggPortAttachedAggID",
+		"ospfNbrTable",
+		"bgpPeerTable",
+		"ipNetToPhysicalTable",
+		"ifStackStatus",
+		"vtpVlanState",
 	}
 
 	for _, s := range symbols {
@@ -118,5 +127,100 @@ func TestAutoConnectLinesNone(t *testing.T) {
 	}
 	if strict != 0 || spec != 0 {
 		t.Errorf("expected 0 lines connected for AutoLineNone, got %d, %d", strict, spec)
+	}
+}
+
+func TestApplyAutoConnectProtectsManualAndRejectedLines(t *testing.T) {
+	_, cleanup := setupTestDB(t)
+	defer cleanup()
+
+	sw := &datastore.NetworkEnt{
+		Name: "SW1",
+		IP:   "192.168.1.2",
+		Ports: []datastore.PortEnt{
+			{ID: "p1", Name: "Gi1", Index: "1"},
+			{ID: "p2", Name: "Gi2", Index: "2"},
+			{ID: "p3", Name: "Gi3", Index: "3"},
+		},
+	}
+	_ = datastore.AddNetwork(sw)
+	n1 := &datastore.NodeEnt{Name: "ManualHost", IP: "192.168.1.10"}
+	n2 := &datastore.NodeEnt{Name: "PendingHost", IP: "192.168.1.11"}
+	n3 := &datastore.NodeEnt{Name: "RejectedHost", IP: "192.168.1.12"}
+	_ = datastore.AddNode(n1)
+	_ = datastore.AddNode(n2)
+	_ = datastore.AddNode(n3)
+
+	// Existing manual line (Auto=false) must never be modified
+	manual := &datastore.LineEnt{
+		NodeID1:    "NET:" + sw.ID,
+		PollingID1: "p1",
+		NodeID2:    n1.ID,
+		Info:       "ManualLabel",
+		Auto:       false,
+	}
+	_ = datastore.AddLine(manual)
+
+	// Existing auto pending line should be upgraded to confirmed
+	pending := &datastore.LineEnt{
+		NodeID1:    "NET:" + sw.ID,
+		PollingID1: "",
+		NodeID2:    n2.ID,
+		Info:       "ARP",
+		Auto:       true,
+		Status:     "pending",
+		Score:      60,
+	}
+	_ = datastore.AddLine(pending)
+
+	// Existing rejected line must never be re-added
+	rejected := &datastore.LineEnt{
+		NodeID1:    "NET:" + sw.ID,
+		PollingID1: "p3",
+		NodeID2:    n3.ID,
+		Auto:       true,
+		Status:     "rejected",
+	}
+	_ = datastore.AddLine(rejected)
+
+	res := &topology.InferenceResult{
+		Links: []topology.InferredLink{
+			{EntityID1: "NET:" + sw.ID, PortID1: "p1", EntityID2: n1.ID, Confidence: 100, Status: "confirmed", Layer: "L2", Reason: "LLDP-Bidir"},
+			{EntityID1: "NET:" + sw.ID, PortID1: "p2", EntityID2: n2.ID, Confidence: 100, Status: "confirmed", Layer: "L2", Reason: "LLDP-Bidir"},
+			{EntityID1: "NET:" + sw.ID, PortID1: "p3", EntityID2: n3.ID, Confidence: 90, Status: "confirmed", Layer: "L2", Reason: "LLDP-Unidir"},
+		},
+	}
+
+	strict, _ := applyAutoConnectResult(res, datastore.AutoLineStrict)
+	if strict != 1 {
+		t.Errorf("expected 1 upgraded strict line, got %d", strict)
+	}
+	if got := datastore.GetLine(manual.ID); got.Info != "ManualLabel" || got.Auto {
+		t.Errorf("manual line was altered: %+v", got)
+	}
+	if got := datastore.GetLine(pending.ID); got.Status != "confirmed" || got.PollingID1 != "p2" || got.Score != 100 {
+		t.Errorf("pending line was not upgraded cleanly: %+v", got)
+	}
+	if got := datastore.GetLine(rejected.ID); got.Status != "rejected" {
+		t.Errorf("rejected line should stay rejected: %+v", got)
+	}
+
+	// Test ApproveLine and RejectLine helpers
+	pLine := &datastore.LineEnt{NodeID1: n1.ID, NodeID2: n2.ID, Auto: true, Status: "pending", Score: 55}
+	_ = datastore.AddLine(pLine)
+	if err := ApproveLine(pLine.ID); err != nil {
+		t.Fatalf("ApproveLine err=%v", err)
+	}
+	if got := datastore.GetLine(pLine.ID); got.Status != "confirmed" || got.Auto {
+		t.Errorf("expected approved line to become protected confirmed, got %+v", got)
+	}
+
+	rLine := &datastore.LineEnt{NodeID1: n2.ID, NodeID2: n3.ID, Auto: true, Status: "pending", Score: 40}
+	_ = datastore.AddLine(rLine)
+	if err := RejectLine(rLine.ID); err != nil {
+		t.Fatalf("RejectLine err=%v", err)
+	}
+	if got := datastore.GetLine(rLine.ID); got == nil || got.Status != "rejected" {
+		t.Errorf("expected rejected line to be preserved with status='rejected', got %+v", got)
 	}
 }

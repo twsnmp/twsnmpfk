@@ -150,3 +150,85 @@ func TestLineAppMethods(t *testing.T) {
 		t.Errorf("expected PollingInfo and State cleared while keeping Info='WAN', got %+v", cleared)
 	}
 }
+
+func TestApproveRejectAndPosLock(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	td, err := os.MkdirTemp("", "twsnmpfk_app_lock_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(td)
+
+	wg := &sync.WaitGroup{}
+	datastore.Init(ctx, td, wg)
+	defer datastore.CloseDB()
+
+	app := NewApp()
+	n1 := &datastore.NodeEnt{Name: "N1", IP: "10.0.0.1"}
+	n2 := &datastore.NodeEnt{Name: "N2", IP: "10.0.0.2"}
+	sw := &datastore.NetworkEnt{Name: "SW1", IP: "10.0.0.3"}
+	_ = datastore.AddNode(n1)
+	_ = datastore.AddNode(n2)
+	_ = datastore.AddNetwork(sw)
+
+	if !app.ToggleNodePosLock(n1.ID) {
+		t.Fatalf("expected ToggleNodePosLock to lock node")
+	}
+	if !datastore.GetNode(n1.ID).PosLocked {
+		t.Errorf("expected node PosLocked=true")
+	}
+	if !app.ToggleNetworkPosLock(sw.ID) {
+		t.Fatalf("expected ToggleNetworkPosLock to lock network")
+	}
+	if !datastore.GetNetwork(sw.ID).PosLocked {
+		t.Errorf("expected network PosLocked=true")
+	}
+
+	lApprove := &datastore.LineEnt{NodeID1: n1.ID, NodeID2: n2.ID, Auto: true, Status: "pending", Score: 60}
+	_ = datastore.AddLine(lApprove)
+	if !app.ApproveLine(lApprove.ID) {
+		t.Fatalf("ApproveLine failed")
+	}
+	if got := datastore.GetLine(lApprove.ID); got.Status != "confirmed" || got.Auto {
+		t.Errorf("expected approved line confirmed & manual-protected, got %+v", got)
+	}
+
+	lReject := &datastore.LineEnt{NodeID1: n1.ID, NodeID2: "NET:" + sw.ID, Auto: true, Status: "pending", Score: 40}
+	_ = datastore.AddLine(lReject)
+	if !app.RejectLine(lReject.ID) {
+		t.Fatalf("RejectLine failed")
+	}
+	for _, l := range app.GetLines() {
+		if l.ID == lReject.ID {
+			t.Errorf("GetLines must exclude rejected line %s", lReject.ID)
+		}
+	}
+
+	// Verify UpdateNetwork preserves topology and PosLocked metadata when omitted by caller
+	sw.AltIPs = []string{"10.0.1.3"}
+	sw.AltMACs = []string{"AA:BB:CC:DD:EE:FF"}
+	sw.SerialNumber = "SN-TEST-1"
+	sw.Role = "switch"
+	sw.VLAN = 10
+	sw.IsSTPRoot = true
+	sw.STPRootID = "AA:BB:CC:DD:EE:FF"
+	_ = datastore.UpdateNetwork(sw)
+
+	if !app.UpdateNetwork(datastore.NetworkEnt{
+		ID:   sw.ID,
+		Name: "SW1-Renamed",
+		IP:   sw.IP,
+	}) {
+		t.Fatalf("UpdateNetwork failed")
+	}
+	gotSW := datastore.GetNetwork(sw.ID)
+	if gotSW.Name != "SW1-Renamed" {
+		t.Errorf("expected renamed network, got %q", gotSW.Name)
+	}
+	if !gotSW.PosLocked || !gotSW.IsSTPRoot || gotSW.STPRootID != "AA:BB:CC:DD:EE:FF" ||
+		gotSW.SerialNumber != "SN-TEST-1" || gotSW.Role != "switch" || gotSW.VLAN != 10 ||
+		len(gotSW.AltIPs) != 1 || len(gotSW.AltMACs) != 1 {
+		t.Errorf("UpdateNetwork did not preserve metadata: %+v", gotSW)
+	}
+}

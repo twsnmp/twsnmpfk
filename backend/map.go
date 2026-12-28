@@ -176,6 +176,9 @@ func getLineEndState(nodeID, pollingID string) (string, bool) {
 // UpdateLineState updates state of all lines.
 func UpdateLineState() {
 	datastore.ForEachLines(func(l *datastore.LineEnt) bool {
+		if datastore.IsRejectedLine(l) {
+			return true
+		}
 		s1, ok1 := getLineEndState(l.NodeID1, l.PollingID1)
 		if !ok1 {
 			datastore.DeleteLine(l.ID)

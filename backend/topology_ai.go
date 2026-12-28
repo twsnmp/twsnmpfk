@@ -26,9 +26,12 @@ type AIInferResponse struct {
 
 // InferRemainingLinesWithAI infers connection lines for nodes that have no lines connected
 func InferRemainingLinesWithAI() ([]NeighborLineEnt, error) {
-	// 1. Collect connected node IDs
+	// 1. Collect connected node IDs (ignoring user-rejected lines)
 	connectedNodes := make(map[string]bool)
 	datastore.ForEachLines(func(l *datastore.LineEnt) bool {
+		if datastore.IsRejectedLine(l) {
+			return true
+		}
 		connectedNodes[l.NodeID1] = true
 		connectedNodes[l.NodeID2] = true
 		return true
@@ -169,14 +172,13 @@ Output strictly valid JSON with the following schema, with no markdown code fenc
 		}
 
 		pID := ""
-		for _, p := range netEnt.Ports {
-			if p.Index == link.PortIndex || p.Name == link.PortIndex {
-				pID = p.ID
-				break
+		if link.PortIndex != "" {
+			for _, p := range netEnt.Ports {
+				if p.Index == link.PortIndex || p.Name == link.PortIndex {
+					pID = p.ID
+					break
+				}
 			}
-		}
-		if pID == "" && len(netEnt.Ports) > 0 {
-			pID = netEnt.Ports[0].ID
 		}
 
 		nodePid := findBestPollingIDForNode(nodeEnt, link.PortIndex)
@@ -193,6 +195,11 @@ Output strictly valid JSON with the following schema, with no markdown code fenc
 				PollingID2: nodePid,
 				Width:      2,
 				Info:       reason,
+				Auto:       true,
+				Status:     "pending",
+				Score:      35,
+				Layer:      "L2",
+				Evidences:  []string{"AI"},
 			},
 			Confidence: "speculative",
 			Reason:     reason,
@@ -239,21 +246,23 @@ func inferWithSubnetHeuristics(nodes []*datastore.NodeEnt, networks []*datastore
 			bestNet = switchList[0].netEnt
 		}
 
-		pID := ""
-		if len(bestNet.Ports) > 0 {
-			pID = bestNet.Ports[0].ID
-		}
+		// Leave switch port empty when inferred only by subnet so port-aware layout anchors at switch center
 		nodePid := findBestPollingIDForNode(nd, "")
 
 		reason := fmt.Sprintf("Subnet Heuristic (%s)", bestNet.Name)
 		resultLines = append(resultLines, NeighborLineEnt{
 			LineEnt: datastore.LineEnt{
 				NodeID1:    fmt.Sprintf("NET:%s", bestNet.ID),
-				PollingID1: pID,
+				PollingID1: "",
 				NodeID2:    nd.ID,
 				PollingID2: nodePid,
 				Width:      2,
 				Info:       reason,
+				Auto:       true,
+				Status:     "pending",
+				Score:      30,
+				Layer:      "L2",
+				Evidences:  []string{"Subnet"},
 			},
 			Confidence: "speculative",
 			Reason:     reason,

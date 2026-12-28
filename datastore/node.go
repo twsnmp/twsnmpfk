@@ -11,32 +11,38 @@ import (
 )
 
 type NodeEnt struct {
-	ID           string `json:"ID"`
-	Name         string `json:"Name"`
-	Descr        string `json:"Descr"`
-	Icon         string `json:"Icon"`
-	Image        string `json:"Image"`
-	State        string `json:"State"`
-	X            int    `json:"X"`
-	Y            int    `json:"Y"`
-	IP           string `json:"IP"`
-	MAC          string `json:"MAC"`
-	Vendor       string `json:"Vendor"`
-	SnmpMode     string `json:"SnmpMode"`
-	Community    string `json:"Community"`
-	User         string `json:"User"`
-	SSHUser      string `json:"SSHUser"`
-	Password     string `json:"Password"`
-	GNMIPort     string `json:"GNMIPort"`
-	GNMIEncoding string `json:"GNMIEncoding"`
-	GNMIUser     string `json:"GNMIUser"`
-	GNMIPassword string `json:"GNMIPassword"`
-	PublicKey    string `json:"PublicKey"`
-	URL          string `json:"URL"`
-	AddrMode     string `json:"AddrMode"`
-	AutoAck      bool   `json:"AutoAck"`
-	Loc          string `json:"Loc"`
-	SnmpPort     int    `json:"SnmpPort"`
+	ID           string   `json:"ID"`
+	Name         string   `json:"Name"`
+	Descr        string   `json:"Descr"`
+	Icon         string   `json:"Icon"`
+	Image        string   `json:"Image"`
+	State        string   `json:"State"`
+	X            int      `json:"X"`
+	Y            int      `json:"Y"`
+	IP           string   `json:"IP"`
+	MAC          string   `json:"MAC"`
+	Vendor       string   `json:"Vendor"`
+	SnmpMode     string   `json:"SnmpMode"`
+	Community    string   `json:"Community"`
+	User         string   `json:"User"`
+	SSHUser      string   `json:"SSHUser"`
+	Password     string   `json:"Password"`
+	GNMIPort     string   `json:"GNMIPort"`
+	GNMIEncoding string   `json:"GNMIEncoding"`
+	GNMIUser     string   `json:"GNMIUser"`
+	GNMIPassword string   `json:"GNMIPassword"`
+	PublicKey    string   `json:"PublicKey"`
+	URL          string   `json:"URL"`
+	AddrMode     string   `json:"AddrMode"`
+	AutoAck      bool     `json:"AutoAck"`
+	Loc          string   `json:"Loc"`
+	SnmpPort     int      `json:"SnmpPort"`
+	PosLocked    bool     `json:"PosLocked,omitempty"`
+	Role         string   `json:"Role,omitempty"` // "gateway"|"router"|"switch"|"server"|"client"|"iot"
+	AltIPs       []string `json:"AltIPs,omitempty"`
+	AltMACs      []string `json:"AltMACs,omitempty"`
+	SerialNumber string   `json:"SerialNumber,omitempty"`
+	VLAN         int      `json:"VLAN,omitempty"`
 }
 
 func loadMapData() error {
@@ -228,16 +234,30 @@ func GetNode(nodeID string) *NodeEnt {
 }
 
 func FindNodeFromIP(ip string) *NodeEnt {
+	if ip == "" {
+		return nil
+	}
 	var ret *NodeEnt
-	// IPv4
+	var altMatch *NodeEnt
 	ForEachNodes(func(n *NodeEnt) bool {
 		if n.IP == ip {
 			ret = n
 			return false
 		}
+		if altMatch == nil {
+			for _, aip := range n.AltIPs {
+				if aip == ip {
+					altMatch = n
+					break
+				}
+			}
+		}
 		return true
 	})
-	return ret
+	if ret != nil {
+		return ret
+	}
+	return altMatch
 }
 
 func FindNodeFromName(name string) *NodeEnt {
@@ -254,12 +274,43 @@ func FindNodeFromName(name string) *NodeEnt {
 
 func FindNodeFromMAC(mac string) *NodeEnt {
 	var ret *NodeEnt
+	var altMatch *NodeEnt
 	if mac == "" {
 		return ret
 	}
+	norm := strings.ToUpper(strings.TrimSpace(mac))
 	nodes.Range(func(_, p interface{}) bool {
-		if strings.HasPrefix(p.(*NodeEnt).MAC, mac) {
-			ret = p.(*NodeEnt)
+		nd := p.(*NodeEnt)
+		if nd.MAC != "" && (strings.HasPrefix(nd.MAC, mac) || strings.HasPrefix(strings.ToUpper(nd.MAC), norm)) {
+			ret = nd
+			return false
+		}
+		if altMatch == nil {
+			for _, amac := range nd.AltMACs {
+				if strings.EqualFold(amac, norm) {
+					altMatch = nd
+					break
+				}
+			}
+		}
+		return true
+	})
+	if ret != nil {
+		return ret
+	}
+	return altMatch
+}
+
+// FindNodeFromSerial finds a node matching an ENTITY-MIB serial number.
+func FindNodeFromSerial(serial string) *NodeEnt {
+	serial = strings.TrimSpace(serial)
+	if serial == "" {
+		return nil
+	}
+	var ret *NodeEnt
+	ForEachNodes(func(n *NodeEnt) bool {
+		if n.SerialNumber != "" && strings.EqualFold(n.SerialNumber, serial) {
+			ret = n
 			return false
 		}
 		return true
