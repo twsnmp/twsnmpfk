@@ -593,6 +593,41 @@ const drawBackground = (p5: P5, dark: boolean) => {
   }
 };
 
+const formatPortLabel = (name: string): string => {
+  if (!name) return "";
+  let s = name.trim();
+  const replacements: [RegExp, string][] = [
+    [/^TwentyFiveGigabitEthernet/i, "Twe"],
+    [/^TwentyFiveGigE/i, "Twe"],
+    [/^HundredGigabitEthernet/i, "Hu"],
+    [/^HundredGigE/i, "Hu"],
+    [/^FortyGigabitEthernet/i, "Fo"],
+    [/^FortyGigE/i, "Fo"],
+    [/^TenGigabitEthernet/i, "Te"],
+    [/^TenGigE/i, "Te"],
+    [/^XGigabitEthernet/i, "Te"],
+    [/^GigabitEthernet/i, "Gi"],
+    [/^FastEthernet/i, "Fa"],
+    [/^Port-?[Cc]hannel/i, "Po"],
+    [/^EtherChannel/i, "Po"],
+    [/^Bridge-Aggregation/i, "BAGG"],
+    [/^Route-Aggregation/i, "RAGG"],
+    [/^Eth-Trunk/i, "Trunk"],
+    [/^Ethernet/i, "Eth"],
+    [/^Management/i, "Mgmt"],
+  ];
+  for (const [re, abbr] of replacements) {
+    if (re.test(s)) {
+      s = s.replace(re, abbr);
+      break;
+    }
+  }
+  if (s.length > 10) {
+    return s.slice(0, 9) + "…";
+  }
+  return s;
+};
+
 const drawNetworks = (p5: P5) => {
   for (const k in networks) {
     p5.push();
@@ -625,7 +660,8 @@ const drawNetworks = (p5: P5) => {
         p5.text("Check network node...", 15, fontSize * 2 + 15);
       }
     } else if (portImage) {
-      p5.textSize(6);
+      p5.textSize(7);
+      p5.textAlign(p5.CENTER, p5.TOP);
       for (const p of networks[k].Ports) {
         const x = p.X * 45 + 10;
         const y = p.Y * 55 + fontSize + 15;
@@ -633,8 +669,9 @@ const drawNetworks = (p5: P5) => {
         p5.fill(p.State === "up" ? "#11ee00" : " #999");
         p5.circle(x + 4, y + 4, 8);
         p5.fill("#eee");
-        p5.text(p.Name, x, y + 40 + 10);
+        p5.text(formatPortLabel(p.Name), x + 20, y + 40 + 4);
       }
+      p5.textAlign(p5.LEFT, p5.BASELINE);
     }
     p5.pop();
   }

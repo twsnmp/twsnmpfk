@@ -37,27 +37,46 @@ func InferRemainingLinesWithAI() ([]NeighborLineEnt, error) {
 		return true
 	})
 
-	// 2. Collect unattached nodes
-	var unattachedNodes []*datastore.NodeEnt
-	datastore.ForEachNodes(func(nd *datastore.NodeEnt) bool {
-		if !connectedNodes[nd.ID] && nd.IP != "" {
-			unattachedNodes = append(unattachedNodes, nd)
+	// 2. Collect networks and their management IPs so switch monitoring nodes are excluded
+	// from redundant Subnet Heuristic links.
+	var networks []*datastore.NetworkEnt
+	networkIPs := make(map[string]bool)
+	datastore.ForEachNetworks(func(netEnt *datastore.NetworkEnt) bool {
+		networks = append(networks, netEnt)
+		if netEnt.IP != "" {
+			networkIPs[netEnt.IP] = true
+		}
+		for _, aip := range netEnt.AltIPs {
+			if aip != "" {
+				networkIPs[aip] = true
+			}
 		}
 		return true
 	})
 
-	if len(unattachedNodes) == 0 {
+	if len(networks) == 0 {
 		return nil, nil
 	}
 
-	// 3. Collect networks
-	var networks []*datastore.NetworkEnt
-	datastore.ForEachNetworks(func(netEnt *datastore.NetworkEnt) bool {
-		networks = append(networks, netEnt)
+	// 3. Collect unattached nodes (excluding nodes that represent an existing NetworkEnt)
+	var unattachedNodes []*datastore.NodeEnt
+	datastore.ForEachNodes(func(nd *datastore.NodeEnt) bool {
+		if connectedNodes[nd.ID] || nd.IP == "" {
+			return true
+		}
+		if networkIPs[nd.IP] {
+			return true
+		}
+		for _, aip := range nd.AltIPs {
+			if networkIPs[aip] {
+				return true
+			}
+		}
+		unattachedNodes = append(unattachedNodes, nd)
 		return true
 	})
 
-	if len(networks) == 0 {
+	if len(unattachedNodes) == 0 {
 		return nil, nil
 	}
 
