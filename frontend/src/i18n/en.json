@@ -1554,7 +1554,16 @@
     "Confidence": "Confidence",
     "Reason": "Reason",
     "Strict": "Strict",
-    "Speculative": "Speculative"
+    "Speculative": "Speculative",
+    "PhaseStart": "Collecting neighbor and topology information...",
+    "PhaseInfer": "Running topology inference...",
+    "PhaseDone": "Completed",
+    "PhaseAI": "Running AI inference...",
+    "DiagError": "Error",
+    "HintAuthError": "Authentication failed (check username, password, or SSH key)",
+    "HintConnectRefused": "Connection refused (check port number and service status)",
+    "HintTimeout": "Timed out (check network reachability or firewall)",
+    "HintHostKey": "SSH host key error (check stored public key or RSA key size)"
   },
   "Network": {
     "ArpWatch": "Arp watch",

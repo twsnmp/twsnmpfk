@@ -1545,7 +1545,16 @@
     "Confidence": "確信度",
     "Reason": "判定理由",
     "Strict": "確実",
-    "Speculative": "推測"
+    "Speculative": "推測",
+    "PhaseStart": "接続先と構成情報を収集しています...",
+    "PhaseInfer": "トポロジー推論を実行しています...",
+    "PhaseDone": "完了しました",
+    "PhaseAI": "AI推論を実行しています...",
+    "DiagError": "エラー",
+    "HintAuthError": "認証エラー（ユーザー名・パスワードまたは公開鍵を確認してください）",
+    "HintConnectRefused": "接続拒否（対象ポートやサービス有効化を確認してください）",
+    "HintTimeout": "タイムアウト（ネットワーク到達性・ファイアウォールを確認してください）",
+    "HintHostKey": "SSHホスト鍵エラー（ノードの公開鍵設定や鍵長を確認してください）"
   },
   "Network": {
     "EditNetwork": "ネットワークの編集",

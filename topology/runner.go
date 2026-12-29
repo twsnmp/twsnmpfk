@@ -2,19 +2,31 @@ package topology
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 )
 
-// RunnerConfig controls concurrency and rate limits when collecting from multiple devices.
+// RunnerConfig controls concurrency, rate limits, and optional live progress reporting.
 type RunnerConfig struct {
 	MaxConcurrency int // max concurrent devices (default 8)
+	OnProgress     func(CollectionProgressEvent)
 }
 
 // CollectAll executes all applicable collectors across targets with bounded global concurrency
 // and strict per-IP serialization (at most 1 active session per target IP at a time).
 func CollectAll(ctx context.Context, targets []TargetDevice, collectors []Collector, cfg RunnerConfig) []*DeviceObservation {
+	obs, _ := CollectAllWithDiagnostics(ctx, targets, collectors, cfg)
+	return obs
+}
+
+// CollectAllWithDiagnostics executes all applicable collectors across targets and returns both
+// the collected observations and per-protocol diagnostic records (including errors and skips).
+func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, collectors []Collector, cfg RunnerConfig) ([]*DeviceObservation, []CollectionDiagnostic) {
 	if len(targets) == 0 || len(collectors) == 0 {
-		return nil
+		return nil, nil
 	}
 	maxConc := cfg.MaxConcurrency
 	if maxConc <= 0 {
@@ -30,13 +42,25 @@ func CollectAll(ctx context.Context, targets []TargetDevice, collectors []Collec
 
 	var mu sync.Mutex
 	var observations []*DeviceObservation
+	var diagnostics []CollectionDiagnostic
+	var completed int32
+	total := len(targets)
 	var wg sync.WaitGroup
+
+	emit := func(ev CollectionProgressEvent) {
+		if cfg.OnProgress != nil {
+			cfg.OnProgress(ev)
+		}
+	}
 
 	for _, t := range targets {
 		target := t
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			defer func() {
+				atomic.AddInt32(&completed, 1)
+			}()
 			select {
 			case sem <- struct{}{}:
 				defer func() { <-sem }()
@@ -48,6 +72,10 @@ func CollectAll(ctx context.Context, targets []TargetDevice, collectors []Collec
 			ipMu.Lock()
 			defer ipMu.Unlock()
 
+			tName := target.Name
+			if tName == "" {
+				tName = target.IP
+			}
 			snmpSucceeded := false
 			for _, col := range collectors {
 				if ctx.Err() != nil {
@@ -56,24 +84,142 @@ func CollectAll(ctx context.Context, targets []TargetDevice, collectors []Collec
 				if !col.CanCollect(target) {
 					continue
 				}
+				proto := col.Name()
 				// SSH collector is a fallback/supplement when SNMP didn't yield LLDP/CDP/FDB/L3
-				if col.Name() == "ssh" && snmpSucceeded {
+				if proto == "ssh" && snmpSucceeded {
+					diag := CollectionDiagnostic{
+						TargetID:   target.ID,
+						TargetName: tName,
+						TargetIP:   target.IP,
+						Protocol:   proto,
+						Status:     "skipped",
+						Message:    "SNMP succeeded",
+					}
+					mu.Lock()
+					diagnostics = append(diagnostics, diag)
+					mu.Unlock()
+					emit(CollectionProgressEvent{
+						Phase:      "collect",
+						TargetID:   target.ID,
+						TargetName: tName,
+						TargetIP:   target.IP,
+						Protocol:   proto,
+						Status:     "skipped",
+						Message:    diag.Message,
+						Current:    int(atomic.LoadInt32(&completed)),
+						Total:      total,
+					})
 					continue
 				}
+
+				emit(CollectionProgressEvent{
+					Phase:      "collect",
+					TargetID:   target.ID,
+					TargetName: tName,
+					TargetIP:   target.IP,
+					Protocol:   proto,
+					Status:     "running",
+					Message:    fmt.Sprintf("Collecting via %s...", strings.ToUpper(proto)),
+					Current:    int(atomic.LoadInt32(&completed)),
+					Total:      total,
+				})
+
+				start := time.Now()
 				obs, err := col.Collect(ctx, target)
-				if err != nil || obs == nil {
+				durMs := time.Since(start).Milliseconds()
+
+				if err != nil {
+					diag := CollectionDiagnostic{
+						TargetID:   target.ID,
+						TargetName: tName,
+						TargetIP:   target.IP,
+						Protocol:   proto,
+						Status:     "error",
+						Message:    err.Error(),
+						DurationMs: durMs,
+					}
+					mu.Lock()
+					diagnostics = append(diagnostics, diag)
+					mu.Unlock()
+					emit(CollectionProgressEvent{
+						Phase:      "collect",
+						TargetID:   target.ID,
+						TargetName: tName,
+						TargetIP:   target.IP,
+						Protocol:   proto,
+						Status:     "error",
+						Message:    diag.Message,
+						Current:    int(atomic.LoadInt32(&completed)),
+						Total:      total,
+						DurationMs: durMs,
+					})
 					continue
 				}
-				if col.Name() == "snmp" && (len(obs.LLDPNeighbors) > 0 || len(obs.CDPNeighbors) > 0 || len(obs.FDBEntries) > 0 || len(obs.L3Neighbors) > 0) {
+				if obs == nil {
+					continue
+				}
+				if proto == "snmp" && (len(obs.LLDPNeighbors) > 0 || len(obs.CDPNeighbors) > 0 || len(obs.FDBEntries) > 0 || len(obs.L3Neighbors) > 0) {
 					snmpSucceeded = true
+				}
+				summary := summarizeObservation(obs)
+				diag := CollectionDiagnostic{
+					TargetID:   target.ID,
+					TargetName: tName,
+					TargetIP:   target.IP,
+					Protocol:   proto,
+					Status:     "ok",
+					Message:    summary,
+					DurationMs: durMs,
 				}
 				mu.Lock()
 				observations = append(observations, obs)
+				diagnostics = append(diagnostics, diag)
 				mu.Unlock()
+				emit(CollectionProgressEvent{
+					Phase:      "collect",
+					TargetID:   target.ID,
+					TargetName: tName,
+					TargetIP:   target.IP,
+					Protocol:   proto,
+					Status:     "ok",
+					Message:    summary,
+					Current:    int(atomic.LoadInt32(&completed)),
+					Total:      total,
+					DurationMs: durMs,
+				})
 			}
 		}()
 	}
 
 	wg.Wait()
-	return observations
+	return observations, diagnostics
+}
+
+func summarizeObservation(obs *DeviceObservation) string {
+	if obs == nil {
+		return "no data"
+	}
+	var parts []string
+	if len(obs.Interfaces) > 0 {
+		parts = append(parts, fmt.Sprintf("IF:%d", len(obs.Interfaces)))
+	}
+	if len(obs.LLDPNeighbors) > 0 {
+		parts = append(parts, fmt.Sprintf("LLDP:%d", len(obs.LLDPNeighbors)))
+	}
+	if len(obs.CDPNeighbors) > 0 {
+		parts = append(parts, fmt.Sprintf("CDP:%d", len(obs.CDPNeighbors)))
+	}
+	if len(obs.FDBEntries) > 0 {
+		parts = append(parts, fmt.Sprintf("FDB:%d", len(obs.FDBEntries)))
+	}
+	if len(obs.ARPNDPNeighbors) > 0 {
+		parts = append(parts, fmt.Sprintf("ARP:%d", len(obs.ARPNDPNeighbors)))
+	}
+	if len(obs.L3Neighbors) > 0 {
+		parts = append(parts, fmt.Sprintf("L3:%d", len(obs.L3Neighbors)))
+	}
+	if len(parts) == 0 {
+		return "no topology data"
+	}
+	return strings.Join(parts, ", ")
 }

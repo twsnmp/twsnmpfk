@@ -25,32 +25,62 @@ type NeighborLineEnt struct {
 // FindTopologyForNetwork searches neighbor networks and connecting lines using the unified
 // multi-protocol topology collector & graph engine (with per-session cache).
 func FindTopologyForNetwork(n *datastore.NetworkEnt) (*FindNeighborNetworksAndLinesResp, error) {
+	return FindTopologyForNetworkWithProgress(n, nil)
+}
+
+// FindTopologyForNetworkWithProgress searches neighbor networks and connecting lines for a NetworkEnt,
+// streaming live progress events and returning per-protocol diagnostics (including auth/connect errors).
+func FindTopologyForNetworkWithProgress(n *datastore.NetworkEnt, onProgress func(topology.CollectionProgressEvent)) (*FindNeighborNetworksAndLinesResp, error) {
 	ret := &FindNeighborNetworksAndLinesResp{
-		Networks: []datastore.NetworkEnt{},
-		Lines:    []NeighborLineEnt{},
+		Networks:    []datastore.NetworkEnt{},
+		Lines:       []NeighborLineEnt{},
+		Diagnostics: []topology.CollectionDiagnostic{},
 	}
 	if n == nil {
 		return ret, fmt.Errorf("network is nil")
 	}
 
 	opts := DefaultTopologyRunOptions()
+	opts.OnProgress = onProgress
 	target := BuildTargetDeviceFromNetwork(n)
 	collectors := buildCollectors(opts)
 
-	obsList := topology.CollectAll(context.Background(), []topology.TargetDevice{target}, collectors, topology.RunnerConfig{MaxConcurrency: 1})
+	obsList, diags := topology.CollectAllWithDiagnostics(context.Background(), []topology.TargetDevice{target}, collectors, topology.RunnerConfig{
+		MaxConcurrency: 1,
+		OnProgress:     onProgress,
+	})
+	ret.Diagnostics = diags
+
 	if len(obsList) == 0 {
-		// Fallback to legacy error reporting when SNMP connection fails
-		agent := getSNMPAgentForNetwork(n)
-		if agent == nil {
-			n.Error = "Invalid SNMP config"
-			return ret, fmt.Errorf("invalid SNMP config")
+		// If no collector even attempted (e.g., all protocols disabled/unconfigured), report clearly
+		if len(diags) == 0 {
+			msg := "No SNMP, gNMI, or SSH credentials configured on this network"
+			n.Error = msg
+			ret.Diagnostics = append(ret.Diagnostics, topology.CollectionDiagnostic{
+				TargetID:   n.ID,
+				TargetName: n.Name,
+				TargetIP:   n.IP,
+				Protocol:   "engine",
+				Status:     "error",
+				Message:    msg,
+			})
 		}
-		if err := agent.Connect(); err != nil {
-			n.Error = fmt.Sprintf("SNMP connect err=%s", err)
-			return ret, err
+		if onProgress != nil {
+			onProgress(topology.CollectionProgressEvent{Phase: "done", Protocol: "engine", Status: "ok"})
 		}
-		_ = agent.Conn.Close()
 		return ret, nil
+	}
+
+	if onProgress != nil {
+		onProgress(topology.CollectionProgressEvent{
+			Phase:      "infer",
+			TargetID:   n.ID,
+			TargetName: n.Name,
+			TargetIP:   n.IP,
+			Protocol:   "engine",
+			Status:     "running",
+			Message:    "Inferring neighbor links...",
+		})
 	}
 
 	nets, nodes, existingLines := collectExistingMapState()
@@ -86,6 +116,9 @@ func FindTopologyForNetwork(n *datastore.NetworkEnt) (*FindNeighborNetworksAndLi
 	}
 	ret.VirtualSwitches = res.VirtualSwitches
 	ret.DuplicateNodes = res.DuplicateNodes
+	if onProgress != nil {
+		onProgress(topology.CollectionProgressEvent{Phase: "done", Protocol: "engine", Status: "ok"})
+	}
 	return ret, nil
 }
 
@@ -763,40 +796,154 @@ func hasNeighborLine(lines []NeighborLineEnt, l1 *datastore.LineEnt) bool {
 // FindNodeConnection searches candidate switch/router connections for a specific regular node
 // using the unified multi-device topology inference engine.
 func FindNodeConnection(nodeID string) ([]NeighborLineEnt, error) {
+	resp, err := FindTopologyForNodeWithProgress(nodeID, nil)
+	if err != nil || resp == nil {
+		return nil, err
+	}
+	return resp.Lines, nil
+}
+
+// FindTopologyForNodeWithProgress searches neighbor lines, unregistered networks, and collection diagnostics
+// for a regular NodeEnt, directly probing the node's own SNMP/gNMI/SSH settings first and falling back to
+// switch-side FDB/ARP/LLDP inference and subnet heuristics.
+func FindTopologyForNodeWithProgress(nodeID string, onProgress func(topology.CollectionProgressEvent)) (*FindNeighborNetworksAndLinesResp, error) {
+	ret := &FindNeighborNetworksAndLinesResp{
+		Networks:    []datastore.NetworkEnt{},
+		Lines:       []NeighborLineEnt{},
+		Diagnostics: []topology.CollectionDiagnostic{},
+	}
 	nodeID = strings.TrimPrefix(nodeID, "NODE:")
 	node := datastore.GetNode(nodeID)
 	if node == nil {
-		return nil, fmt.Errorf("node not found: %s", nodeID)
+		return ret, fmt.Errorf("node not found: %s", nodeID)
 	}
 
-	var candidates []NeighborLineEnt
-	if res, err := RunTopologyInference(context.Background(), DefaultTopologyRunOptions()); err == nil && res != nil {
+	opts := DefaultTopologyRunOptions()
+	opts.OnProgress = onProgress
+	nets, nodes, existingLines := collectExistingMapState()
+
+	// Check if a NetworkEnt shares the same management IP as this regular node.
+	sameIPNetKey := ""
+	if node.IP != "" {
+		for _, nw := range nets {
+			if nw != nil && nw.IP == node.IP {
+				sameIPNetKey = "NET:" + nw.ID
+				break
+			}
+		}
+	}
+
+	appendLinksForNode := func(res *topology.InferenceResult) {
+		if res == nil {
+			return
+		}
 		for _, lk := range res.Links {
+			// Match links directly attached to node.ID, or attached to a same-IP NetworkEnt (remapped to node.ID)
+			remapped := lk
+			matched := false
 			if lk.EntityID1 == node.ID || lk.EntityID2 == node.ID {
-				nl := inferredLinkToNeighborLine(lk)
-				if !hasNeighborLine(candidates, &nl.LineEnt) && !datastore.HasLine(&nl.LineEnt, false) {
-					candidates = append(candidates, nl)
+				matched = true
+			} else if sameIPNetKey != "" {
+				if lk.EntityID1 == sameIPNetKey && lk.EntityID2 != node.ID {
+					remapped.EntityID1 = node.ID
+					remapped.PortID1 = ""
+					matched = true
+				} else if lk.EntityID2 == sameIPNetKey && lk.EntityID1 != node.ID {
+					remapped.EntityID2 = node.ID
+					remapped.PortID2 = ""
+					matched = true
 				}
 			}
+			if !matched || remapped.EntityID1 == remapped.EntityID2 {
+				continue
+			}
+			// Skip self-link to the NetworkEnt sharing the exact same management IP
+			if sameIPNetKey != "" && (remapped.EntityID1 == sameIPNetKey || remapped.EntityID2 == sameIPNetKey) {
+				continue
+			}
+			nl := inferredLinkToNeighborLine(remapped)
+			if !hasNeighborLine(ret.Lines, &nl.LineEnt) && !datastore.HasLine(&nl.LineEnt, false) {
+				ret.Lines = append(ret.Lines, nl)
+			}
+		}
+		for _, unreg := range res.UnregisteredNetworks {
+			ret.Networks = append(ret.Networks, datastore.NetworkEnt{
+				Name:      unreg.Name,
+				IP:        unreg.IP,
+				SystemID:  unreg.SystemID,
+				Descr:     unreg.Descr,
+				SnmpMode:  node.SnmpMode,
+				Community: node.Community,
+				Password:  node.Password,
+				User:      node.User,
+				HPorts:    24,
+				Ports:     []datastore.PortEnt{},
+				X:         node.X,
+				Y:         node.Y + 80,
+			})
 		}
 	}
 
-	// If no connections found via MIBs/gNMI/SSH/Traceroute, fallback to subnet heuristics
-	if len(candidates) == 0 {
-		var networks []*datastore.NetworkEnt
-		datastore.ForEachNetworks(func(n *datastore.NetworkEnt) bool {
-			networks = append(networks, n)
-			return true
+	// Step 1: Directly probe this node's own SNMP/gNMI/SSH settings first (fast & preserves node-level errors)
+	target := BuildTargetDeviceFromNode(node)
+	collectors := buildCollectors(opts)
+	hasOwnCollector := false
+	for _, col := range collectors {
+		if col.CanCollect(target) {
+			hasOwnCollector = true
+			break
+		}
+	}
+	if hasOwnCollector {
+		obsList, diags := topology.CollectAllWithDiagnostics(context.Background(), []topology.TargetDevice{target}, collectors, topology.RunnerConfig{
+			MaxConcurrency: 1,
+			OnProgress:     onProgress,
 		})
-		subLines := inferWithSubnetHeuristics([]*datastore.NodeEnt{node}, networks)
+		ret.Diagnostics = append(ret.Diagnostics, diags...)
+		if len(obsList) > 0 {
+			if onProgress != nil {
+				onProgress(topology.CollectionProgressEvent{
+					Phase:      "infer",
+					TargetID:   node.ID,
+					TargetName: node.Name,
+					TargetIP:   node.IP,
+					Protocol:   "engine",
+					Status:     "running",
+					Message:    "Inferring neighbor links...",
+				})
+			}
+			res := topology.NewGraphEngine(topology.DefaultInferenceOptions()).Infer(nets, nodes, existingLines, obsList)
+			persistEnrichedEntities(res)
+			appendLinksForNode(res)
+		}
+	}
+
+	// Step 2: If no direct links found (e.g. passive end-host or neighbor only sees us via FDB/ARP),
+	// run full switch/router topology inference to discover upstream switch port.
+	if len(ret.Lines) == 0 {
+		if res, fullDiags, err := RunTopologyInferenceWithDiagnostics(context.Background(), opts); err == nil && res != nil {
+			// Append diagnostics from switches only if we didn't already report errors on this node
+			if len(ret.Diagnostics) == 0 {
+				ret.Diagnostics = append(ret.Diagnostics, fullDiags...)
+			}
+			appendLinksForNode(res)
+		}
+	}
+
+	// Step 3: If no connections found via MIBs/gNMI/SSH/Traceroute, fallback to subnet heuristics
+	if len(ret.Lines) == 0 {
+		subLines := inferWithSubnetHeuristics([]*datastore.NodeEnt{node}, nets)
 		for _, l := range subLines {
-			if !hasNeighborLine(candidates, &l.LineEnt) && !datastore.HasLine(&l.LineEnt, false) {
-				candidates = append(candidates, l)
+			if !hasNeighborLine(ret.Lines, &l.LineEnt) && !datastore.HasLine(&l.LineEnt, false) {
+				ret.Lines = append(ret.Lines, l)
 			}
 		}
 	}
 
-	return candidates, nil
+	if onProgress != nil {
+		onProgress(topology.CollectionProgressEvent{Phase: "done", Protocol: "engine", Status: "ok"})
+	}
+	return ret, nil
 }
 
 // AutoConnectLines automatically detects and creates lines across all network nodes

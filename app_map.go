@@ -11,6 +11,7 @@ import (
 	"github.com/twsnmp/twsnmpfk/backend"
 	"github.com/twsnmp/twsnmpfk/datastore"
 	"github.com/twsnmp/twsnmpfk/i18n"
+	"github.com/twsnmp/twsnmpfk/topology"
 )
 
 // GetNodes retunrs map nodes
@@ -430,21 +431,25 @@ func (a *App) GetLinesByNode(id string) []datastore.LineEnt {
 	return ret
 }
 
-// FindNeighborNetworksAndLines returns neighbor networks and lines
+// FindNeighborNetworksAndLines returns neighbor networks, candidate lines, and collection diagnostics
 func (a *App) FindNeighborNetworksAndLines(id string) backend.FindNeighborNetworksAndLinesResp {
+	emitProgress := func(ev topology.CollectionProgressEvent) {
+		if a.ctx != nil {
+			wails.EventsEmit(a.ctx, "topology_progress", ev)
+		}
+	}
 	if strings.HasPrefix(id, "NODE:") {
 		nodeID := strings.TrimPrefix(id, "NODE:")
-		lines, err := backend.FindNodeConnection(nodeID)
+		res, err := backend.FindTopologyForNodeWithProgress(nodeID, emitProgress)
 		if err != nil {
-			log.Printf("FindNodeConnection err=%v", err)
-			return backend.FindNeighborNetworksAndLinesResp{
-				Networks: []datastore.NetworkEnt{},
-				Lines:    []backend.NeighborLineEnt{},
-			}
+			log.Printf("FindTopologyForNode err=%v", err)
+		}
+		if res != nil {
+			return *res
 		}
 		return backend.FindNeighborNetworksAndLinesResp{
 			Networks: []datastore.NetworkEnt{},
-			Lines:    lines,
+			Lines:    []backend.NeighborLineEnt{},
 		}
 	}
 
@@ -453,10 +458,9 @@ func (a *App) FindNeighborNetworksAndLines(id string) backend.FindNeighborNetwor
 	if n == nil {
 		// Fallback: Check if it's a regular node
 		if node := datastore.GetNode(netID); node != nil {
-			lines, _ := backend.FindNodeConnection(node.ID)
-			return backend.FindNeighborNetworksAndLinesResp{
-				Networks: []datastore.NetworkEnt{},
-				Lines:    lines,
+			res, _ := backend.FindTopologyForNodeWithProgress(node.ID, emitProgress)
+			if res != nil {
+				return *res
 			}
 		}
 		return backend.FindNeighborNetworksAndLinesResp{
@@ -464,7 +468,7 @@ func (a *App) FindNeighborNetworksAndLines(id string) backend.FindNeighborNetwor
 			Lines:    []backend.NeighborLineEnt{},
 		}
 	}
-	return backend.FindNeighborNetworksAndLines(n)
+	return backend.FindNeighborNetworksAndLinesWithProgress(n, emitProgress)
 }
 
 // FindNeighborNetworksAndLinesWithAI returns neighbor networks and lines including AI inference

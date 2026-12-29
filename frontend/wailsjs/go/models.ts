@@ -474,6 +474,7 @@ export namespace backend {
 	    Lines: NeighborLineEnt[];
 	    VirtualSwitches?: topology.VirtualSwitchProposal[];
 	    DuplicateNodes?: topology.DuplicateNodeProposal[];
+	    Diagnostics?: topology.CollectionDiagnostic[];
 	
 	    static createFrom(source: any = {}) {
 	        return new FindNeighborNetworksAndLinesResp(source);
@@ -485,6 +486,7 @@ export namespace backend {
 	        this.Lines = this.convertValues(source["Lines"], NeighborLineEnt);
 	        this.VirtualSwitches = this.convertValues(source["VirtualSwitches"], topology.VirtualSwitchProposal);
 	        this.DuplicateNodes = this.convertValues(source["DuplicateNodes"], topology.DuplicateNodeProposal);
+	        this.Diagnostics = this.convertValues(source["Diagnostics"], topology.CollectionDiagnostic);
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -3707,6 +3709,30 @@ export namespace sigma {
 
 export namespace topology {
 	
+	export class CollectionDiagnostic {
+	    TargetID: string;
+	    TargetName: string;
+	    TargetIP: string;
+	    Protocol: string;
+	    Status: string;
+	    Message: string;
+	    DurationMs: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new CollectionDiagnostic(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.TargetID = source["TargetID"];
+	        this.TargetName = source["TargetName"];
+	        this.TargetIP = source["TargetIP"];
+	        this.Protocol = source["Protocol"];
+	        this.Status = source["Status"];
+	        this.Message = source["Message"];
+	        this.DurationMs = source["DurationMs"];
+	    }
+	}
 	export class DuplicateNodeProposal {
 	    PrimaryEntityID: string;
 	    DuplicateIDs: string[];

@@ -3,18 +3,20 @@
     Modal,
     GradientButton,
     Spinner,
+    Badge,
+    Alert,
   } from "flowbite-svelte";
-  import { createEventDispatcher, tick } from "svelte";
+  import { createEventDispatcher, onDestroy, tick } from "svelte";
   import {
     FindNeighborNetworksAndLines,
     FindNeighborNetworksAndLinesWithAI,
-    FindNodeConnection,
     ConnectLines,
     GetNode,
     GetPolling,
     GetNetwork,
     UpdateLine,
   } from "../../wailsjs/go/main/App";
+  import { EventsOn, EventsOff } from "../../wailsjs/runtime/runtime";
   import { Icon } from "mdi-svelte-ts";
   import * as icons from "@mdi/js";
   import { getTableLang } from "./common";
@@ -36,6 +38,60 @@
   let wait = false;
   let resp: any = undefined;
   let isNodeMode = false;
+  let progressLogs: any[] = [];
+  let currentStatusText = "";
+  let diagnostics: any[] = [];
+  let showDiagDetails = false;
+
+  const formatDiagHint = (diag: any): string => {
+    const msg = String(diag?.Message || "");
+    const lower = msg.toLowerCase();
+    if (
+      lower.includes("unauthenticated") ||
+      lower.includes("unable to authenticate") ||
+      lower.includes("permission denied") ||
+      lower.includes("permissiondenied") ||
+      lower.includes("no ssh authentication")
+    ) {
+      return $_("NeighborNetworksAndLines.HintAuthError");
+    }
+    if (lower.includes("connection refused") || lower.includes("unavailable")) {
+      return $_("NeighborNetworksAndLines.HintConnectRefused");
+    }
+    if (lower.includes("timeout") || lower.includes("deadline exceeded")) {
+      return $_("NeighborNetworksAndLines.HintTimeout");
+    }
+    if (lower.includes("host key") || lower.includes("keys are insecure")) {
+      return $_("NeighborNetworksAndLines.HintHostKey");
+    }
+    return "";
+  };
+
+  const handleProgress = (ev: any) => {
+    if (!ev) return;
+    const proto = (ev.Protocol || "").toUpperCase();
+    const target = ev.TargetName
+      ? `${ev.TargetName}${ev.TargetIP ? ` (${ev.TargetIP})` : ""}`
+      : ev.TargetIP || "";
+    if (ev.Phase === "infer") {
+      currentStatusText = $_("NeighborNetworksAndLines.PhaseInfer");
+    } else if (ev.Phase === "done") {
+      currentStatusText = $_("NeighborNetworksAndLines.PhaseDone");
+      return;
+    } else if (ev.Status === "running") {
+      currentStatusText = target
+        ? `${target} — ${proto}: ${ev.Message || ""}`
+        : `${proto}: ${ev.Message || ""}`;
+    }
+    // Keep completed/error/skipped events and latest running event in the log
+    if (ev.Status !== "running") {
+      progressLogs = [...progressLogs, ev];
+    }
+  };
+
+  onDestroy(() => {
+    EventsOff("topology_progress");
+  });
 
   const dispatch = createEventDispatcher();
 
@@ -99,6 +155,14 @@
     networkData = [];
     lineData = [];
     rawLines = [];
+    progressLogs = [];
+    diagnostics = [];
+    showDiagDetails = false;
+    currentStatusText = $_("NeighborNetworksAndLines.PhaseStart");
+
+    EventsOff("topology_progress");
+    EventsOn("topology_progress", handleProgress);
+
     if (id.startsWith("NODE:")) {
       isNodeMode = true;
     } else if (id.startsWith("NET:")) {
@@ -109,50 +173,59 @@
     }
 
     const cleanID = id.replace(/^(NODE:|NET:)/, "");
-
-    if (isNodeMode) {
-      // Find connections for a standard node across all switches
-      const lines = await FindNodeConnection(cleanID);
-      lineData = await parseLines(lines);
-      wait = false;
-      showLineTable();
-      return;
-    }
-
-    resp = await FindNeighborNetworksAndLines(cleanID);
-    if (resp && resp.Networks) {
-      for (let i = 0; i < resp.Networks.length; i++) {
-        const n = resp.Networks[i];
-        networkData.push({
-          Index: i,
-          Name: n.Name,
-          IP: n.IP,
-          SystemID: n.SystemID,
-          Descr: n.Descr,
-        });
+    try {
+      resp = await FindNeighborNetworksAndLines(
+        isNodeMode ? "NODE:" + cleanID : cleanID,
+      );
+      if (resp && resp.Diagnostics) {
+        diagnostics = resp.Diagnostics;
+        if (diagnostics.some((d: any) => d.Status === "error")) {
+          showDiagDetails = true;
+        }
       }
+      if (!isNodeMode && resp && resp.Networks) {
+        for (let i = 0; i < resp.Networks.length; i++) {
+          const n = resp.Networks[i];
+          networkData.push({
+            Index: i,
+            Name: n.Name,
+            IP: n.IP,
+            SystemID: n.SystemID,
+            Descr: n.Descr,
+          });
+        }
+      }
+      if (resp && resp.Lines) {
+        lineData = await parseLines(resp.Lines);
+      }
+    } finally {
+      EventsOff("topology_progress");
+      wait = false;
     }
-    if (resp && resp.Lines) {
-      lineData = await parseLines(resp.Lines);
+    if (!isNodeMode) {
+      showNetworkTable();
     }
-
-    wait = false;
-    showNetworkTable();
     showLineTable();
   };
 
   const runAI = async () => {
     wait = true;
+    progressLogs = [];
+    currentStatusText = $_("NeighborNetworksAndLines.PhaseAI");
     const cleanID = id.replace(/^(NODE:|NET:)/, "");
-    resp = await FindNeighborNetworksAndLinesWithAI(isNodeMode ? ("NODE:" + cleanID) : ("NET:" + cleanID));
-    if (resp && resp.Lines) {
-      lineData = await parseLines(resp.Lines);
+    try {
+      resp = await FindNeighborNetworksAndLinesWithAI(isNodeMode ? ("NODE:" + cleanID) : ("NET:" + cleanID));
+      if (resp && resp.Lines) {
+        lineData = await parseLines(resp.Lines);
+      }
+    } finally {
+      wait = false;
     }
-    wait = false;
     showLineTable();
   };
 
   const close = () => {
+    EventsOff("topology_progress");
     show = false;
     dispatch("close", {});
   };
@@ -371,12 +444,90 @@
   classes={{ body: "flex-1 min-h-0 flex flex-col overflow-hidden space-y-0" }}
 >
   {#if wait}
-    <div class="flex-1 min-h-0 flex items-center justify-center"><Spinner size="16" /></div>
+    <div class="flex-1 min-h-0 flex flex-col items-center justify-center p-6 space-y-4">
+      <Spinner size="12" />
+      <div class="text-sm font-medium text-gray-800 dark:text-gray-200 text-center">
+        {currentStatusText || $_("NeighborNetworksAndLines.PhaseStart")}
+      </div>
+      {#if progressLogs.length > 0}
+        <div class="w-full max-w-2xl max-h-56 overflow-y-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/60 p-3 space-y-1.5 text-xs">
+          {#each progressLogs as ev}
+            <div class="flex items-start gap-2">
+              {#if ev.Status === "ok"}
+                <Badge color="green" class="shrink-0 uppercase">{ev.Protocol}</Badge>
+              {:else if ev.Status === "error"}
+                <Badge color="red" class="shrink-0 uppercase">{ev.Protocol}</Badge>
+              {:else}
+                <Badge color="dark" class="shrink-0 uppercase">{ev.Protocol}</Badge>
+              {/if}
+              <div class="min-w-0 flex-1 text-gray-700 dark:text-gray-300 break-all">
+                <span class="font-semibold">{ev.TargetName || ev.TargetIP}</span>
+                {#if ev.TargetIP && ev.TargetName}
+                  <span class="text-gray-400">({ev.TargetIP})</span>
+                {/if}
+                : {ev.Message}
+                {#if ev.DurationMs > 0}
+                  <span class="text-gray-400 ml-1">({ev.DurationMs}ms)</span>
+                {/if}
+              </div>
+            </div>
+          {/each}
+        </div>
+      {/if}
+    </div>
   {:else}
     <form class="flex-1 min-h-0 flex flex-col overflow-hidden" action="#">
-      <h3 class="shrink-0 mb-2 font-medium text-gray-900 dark:text-white">
-        {isNodeMode ? $_("NeighborNetworksAndLines.NodeTitle") : $_("NeighborNetworksAndLines.Title")}
-      </h3>
+      <div class="shrink-0 flex items-center justify-between mb-2">
+        <h3 class="font-medium text-gray-900 dark:text-white">
+          {isNodeMode ? $_("NeighborNetworksAndLines.NodeTitle") : $_("NeighborNetworksAndLines.Title")}
+        </h3>
+        {#if diagnostics.length > 0}
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            {#each diagnostics as d}
+              {#if d.Status === "ok"}
+                <Badge color="green" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                  {d.Protocol.toUpperCase()}: {d.Message}
+                </Badge>
+              {:else if d.Status === "error"}
+                <Badge color="red" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                  {d.Protocol.toUpperCase()}: {$_("NeighborNetworksAndLines.DiagError")}
+                </Badge>
+              {:else}
+                <Badge color="dark" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                  {d.Protocol.toUpperCase()}: {d.Message}
+                </Badge>
+              {/if}
+            {/each}
+          </div>
+        {/if}
+      </div>
+      {#if diagnostics.some((d) => d.Status === "error") || showDiagDetails}
+        <div class="shrink-0 mb-2 max-h-36 overflow-y-auto space-y-1.5 px-1">
+          {#each diagnostics.filter((d) => d.Status === "error" || showDiagDetails) as d}
+            {#if d.Status === "error"}
+              <Alert color="red" class="py-2 px-3 text-xs">
+                <div class="font-semibold">
+                  [{d.Protocol.toUpperCase()}] {d.TargetName || d.TargetIP}
+                  {#if d.TargetIP && d.TargetName}({d.TargetIP}){/if}
+                  {#if formatDiagHint(d)}
+                    — {formatDiagHint(d)}
+                  {/if}
+                </div>
+                <div class="mt-0.5 font-mono text-[11px] opacity-90 break-all">{d.Message}</div>
+              </Alert>
+            {:else if showDiagDetails}
+              <div class="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300 px-2 py-1 rounded bg-gray-50 dark:bg-gray-800/60">
+                <Badge color={d.Status === "ok" ? "green" : "dark"} class="uppercase">{d.Protocol}</Badge>
+                <span class="font-medium">{d.TargetName || d.TargetIP}</span>
+                <span>{d.Message}</span>
+                {#if d.DurationMs > 0}
+                  <span class="text-gray-400">({d.DurationMs}ms)</span>
+                {/if}
+              </div>
+            {/if}
+          {/each}
+        </div>
+      {/if}
       <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden space-y-4 px-2">
         {#if !isNodeMode}
           <div>

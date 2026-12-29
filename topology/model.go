@@ -37,6 +37,31 @@ type Collector interface {
 	Collect(ctx context.Context, target TargetDevice) (*DeviceObservation, error)
 }
 
+// CollectionDiagnostic records the outcome of a single protocol collection attempt on a target device.
+type CollectionDiagnostic struct {
+	TargetID   string `json:"TargetID"`
+	TargetName string `json:"TargetName"`
+	TargetIP   string `json:"TargetIP"`
+	Protocol   string `json:"Protocol"` // "snmp" | "gnmi" | "ssh" | "traceroute" | "engine"
+	Status     string `json:"Status"`   // "ok" | "error" | "skipped"
+	Message    string `json:"Message"`
+	DurationMs int64  `json:"DurationMs"`
+}
+
+// CollectionProgressEvent is emitted in real time while collecting topology data.
+type CollectionProgressEvent struct {
+	Phase      string `json:"Phase"` // "collect" | "infer" | "done"
+	TargetID   string `json:"TargetID"`
+	TargetName string `json:"TargetName"`
+	TargetIP   string `json:"TargetIP"`
+	Protocol   string `json:"Protocol"` // "snmp" | "gnmi" | "ssh" | "traceroute" | "engine"
+	Status     string `json:"Status"`   // "running" | "ok" | "error" | "skipped"
+	Message    string `json:"Message"`
+	Current    int    `json:"Current"`
+	Total      int    `json:"Total"`
+	DurationMs int64  `json:"DurationMs"`
+}
+
 // InterfaceObs represents an interface observed on a device.
 type InterfaceObs struct {
 	IfIndex    int

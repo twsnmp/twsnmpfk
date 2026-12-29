@@ -73,7 +73,14 @@ func (c *GNMICollector) Collect(ctx context.Context, target TargetDevice) (*Devi
 
 	// Check Capabilities so we only request OpenConfig models supported by the device.
 	hasLLDP, hasInterfaces := true, true
-	if capResp, err := tg.Capabilities(gCtx); err == nil && capResp != nil && len(capResp.GetSupportedModels()) > 0 {
+	var lastErr error
+	capResp, capErr := tg.Capabilities(gCtx)
+	if capErr != nil {
+		lastErr = capErr
+		if isFatalGNMIError(capErr) {
+			return nil, fmt.Errorf("gnmi %s: %w", addr, capErr)
+		}
+	} else if capResp != nil && len(capResp.GetSupportedModels()) > 0 {
 		hasLLDP, hasInterfaces = false, false
 		for _, m := range capResp.GetSupportedModels() {
 			mn := strings.ToLower(m.GetName())
@@ -98,41 +105,88 @@ func (c *GNMICollector) Collect(ctx context.Context, target TargetDevice) (*Devi
 		LAGMembers:  make(map[int]int),
 	}
 
-	fetchJSON := func(path string) []byte {
+	fetchJSON := func(path string) ([]byte, error) {
 		req, err := api.NewGetRequest(api.Path(path), api.Encoding(enc))
 		if err != nil {
-			return nil
+			return nil, err
 		}
 		resp, err := tg.Get(gCtx, req)
-		if err != nil || resp == nil {
-			return nil
+		if err != nil {
+			return nil, err
+		}
+		if resp == nil {
+			return nil, nil
 		}
 		for _, n := range resp.GetNotification() {
 			for _, u := range n.GetUpdate() {
 				if j := u.GetVal().GetJsonIetfVal(); len(j) > 0 {
-					return j
+					return j, nil
 				}
 				if j := u.GetVal().GetJsonVal(); len(j) > 0 {
-					return j
+					return j, nil
 				}
 			}
 		}
-		return nil
+		return nil, nil
 	}
 
+	gotAny := false
 	if hasInterfaces {
-		if raw := fetchJSON("/interfaces"); len(raw) > 0 {
+		raw, err := fetchJSON("/interfaces")
+		if err != nil {
+			lastErr = err
+			if isFatalGNMIError(err) {
+				return nil, fmt.Errorf("gnmi %s: %w", addr, err)
+			}
+		} else if len(raw) > 0 {
+			gotAny = true
 			_ = ParseOpenConfigInterfacesJSON(raw, obs)
 		}
 	}
 	if hasLLDP {
-		if raw := fetchJSON("/lldp"); len(raw) > 0 {
+		raw, err := fetchJSON("/lldp")
+		if err != nil {
+			lastErr = err
+			if isFatalGNMIError(err) {
+				return nil, fmt.Errorf("gnmi %s: %w", addr, err)
+			}
+		} else if len(raw) > 0 {
+			gotAny = true
 			_ = ParseOpenConfigLLDPJSON(raw, obs)
 		}
 	}
 
+	if !gotAny && lastErr != nil {
+		return nil, fmt.Errorf("gnmi %s: %w", addr, lastErr)
+	}
+
 	c.Cache.Set(cacheKey, obs)
 	return obs, nil
+}
+
+func isFatalGNMIError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, pat := range []string{
+		"unauthenticated",
+		"permissiondenied",
+		"permission denied",
+		"unavailable",
+		"connection refused",
+		"deadline exceeded",
+		"context deadline",
+		"handshake",
+		"tls",
+		"no route to host",
+		"i/o timeout",
+	} {
+		if strings.Contains(msg, pat) {
+			return true
+		}
+	}
+	return false
 }
 
 // ParseOpenConfigLLDPJSON parses OpenConfig /lldp JSON (json_ietf or json) into DeviceObservation.

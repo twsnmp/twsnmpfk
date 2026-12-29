@@ -23,6 +23,7 @@ type TopologyRunOptions struct {
 	UseActiveProbe bool
 	MaxConcurrency int
 	Timeout        time.Duration
+	OnProgress     func(topology.CollectionProgressEvent)
 }
 
 // DefaultTopologyRunOptions returns default options for multi-protocol topology collection.
@@ -189,6 +190,13 @@ func collectExistingMapState() ([]*datastore.NetworkEnt, []*datastore.NodeEnt, [
 // RunTopologyInference collects observations across all managed devices using SNMP/gNMI/SSH/Active
 // collectors and executes the pure-Go GraphEngine to produce scored, conflict-free links.
 func RunTopologyInference(ctx context.Context, opts TopologyRunOptions) (*topology.InferenceResult, error) {
+	res, _, err := RunTopologyInferenceWithDiagnostics(ctx, opts)
+	return res, err
+}
+
+// RunTopologyInferenceWithDiagnostics executes topology collection and inference while also returning
+// per-protocol collection diagnostics.
+func RunTopologyInferenceWithDiagnostics(ctx context.Context, opts TopologyRunOptions) (*topology.InferenceResult, []topology.CollectionDiagnostic, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -224,9 +232,19 @@ func RunTopologyInference(ctx context.Context, opts TopologyRunOptions) (*topolo
 	}
 
 	collectors := buildCollectors(opts)
-	observations := topology.CollectAll(ctx, targets, collectors, topology.RunnerConfig{
+	observations, diagnostics := topology.CollectAllWithDiagnostics(ctx, targets, collectors, topology.RunnerConfig{
 		MaxConcurrency: opts.MaxConcurrency,
+		OnProgress:     opts.OnProgress,
 	})
+
+	if opts.OnProgress != nil {
+		opts.OnProgress(topology.CollectionProgressEvent{
+			Phase:    "infer",
+			Protocol: "engine",
+			Status:   "running",
+			Message:  "Running topology inference...",
+		})
+	}
 
 	engine := topology.NewGraphEngine(topology.DefaultInferenceOptions())
 	result := engine.Infer(nets, nodes, existingLines, observations)
@@ -285,7 +303,7 @@ func RunTopologyInference(ctx context.Context, opts TopologyRunOptions) (*topolo
 	// Safely write back non-destructive identity/role/LAG metadata into datastore entities
 	persistEnrichedEntities(result)
 
-	return result, nil
+	return result, diagnostics, nil
 }
 
 func collectDarwinTracerouteObservations(ctx context.Context, isolated []topology.TargetDevice, maxHops int) []*topology.DeviceObservation {

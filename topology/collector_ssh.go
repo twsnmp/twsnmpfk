@@ -91,12 +91,19 @@ func (c *SSHCollector) Collect(ctx context.Context, target TargetDevice) (*Devic
 		LAGMembers:  make(map[int]int),
 	}
 
+	var fatalErr error
 	run := func(cmd string) (string, bool) {
-		if !IsAllowedReadOnlyCommand(cmd) {
+		if fatalErr != nil || !IsAllowedReadOnlyCommand(cmd) {
 			return "", false
 		}
 		out, err := c.ExecFunc(ctx, target, cmd)
-		if err != nil || strings.TrimSpace(out) == "" {
+		if err != nil {
+			if isFatalSSHError(err) {
+				fatalErr = err
+			}
+			return "", false
+		}
+		if strings.TrimSpace(out) == "" {
 			return "", false
 		}
 		return out, true
@@ -138,8 +145,8 @@ func (c *SSHCollector) Collect(ctx context.Context, target TargetDevice) (*Devic
 		if out, ok := run("ip -j route"); ok {
 			_ = ParseLinuxIPRouteJSON([]byte(out), obs)
 		}
-		// Fallback to Cisco CLI if Linux JSON commands produced no data
-		if len(obs.LLDPNeighbors) == 0 && len(obs.ARPNDPNeighbors) == 0 && len(obs.L3Neighbors) == 0 {
+		// Fallback to Cisco/Arista CLI if Linux JSON commands produced no data
+		if fatalErr == nil && len(obs.LLDPNeighbors) == 0 && len(obs.ARPNDPNeighbors) == 0 && len(obs.L3Neighbors) == 0 {
 			if out, ok := run("show lldp neighbors detail"); ok {
 				ParseCiscoLLDPNeighborsDetail(out, obs)
 			}
@@ -152,8 +159,38 @@ func (c *SSHCollector) Collect(ctx context.Context, target TargetDevice) (*Devic
 		}
 	}
 
+	if fatalErr != nil {
+		return nil, fatalErr
+	}
+
 	c.Cache.Set(cacheKey, obs)
 	return obs, nil
+}
+
+func isFatalSSHError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	for _, pat := range []string{
+		"connect failed",
+		"handshake failed",
+		"unable to authenticate",
+		"no ssh authentication",
+		"host key",
+		"invalid node ssh",
+		"connection refused",
+		"i/o timeout",
+		"no route to host",
+		"session failed",
+		"context deadline",
+		"keys are insecure",
+	} {
+		if strings.Contains(msg, pat) {
+			return true
+		}
+	}
+	return false
 }
 
 func detectSSHVendorHint(name string) string {

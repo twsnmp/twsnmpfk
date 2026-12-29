@@ -457,3 +457,37 @@ Et1       to-SW-CORE1        connected    in Po1     full    1G    EbraTestPhyPo
 		t.Errorf("expected SNMPCollector.CanCollect=false when SnmpMode=none")
 	}
 }
+
+func TestSSHCollectorAbortsOnAuthErrorAndDiagnostics(t *testing.T) {
+	calls := 0
+	sshCol := NewSSHCollector(func(_ context.Context, _ TargetDevice, _ string) (string, error) {
+		calls++
+		return "", context.DeadlineExceeded
+	}, nil)
+	_, err := sshCol.Collect(context.Background(), TargetDevice{IP: "10.0.0.1", SSHUser: "twsnmp"})
+	if err == nil {
+		t.Fatalf("expected error on fatal SSH error, got nil")
+	}
+	if calls != 1 {
+		t.Errorf("expected SSHCollector to abort after 1 fatal error, got %d calls", calls)
+	}
+
+	var events []CollectionProgressEvent
+	_, diags := CollectAllWithDiagnostics(
+		context.Background(),
+		[]TargetDevice{{ID: "n1", Name: "SW1", IP: "10.0.0.1", SSHUser: "twsnmp"}},
+		[]Collector{sshCol},
+		RunnerConfig{
+			MaxConcurrency: 1,
+			OnProgress: func(ev CollectionProgressEvent) {
+				events = append(events, ev)
+			},
+		},
+	)
+	if len(diags) != 1 || diags[0].Status != "error" || diags[0].Protocol != "ssh" {
+		t.Fatalf("expected 1 ssh error diagnostic, got %+v", diags)
+	}
+	if len(events) < 2 || events[0].Status != "running" || events[1].Status != "error" {
+		t.Errorf("expected running -> error progress events, got %+v", events)
+	}
+}

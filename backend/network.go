@@ -388,18 +388,39 @@ type FindNeighborNetworksAndLinesResp struct {
 	Lines           []NeighborLineEnt                `json:"Lines"`
 	VirtualSwitches []topology.VirtualSwitchProposal `json:"VirtualSwitches,omitempty"`
 	DuplicateNodes  []topology.DuplicateNodeProposal `json:"DuplicateNodes,omitempty"`
+	Diagnostics     []topology.CollectionDiagnostic  `json:"Diagnostics,omitempty"`
 }
 
 // FindNeighborNetworksAndLines 接続可能なLineと隣接する未登録のネットワークを検索する
 func FindNeighborNetworksAndLines(n *datastore.NetworkEnt) FindNeighborNetworksAndLinesResp {
-	res, err := FindTopologyForNetwork(n)
-	if err != nil || res == nil {
+	return FindNeighborNetworksAndLinesWithProgress(n, nil)
+}
+
+// FindNeighborNetworksAndLinesWithProgress searches neighbor networks/lines while streaming progress events.
+func FindNeighborNetworksAndLinesWithProgress(n *datastore.NetworkEnt, onProgress func(topology.CollectionProgressEvent)) FindNeighborNetworksAndLinesResp {
+	res, err := FindTopologyForNetworkWithProgress(n, onProgress)
+	if res != nil {
+		return *res
+	}
+	if err != nil {
 		return FindNeighborNetworksAndLinesResp{
 			Networks: []datastore.NetworkEnt{},
 			Lines:    []NeighborLineEnt{},
+			Diagnostics: []topology.CollectionDiagnostic{
+				{
+					TargetName: n.Name,
+					TargetIP:   n.IP,
+					Protocol:   "engine",
+					Status:     "error",
+					Message:    err.Error(),
+				},
+			},
 		}
 	}
-	return *res
+	return FindNeighborNetworksAndLinesResp{
+		Networks: []datastore.NetworkEnt{},
+		Lines:    []NeighborLineEnt{},
+	}
 }
 
 func checkNetworkPortState(n *datastore.NetworkEnt) {
