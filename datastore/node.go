@@ -26,6 +26,7 @@ type NodeEnt struct {
 	Community    string   `json:"Community"`
 	User         string   `json:"User"`
 	SSHUser      string   `json:"SSHUser"`
+	SSHPassword  string   `json:"SSHPassword,omitempty"`
 	Password     string   `json:"Password"`
 	GNMIPort     string   `json:"GNMIPort"`
 	GNMIEncoding string   `json:"GNMIEncoding"`
@@ -57,6 +58,9 @@ func loadMapData() error {
 		_ = b.ForEach(func(k, v []byte) error {
 			var n NodeEnt
 			if err := json.Unmarshal(v, &n); err == nil {
+				if n.SSHUser != "" && n.SSHPassword == "" && n.Password != "" {
+					n.SSHPassword = n.Password
+				}
 				nodes.Store(n.ID, &n)
 			}
 			return nil

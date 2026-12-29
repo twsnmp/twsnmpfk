@@ -6,6 +6,7 @@
     Label,
     Input,
     Checkbox,
+    Toggle,
     GradientButton,
     Spinner,
     Badge,
@@ -34,14 +35,119 @@
   let selectedCount = 0;
   let toltalPorts = 8;
 
+  let enableSnmp = true;
+  let enableSsh = false;
+  let enableGnmi = false;
+  let showSnmpPassword = false;
+  let showSshPassword = false;
+  let showGnmiPassword = false;
+
+  const baseSnmpModes = snmpModeList.filter((m) => m.value !== "none");
+  const baseGnmiEncodings = [
+    { name: "JSON_IETF", value: "json_ietf" },
+    { name: "JSON", value: "json" },
+    { name: "PROTO", value: "proto" },
+    { name: "BYTES", value: "bytes" },
+    { name: "ASCII", value: "ascii" },
+  ];
+
+  $: snmpModeOptions =
+    network?.SnmpMode === "v1"
+      ? [{ name: "SNMPv1", value: "v1" }, ...baseSnmpModes]
+      : baseSnmpModes;
+
+  $: gnmiEncodingOptions =
+    network?.GNMIEncoding && !baseGnmiEncodings.some((e) => e.value === network.GNMIEncoding)
+      ? [{ name: network.GNMIEncoding, value: network.GNMIEncoding }, ...baseGnmiEncodings]
+      : baseGnmiEncodings;
+
   const dispatch = createEventDispatcher();
 
+  const onToggleSnmp = () => {
+    if (!network) return;
+    if (enableSnmp) {
+      if (!network.SnmpMode || network.SnmpMode === "none") {
+        network.SnmpMode = "v2c";
+      }
+      if ((network.SnmpMode === "v1" || network.SnmpMode === "v2c") && !network.Community) {
+        network.Community = "public";
+      }
+    }
+  };
+
+  const onToggleGnmi = () => {
+    if (!network) return;
+    if (enableGnmi) {
+      if (!network.GNMIPort) {
+        network.GNMIPort = "6030";
+      }
+      if (!network.GNMIEncoding) {
+        network.GNMIEncoding = "json_ietf";
+      }
+    }
+  };
+
+  const applyProtocolSettings = () => {
+    if (!network) return;
+    if (!enableSnmp) {
+      network.SnmpMode = "none";
+      network.Community = "";
+      network.User = "";
+      network.Password = "";
+      network.SnmpPort = 0;
+    } else {
+      if (!network.SnmpMode || network.SnmpMode === "none") {
+        network.SnmpMode = "v2c";
+      }
+      network.SnmpPort = Number(network.SnmpPort) || 0;
+      if (network.SnmpMode === "v1" || network.SnmpMode === "v2c") {
+        network.User = "";
+        network.Password = "";
+      } else {
+        network.Community = "";
+      }
+    }
+    if (!enableSsh) {
+      network.SSHUser = "";
+      network.SSHPassword = "";
+      network.PublicKey = "";
+    }
+    if (!enableGnmi) {
+      network.GNMIPort = "";
+      network.GNMIEncoding = "";
+      network.GNMIUser = "";
+      network.GNMIPassword = "";
+    }
+  };
+
+  const initProtocolFlags = (n: any) => {
+    const rawSnmpMode = n.SnmpMode || "";
+    enableSnmp =
+      (rawSnmpMode !== "" && rawSnmpMode !== "none") ||
+      (rawSnmpMode === "" && Boolean(n.Community || n.User));
+    if (enableSnmp && (!n.SnmpMode || n.SnmpMode === "none")) {
+      n.SnmpMode = "v2c";
+    }
+    enableSsh = Boolean(n.SSHUser || n.SSHPassword || n.PublicKey);
+    enableGnmi = Boolean(
+      n.GNMIUser || n.GNMIPassword || n.GNMIPort || n.GNMIEncoding
+    );
+    if (enableGnmi && !n.GNMIEncoding) {
+      n.GNMIEncoding = "json_ietf";
+    }
+  };
+
   const onOpen = async () => {
+    showSnmpPassword = false;
+    showSshPassword = false;
+    showGnmiPassword = false;
     if (template) {
       network = template;
+      initProtocolFlags(network);
     } else if (id) {
       network = await GetNetwork(id);
       toltalPorts = network.Ports.length;
+      initProtocolFlags(network);
     } else {
       network = {
         ID: "",
@@ -69,9 +175,9 @@
         Ports: [],
         SnmpPort: 0,
       };
-    }
-    if (!network.SnmpMode) {
-      network.SnmpMode = "v2c";
+      enableSnmp = true;
+      enableSsh = false;
+      enableGnmi = false;
     }
     showTable();
   };
@@ -104,8 +210,9 @@
   const save = async () => {
     if (network.Unmanaged) {
       updateUnmanagedNetworkPort()
+    } else {
+      applyProtocolSettings();
     }
-    network.SnmpPort = Number(network.SnmpPort);
     const r = await UpdateNetwork(network);
     if (r) {
       close();
@@ -262,6 +369,9 @@
     showTable();
   };
   const reSearch = () => {
+    if (!network.Unmanaged) {
+      applyProtocolSettings();
+    }
     network.Error = "";
     network.Ports = [];
     network.LLDP = false;
@@ -397,76 +507,174 @@
             >{$_("Network.ArpWatch")}</Checkbox
           >
         </div>
-        <div class="grid gap-4 md:grid-cols-4">
-          <Label class="space-y-2 text-xs">
-            <span> {$_("Node.SNMPMode")} </span>
-            <Select
-              items={snmpModeList}
-              bind:value={network.SnmpMode}
-              placeholder={$_("Node.SelectSnmpMode")}
-              classes={{ select: "h-9 py-1 text-xs" }}
-            />
-          </Label>
-          {#if network.SnmpMode == "v1" || network.SnmpMode == "v2c"}
-            <Label class="space-y-2 text-xs">
-              <span>SNMP Community</span>
-              <Input
-                class="h-9 text-xs"
-                bind:value={network.Community}
-                placeholder="public"
-                size="sm"
-              />
-            </Label>
-            <div></div>
-          {:else if network.SnmpMode != "none"}
-            <Label class="space-y-2 text-xs">
-              <span>SNMP{$_("Node.User")}</span>
-              <Input class="h-9 text-xs" bind:value={network.User} size="sm" />
-            </Label>
-            <Label class="space-y-2 text-xs">
-              <span>SNMP{$_("Node.Password")}</span>
-              <Input class="h-9 text-xs" type="password" bind:value={network.Password} size="sm" />
-            </Label>
-          {:else}
-            <div></div>
-            <div></div>
+        <!-- SNMP Card -->
+        <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/40 p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
+              <Icon path={icons.mdiShieldCheck} size={0.85} class="text-cyan-600 dark:text-cyan-400" />
+              <span>SNMP</span>
+            </div>
+            <Toggle bind:checked={enableSnmp} onchange={onToggleSnmp} class="text-xs">
+              <span class="text-xs {enableSnmp ? 'text-cyan-600 dark:text-cyan-400 font-medium' : 'text-gray-400'}">
+                {enableSnmp ? $_("Node.Enabled") : $_("Node.Disabled")}
+              </span>
+            </Toggle>
+          </div>
+          {#if enableSnmp}
+            <div class="grid gap-3 md:grid-cols-4 pt-1 border-t border-gray-200 dark:border-gray-700">
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.SNMPMode")}</span>
+                <Select
+                  items={snmpModeOptions}
+                  bind:value={network.SnmpMode}
+                  placeholder={$_("Node.SelectSnmpMode")}
+                  classes={{ select: "h-9 py-1 text-xs" }}
+                />
+              </Label>
+              {#if network.SnmpMode == "v1" || network.SnmpMode == "v2c"}
+                <Label class="space-y-1.5 text-xs md:col-span-2">
+                  <span>SNMP Community</span>
+                  <Input
+                    class="h-9 text-xs"
+                    bind:value={network.Community}
+                    placeholder="public"
+                    size="sm"
+                  />
+                </Label>
+              {:else}
+                <Label class="space-y-1.5 text-xs">
+                  <span>{$_("Node.SnmpUser")}</span>
+                  <Input class="h-9 text-xs" bind:value={network.User} autocomplete="off" size="sm" />
+                </Label>
+                <Label class="space-y-1.5 text-xs">
+                  <span>{$_("Node.SnmpPassword")}</span>
+                  <div class="relative">
+                    <Input
+                      class="h-9 text-xs pr-8"
+                      type={showSnmpPassword ? "text" : "password"}
+                      bind:value={network.Password}
+                      autocomplete="new-password"
+                      size="sm"
+                    />
+                    <button
+                      type="button"
+                      class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                      onclick={() => (showSnmpPassword = !showSnmpPassword)}
+                      tabindex="-1"
+                    >
+                      <Icon path={showSnmpPassword ? icons.mdiEyeOff : icons.mdiEye} size={0.75} />
+                    </button>
+                  </div>
+                </Label>
+              {/if}
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.SnmpPort")}</span>
+                <Input class="h-9 text-xs" type="number" min="0" max="65535" bind:value={network.SnmpPort} placeholder="161" size="sm" />
+              </Label>
+            </div>
           {/if}
-          <Label class="space-y-2 text-xs">
-            <span>{$_("Node.SnmpPort")}</span>
-            <Input class="h-9 text-xs" type="number" min="0" max="65535" bind:value={network.SnmpPort} placeholder="161" size="sm" />
-          </Label>
         </div>
-        <div class="grid gap-4 md:grid-cols-4">
-          <Label class="space-y-2 text-xs">
-            <span>gNMI Port</span>
-            <Input class="h-9 text-xs" bind:value={network.GNMIPort} placeholder="6030" size="sm" />
-          </Label>
-          <Label class="space-y-2 text-xs">
-            <span>gNMI Encoding</span>
-            <Input class="h-9 text-xs" bind:value={network.GNMIEncoding} placeholder="json_ietf" size="sm" />
-          </Label>
-          <Label class="space-y-2 text-xs">
-            <span>{$_("Node.GNMIUser")}</span>
-            <Input class="h-9 text-xs" bind:value={network.GNMIUser} size="sm" />
-          </Label>
-          <Label class="space-y-2 text-xs">
-            <span>{$_("Node.GNMIPassword")}</span>
-            <Input class="h-9 text-xs" type="password" bind:value={network.GNMIPassword} size="sm" />
-          </Label>
+
+        <!-- SSH Card -->
+        <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/40 p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
+              <Icon path={icons.mdiConsole} size={0.85} class="text-cyan-600 dark:text-cyan-400" />
+              <span>SSH</span>
+            </div>
+            <Toggle bind:checked={enableSsh} class="text-xs">
+              <span class="text-xs {enableSsh ? 'text-cyan-600 dark:text-cyan-400 font-medium' : 'text-gray-400'}">
+                {enableSsh ? $_("Node.Enabled") : $_("Node.Disabled")}
+              </span>
+            </Toggle>
+          </div>
+          {#if enableSsh}
+            <div class="grid gap-3 md:grid-cols-3 pt-1 border-t border-gray-200 dark:border-gray-700">
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.SSHUser")}</span>
+                <Input class="h-9 text-xs" bind:value={network.SSHUser} autocomplete="off" size="sm" />
+              </Label>
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.SSHPassword")}</span>
+                <div class="relative">
+                  <Input
+                    class="h-9 text-xs pr-8"
+                    type={showSshPassword ? "text" : "password"}
+                    bind:value={network.SSHPassword}
+                    autocomplete="new-password"
+                    size="sm"
+                  />
+                  <button
+                    type="button"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    onclick={() => (showSshPassword = !showSshPassword)}
+                    tabindex="-1"
+                  >
+                    <Icon path={showSshPassword ? icons.mdiEyeOff : icons.mdiEye} size={0.75} />
+                  </button>
+                </div>
+              </Label>
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.PublicKey")}</span>
+                <Input class="h-9 text-xs" bind:value={network.PublicKey} size="sm" />
+              </Label>
+            </div>
+          {/if}
         </div>
-        <div class="grid gap-4 md:grid-cols-3">
-          <Label class="space-y-2 text-xs">
-            <span>SSH{$_("Node.User")}</span>
-            <Input class="h-9 text-xs" bind:value={network.SSHUser} size="sm" />
-          </Label>
-          <Label class="space-y-2 text-xs">
-            <span>SSH{$_("Node.Password")}</span>
-            <Input class="h-9 text-xs" type="password" bind:value={network.SSHPassword} size="sm" />
-          </Label>
-          <Label class="space-y-2 text-xs">
-            <span>{$_("Node.PublicKey")}</span>
-            <Input class="h-9 text-xs" bind:value={network.PublicKey} size="sm" />
-          </Label>
+
+        <!-- gNMI Card -->
+        <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/40 p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
+              <Icon path={icons.mdiSwapHorizontal} size={0.85} class="text-cyan-600 dark:text-cyan-400" />
+              <span>gNMI</span>
+            </div>
+            <Toggle bind:checked={enableGnmi} onchange={onToggleGnmi} class="text-xs">
+              <span class="text-xs {enableGnmi ? 'text-cyan-600 dark:text-cyan-400 font-medium' : 'text-gray-400'}">
+                {enableGnmi ? $_("Node.Enabled") : $_("Node.Disabled")}
+              </span>
+            </Toggle>
+          </div>
+          {#if enableGnmi}
+            <div class="grid gap-3 md:grid-cols-4 pt-1 border-t border-gray-200 dark:border-gray-700">
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.GNMIPort")}</span>
+                <Input class="h-9 text-xs" bind:value={network.GNMIPort} placeholder="6030" size="sm" />
+              </Label>
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.GNMIEncoding")}</span>
+                <Select
+                  items={gnmiEncodingOptions}
+                  bind:value={network.GNMIEncoding}
+                  classes={{ select: "h-9 py-1 text-xs" }}
+                />
+              </Label>
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.GNMIUser")}</span>
+                <Input class="h-9 text-xs" bind:value={network.GNMIUser} autocomplete="off" size="sm" />
+              </Label>
+              <Label class="space-y-1.5 text-xs">
+                <span>{$_("Node.GNMIPassword")}</span>
+                <div class="relative">
+                  <Input
+                    class="h-9 text-xs pr-8"
+                    type={showGnmiPassword ? "text" : "password"}
+                    bind:value={network.GNMIPassword}
+                    autocomplete="new-password"
+                    size="sm"
+                  />
+                  <button
+                    type="button"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    onclick={() => (showGnmiPassword = !showGnmiPassword)}
+                    tabindex="-1"
+                  >
+                    <Icon path={showGnmiPassword ? icons.mdiEyeOff : icons.mdiEye} size={0.75} />
+                  </button>
+                </div>
+              </Label>
+            </div>
+          {/if}
         </div>
       {/if}
       <div class="grid gap-2 md:grid-cols-2">

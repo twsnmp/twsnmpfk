@@ -71,6 +71,7 @@ func (a *App) UpdateNode(nu datastore.NodeEnt) bool {
 	n.Community = nu.Community
 	n.User = nu.User
 	n.SSHUser = nu.SSHUser
+	n.SSHPassword = nu.SSHPassword
 	n.Password = nu.Password
 	n.GNMIUser = nu.GNMIUser
 	n.GNMIPassword = nu.GNMIPassword
@@ -132,6 +133,7 @@ func (a *App) CopyNode(id string) bool {
 	n.Community = ns.Community
 	n.User = ns.User
 	n.SSHUser = ns.SSHUser
+	n.SSHPassword = ns.SSHPassword
 	n.Password = ns.Password
 	n.GNMIUser = ns.GNMIUser
 	n.GNMIPassword = ns.GNMIPassword

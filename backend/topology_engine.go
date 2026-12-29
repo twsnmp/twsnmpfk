@@ -69,8 +69,12 @@ func BuildTargetDeviceFromNetwork(n *datastore.NetworkEnt) topology.TargetDevice
 			if t.SSHUser == "" {
 				t.SSHUser = nd.SSHUser
 			}
-			if t.SSHPassword == "" && t.Password == "" {
-				t.SSHPassword = nd.Password
+			if t.SSHPassword == "" {
+				if nd.SSHPassword != "" {
+					t.SSHPassword = nd.SSHPassword
+				} else if t.Password == "" {
+					t.SSHPassword = nd.Password
+				}
 			}
 			if t.PublicKey == "" {
 				t.PublicKey = nd.PublicKey
@@ -112,6 +116,7 @@ func BuildTargetDeviceFromNode(n *datastore.NodeEnt) topology.TargetDevice {
 		User:         n.User,
 		Password:     n.Password,
 		SSHUser:      n.SSHUser,
+		SSHPassword:  n.SSHPassword,
 		PublicKey:    n.PublicKey,
 		GNMIPort:     n.GNMIPort,
 		GNMIEncoding: n.GNMIEncoding,
@@ -134,13 +139,14 @@ func buildCollectors(opts TopologyRunOptions) []topology.Collector {
 				pw = target.Password
 			}
 			node := &datastore.NodeEnt{
-				ID:        target.ID,
-				Name:      target.Name,
-				IP:        target.IP,
-				User:      target.User,
-				SSHUser:   target.SSHUser,
-				Password:  pw,
-				PublicKey: target.PublicKey,
+				ID:          target.ID,
+				Name:        target.Name,
+				IP:          target.IP,
+				User:        target.User,
+				SSHUser:     target.SSHUser,
+				SSHPassword: pw,
+				Password:    pw,
+				PublicKey:   target.PublicKey,
 			}
 			res := ExecuteSSHCommand(ctx, node, cmd, 22, 10)
 			if !res.OK {

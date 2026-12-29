@@ -20,6 +20,10 @@ func doPollingSnmp(pe *datastore.PollingEnt) {
 	if n == nil {
 		return
 	}
+	if n.SnmpMode == "none" {
+		setPollingError("snmp", pe, fmt.Errorf("snmp is disabled"))
+		return
+	}
 	port := uint16(n.SnmpPort)
 	if port == 0 {
 		port = 161

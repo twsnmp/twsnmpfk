@@ -1738,6 +1738,7 @@ export namespace datastore {
 	    Community: string;
 	    User: string;
 	    SSHUser: string;
+	    SSHPassword?: string;
 	    Password: string;
 	    GNMIPort: string;
 	    GNMIEncoding: string;
@@ -1777,6 +1778,7 @@ export namespace datastore {
 	        this.Community = source["Community"];
 	        this.User = source["User"];
 	        this.SSHUser = source["SSHUser"];
+	        this.SSHPassword = source["SSHPassword"];
 	        this.Password = source["Password"];
 	        this.GNMIPort = source["GNMIPort"];
 	        this.GNMIEncoding = source["GNMIEncoding"];

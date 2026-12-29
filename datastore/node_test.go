@@ -62,3 +62,64 @@ func TestNodeImage(t *testing.T) {
 		t.Errorf("expected image to be deleted when node deleted, got %s", img)
 	}
 }
+
+func TestNodeSSHPasswordMigration(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	td, err := os.MkdirTemp("", "twsnmpfk_node_ssh_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(td)
+
+	wg := &sync.WaitGroup{}
+	Init(ctx, td, wg)
+	defer CloseDB()
+
+	legacyNode := &NodeEnt{
+		Name:     "Legacy SSH Node",
+		IP:       "192.168.1.20",
+		SnmpMode: "v2c",
+		SSHUser:  "ops",
+		Password: "legacy-password",
+	}
+	if err := AddNode(legacyNode); err != nil {
+		t.Fatalf("AddNode legacy failed: %v", err)
+	}
+
+	independentNode := &NodeEnt{
+		Name:        "Independent Node",
+		IP:          "192.168.1.21",
+		SnmpMode:    "v3authpriv",
+		User:        "snmp-user",
+		Password:    "snmp-password",
+		SSHUser:     "ssh-user",
+		SSHPassword: "ssh-password",
+	}
+	if err := AddNode(independentNode); err != nil {
+		t.Fatalf("AddNode independent failed: %v", err)
+	}
+
+	// Reload from bbolt into memory
+	nodes.Delete(legacyNode.ID)
+	nodes.Delete(independentNode.ID)
+	if err := loadMapData(); err != nil {
+		t.Fatalf("loadMapData failed: %v", err)
+	}
+
+	gotLegacy := GetNode(legacyNode.ID)
+	if gotLegacy == nil {
+		t.Fatalf("legacy node not loaded")
+	}
+	if gotLegacy.SSHPassword != "legacy-password" {
+		t.Errorf("expected legacy SSHPassword to inherit Password, got %q", gotLegacy.SSHPassword)
+	}
+
+	gotInd := GetNode(independentNode.ID)
+	if gotInd == nil {
+		t.Fatalf("independent node not loaded")
+	}
+	if gotInd.Password != "snmp-password" || gotInd.SSHPassword != "ssh-password" {
+		t.Errorf("expected independent passwords preserved, got Password=%q SSHPassword=%q", gotInd.Password, gotInd.SSHPassword)
+	}
+}

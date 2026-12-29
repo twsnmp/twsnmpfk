@@ -106,8 +106,12 @@ func sshConnectToHost(pe *datastore.PollingEnt, port string) (*ssh.Client, *ssh.
 		Timeout: time.Duration(pe.Timeout) * time.Second,
 	}
 	sshConfig.Auth = append(sshConfig.Auth, ssh.PublicKeys(signer))
-	if n.Password != "" {
-		sshConfig.Auth = append(sshConfig.Auth, ssh.Password(n.Password))
+	pw := n.SSHPassword
+	if pw == "" {
+		pw = n.Password
+	}
+	if pw != "" {
+		sshConfig.Auth = append(sshConfig.Auth, ssh.Password(pw))
 	}
 	if n.PublicKey != "" {
 		pubkey, _, _, _, err := ssh.ParseAuthorizedKey([]byte(n.PublicKey))

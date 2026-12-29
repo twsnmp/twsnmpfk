@@ -3,6 +3,9 @@ package backend
 import (
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/twsnmp/twsnmpfk/datastore"
 )
 
 func TestHashContentAndComputeLineDiff(t *testing.T) {
@@ -25,5 +28,43 @@ func TestHashContentAndComputeLineDiff(t *testing.T) {
 	emptyDiff := ComputeLineDiff("same\nlines", "same\nlines")
 	if emptyDiff != "" {
 		t.Fatalf("expected empty diff for identical texts, got %q", emptyDiff)
+	}
+}
+
+func TestResolveSSHConfigPasswordPriority(t *testing.T) {
+	// Independent SSHPassword should succeed even when SNMP Password is empty
+	n1 := &datastore.NodeEnt{
+		Name:        "n1",
+		IP:          "192.168.1.30",
+		SSHUser:     "sshadmin",
+		SSHPassword: "ssh-only-secret",
+	}
+	cfg1, err := ResolveSSHConfig(n1, 5*time.Second)
+	if err != nil {
+		t.Fatalf("ResolveSSHConfig with SSHPassword failed: %v", err)
+	}
+	if cfg1.User != "sshadmin" {
+		t.Errorf("expected user sshadmin, got %q", cfg1.User)
+	}
+	if len(cfg1.Auth) == 0 {
+		t.Errorf("expected at least one auth method for SSHPassword")
+	}
+
+	// Legacy node with only Password set should fall back to Password
+	n2 := &datastore.NodeEnt{
+		Name:     "n2",
+		IP:       "192.168.1.31",
+		SSHUser:  "legacyadmin",
+		Password: "legacy-secret",
+	}
+	cfg2, err := ResolveSSHConfig(n2, 5*time.Second)
+	if err != nil {
+		t.Fatalf("ResolveSSHConfig with legacy Password failed: %v", err)
+	}
+	if cfg2.User != "legacyadmin" {
+		t.Errorf("expected user legacyadmin, got %q", cfg2.User)
+	}
+	if len(cfg2.Auth) == 0 {
+		t.Errorf("expected at least one auth method for legacy Password fallback")
 	}
 }

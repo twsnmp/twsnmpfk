@@ -62,3 +62,25 @@ func TestGetSNMPAgentForNetwork(t *testing.T) {
 		t.Error("expected nil agent for v3 with empty user")
 	}
 }
+
+func TestGetSNMPAgentNoneDisabled(t *testing.T) {
+	disabledNode := &datastore.NodeEnt{
+		IP:        "192.168.1.10",
+		SnmpMode:  "none",
+		Community: "public",
+		User:      "admin",
+		Password:  "secret",
+	}
+	if GetSNMPAgent(disabledNode) != nil {
+		t.Error("expected nil agent when node SnmpMode is none")
+	}
+
+	disabledNet := &datastore.NetworkEnt{
+		IP:        "192.168.1.11",
+		SnmpMode:  "none",
+		Community: "public",
+	}
+	if getSNMPAgentForNetwork(disabledNet) != nil {
+		t.Error("expected nil agent when network SnmpMode is none")
+	}
+}

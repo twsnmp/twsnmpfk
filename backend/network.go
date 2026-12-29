@@ -505,13 +505,14 @@ func checkNetworkPortStateByGNMIOrSSH(n *datastore.NetworkEnt) bool {
 			pw = target.Password
 		}
 		node := &datastore.NodeEnt{
-			ID:        target.ID,
-			Name:      target.Name,
-			IP:        target.IP,
-			User:      target.User,
-			SSHUser:   target.SSHUser,
-			Password:  pw,
-			PublicKey: target.PublicKey,
+			ID:          target.ID,
+			Name:        target.Name,
+			IP:          target.IP,
+			User:        target.User,
+			SSHUser:     target.SSHUser,
+			SSHPassword: pw,
+			Password:    pw,
+			PublicKey:   target.PublicKey,
 		}
 		res := ExecuteSSHCommand(ctx, node, "show interfaces status", 22, 10)
 		if res.OK {

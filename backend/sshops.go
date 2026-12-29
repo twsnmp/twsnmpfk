@@ -47,8 +47,11 @@ func ResolveSSHConfig(node *datastore.NodeEnt, timeout time.Duration) (*ssh.Clie
 			auth = append(auth, ssh.PublicKeys(signer))
 		}
 	}
-	if node.Password != "" {
-		pw := node.Password
+	pw := node.SSHPassword
+	if pw == "" {
+		pw = node.Password
+	}
+	if pw != "" {
 		auth = append(auth,
 			ssh.Password(pw),
 			ssh.KeyboardInteractive(func(_, _ string, questions []string, _ []bool) ([]string, error) {

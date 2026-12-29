@@ -121,6 +121,9 @@ func getSNMPAgent(nodeID string) (*gosnmp.GoSNMP, error) {
 			SnmpPort:  nt.SnmpPort,
 		}
 	}
+	if n.SnmpMode == "none" {
+		return nil, fmt.Errorf("snmp is disabled")
+	}
 	port := uint16(n.SnmpPort)
 	if port == 0 {
 		port = 161

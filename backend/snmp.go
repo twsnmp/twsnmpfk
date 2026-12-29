@@ -554,6 +554,9 @@ func GetSNMPAgent(n *datastore.NodeEnt) *gosnmp.GoSNMP {
 }
 
 func getSNMPAgent(n *datastore.NodeEnt) *gosnmp.GoSNMP {
+	if n.SnmpMode == "none" {
+		return nil
+	}
 	if strings.HasPrefix(n.SnmpMode, "v3") {
 		if n.User == "" {
 			return nil
