@@ -7,12 +7,22 @@ import (
 	"strings"
 )
 
+// SeedProgress reports real-time BFS traversal progress during ExploreFromSeeds.
+type SeedProgress struct {
+	Queued    int    // Number of remaining IPs in the BFS queue
+	Processed int    // Number of IPs popped for probing so far
+	Found     int    // Number of reachable nodes added to results
+	Depth     int    // Current hop depth being probed
+	CurrentIP string // Current IP being probed
+}
+
 // SeedConfig configures recursive BFS discovery starting from seed IPs.
 type SeedConfig struct {
 	SeedIPs      []string
 	MaxDepth     int
 	MaxNodes     int
 	AllowedCIDRs []string // empty defaults to RFC1918 private ranges + link-local
+	OnProgress   func(SeedProgress)
 }
 
 // SeedHopResult represents one discovered host during seed traversal.
@@ -145,12 +155,28 @@ func ExploreFromSeeds(ctx context.Context, cfg SeedConfig, probe SeedProbeFunc) 
 	}
 
 	var results []SeedHopResult
+	processed := 0
+	emitProgress := func(depth int, currentIP string) {
+		if cfg.OnProgress != nil {
+			cfg.OnProgress(SeedProgress{
+				Queued:    len(queue),
+				Processed: processed,
+				Found:     len(results),
+				Depth:     depth,
+				CurrentIP: currentIP,
+			})
+		}
+	}
+	emitProgress(0, "")
+
 	for len(queue) > 0 && len(results) < maxNodes {
 		if ctx != nil && ctx.Err() != nil {
 			break
 		}
 		curr := queue[0]
 		queue = queue[1:]
+		processed++
+		emitProgress(curr.depth, curr.ip)
 
 		obs, extraNext, err := probe(ctx, curr.ip, curr.depth)
 		if err != nil && obs == nil {
@@ -175,6 +201,7 @@ func ExploreFromSeeds(ctx context.Context, cfg SeedConfig, probe SeedProbeFunc) 
 		}
 
 		if curr.depth >= maxDepth {
+			emitProgress(curr.depth, curr.ip)
 			continue
 		}
 
@@ -219,6 +246,7 @@ func ExploreFromSeeds(ctx context.Context, cfg SeedConfig, probe SeedProbeFunc) 
 				parentIP: curr.ip,
 			})
 		}
+		emitProgress(curr.depth, curr.ip)
 	}
 
 	return results

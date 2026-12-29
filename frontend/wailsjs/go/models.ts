@@ -2381,6 +2381,8 @@ export namespace discover {
 	
 	export class DiscoverStat {
 	    Running: boolean;
+	    Mode: string;
+	    Phase: string;
 	    Total: number;
 	    Sent: number;
 	    Found: number;
@@ -2392,6 +2394,9 @@ export namespace discover {
 	    RDP: number;
 	    LDAP: number;
 	    Wait: number;
+	    Depth: number;
+	    MaxDepth: number;
+	    MaxNodes: number;
 	    StartTime: number;
 	    Now: number;
 	
@@ -2402,6 +2407,8 @@ export namespace discover {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.Running = source["Running"];
+	        this.Mode = source["Mode"];
+	        this.Phase = source["Phase"];
 	        this.Total = source["Total"];
 	        this.Sent = source["Sent"];
 	        this.Found = source["Found"];
@@ -2413,6 +2420,9 @@ export namespace discover {
 	        this.RDP = source["RDP"];
 	        this.LDAP = source["LDAP"];
 	        this.Wait = source["Wait"];
+	        this.Depth = source["Depth"];
+	        this.MaxDepth = source["MaxDepth"];
+	        this.MaxNodes = source["MaxNodes"];
 	        this.StartTime = source["StartTime"];
 	        this.Now = source["Now"];
 	    }

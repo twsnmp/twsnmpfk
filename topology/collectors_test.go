@@ -255,6 +255,49 @@ func TestSeedSkipsVisitedSecondaryIPs(t *testing.T) {
 	}
 }
 
+func TestExploreFromSeedsOnProgress(t *testing.T) {
+	var snapshots []SeedProgress
+	results := ExploreFromSeeds(context.Background(), SeedConfig{
+		SeedIPs:  []string{"192.168.1.1"},
+		MaxDepth: 2,
+		MaxNodes: 10,
+		OnProgress: func(p SeedProgress) {
+			snapshots = append(snapshots, p)
+		},
+	}, func(_ context.Context, ip string, _ int) (*DeviceObservation, []string, error) {
+		if ip == "192.168.1.1" {
+			return &DeviceObservation{
+				TargetIP:     ip,
+				NextHopSeeds: []string{"192.168.1.2", "192.168.1.3"},
+			}, nil, nil
+		}
+		return &DeviceObservation{TargetIP: ip}, nil, nil
+	})
+	if len(results) != 3 {
+		t.Fatalf("expected 3 results, got %d", len(results))
+	}
+	if len(snapshots) < 4 {
+		t.Fatalf("expected at least 4 progress snapshots, got %d", len(snapshots))
+	}
+	first := snapshots[0]
+	if first.Queued != 1 || first.Processed != 0 {
+		t.Errorf("unexpected initial progress: %+v", first)
+	}
+	sawExpandedQueue := false
+	for _, s := range snapshots {
+		if s.Queued == 2 && s.Processed == 1 {
+			sawExpandedQueue = true
+		}
+	}
+	if !sawExpandedQueue {
+		t.Errorf("expected to observe queue expansion (Queued=2, Processed=1), snapshots=%+v", snapshots)
+	}
+	last := snapshots[len(snapshots)-1]
+	if last.Queued != 0 || last.Processed != 3 || last.Found != 3 || last.Depth != 1 {
+		t.Errorf("unexpected final progress: %+v", last)
+	}
+}
+
 func TestAristaOpenConfigJSONIETF(t *testing.T) {
 	obs := &DeviceObservation{TargetIP: "10.100.10.13", LAGMembers: make(map[int]int)}
 

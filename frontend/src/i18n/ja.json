@@ -589,7 +589,16 @@
     "SnmpMode": "SNMPモード",
     "Delete": "削除",
     "MoveUp": "上へ",
-    "MoveDown": "下へ"
+    "MoveDown": "下へ",
+    "SeedTotal": "待ち/探索済/候補:",
+    "PhaseProbing": "ローカルサービス探索中...",
+    "PhaseScanning": "スキャン中...",
+    "PhaseWaiting": "応答待ち中...",
+    "PhaseConnecting": "ライン自動接続中...",
+    "PhaseLayouting": "自動レイアウト中...",
+    "PhaseDone": "完了",
+    "Hop": "ホップ",
+    "MaxLimit": "上限"
   },
   "EventLog": {
     "Level": "レベル",

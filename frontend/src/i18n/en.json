@@ -605,7 +605,16 @@
     "SnmpMode": "SNMP Mode",
     "Delete": "Delete",
     "MoveUp": "Move Up",
-    "MoveDown": "Move Down"
+    "MoveDown": "Move Down",
+    "SeedTotal": "Queue/Checked/Candidates:",
+    "PhaseProbing": "Probing local services...",
+    "PhaseScanning": "Scanning...",
+    "PhaseWaiting": "Waiting for responses...",
+    "PhaseConnecting": "Auto-connecting lines...",
+    "PhaseLayouting": "Optimizing layout...",
+    "PhaseDone": "Completed",
+    "Hop": "Hop",
+    "MaxLimit": "Max"
   },
   "EventLog": {
     "Event": "Event",

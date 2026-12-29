@@ -44,16 +44,43 @@
     SnmpPassword: "",
   };
 
+  const getPhaseLabel = (phase: string): string => {
+    switch (phase) {
+      case "probing":
+        return $_("Discover.PhaseProbing");
+      case "scanning":
+        return $_("Discover.PhaseScanning");
+      case "waiting":
+        return $_("Discover.PhaseWaiting");
+      case "connecting":
+        return $_("Discover.PhaseConnecting");
+      case "layouting":
+        return $_("Discover.PhaseLayouting");
+      case "done":
+        return $_("Discover.PhaseDone");
+      default:
+        return "";
+    }
+  };
+
+  const formatPercent = (num: number, denom: number): string => {
+    if (!denom || denom <= 0) return "0";
+    return Math.min(100, (100 * num) / denom).toFixed(2);
+  };
+
   const updateDiscover = async () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
     stats = await GetDiscoverStats();
     if (!stats.Running) {
-      timer = undefined;
       showStop = false;
       return false;
     }
     timer = setTimeout(() => {
       updateDiscover();
-    }, 2 * 1000);
+    }, 500);
     return true;
   };
 
@@ -197,6 +224,7 @@
   const stop = async () => {
     showStop = false;
     await StopDiscover();
+    await updateDiscover();
   };
 
   let ipRanges: any = [];
@@ -243,36 +271,56 @@
   {#if showStats}
     {#if stats}
       <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
-        <h3 class="shrink-0 mb-3 font-medium text-gray-900 dark:text-white">
-          {$_("Discover.Stats")} - {stats.Now - stats.StartTime}Sec
-        </h3>
+        <div class="shrink-0 mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center space-x-2">
+            <h3 class="font-medium text-gray-900 dark:text-white">
+              {$_("Discover.Stats")} - {Math.max(0, stats.Now - stats.StartTime)}Sec
+            </h3>
+            {#if stats.Phase}
+              <span
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium {stats.Phase === 'done'
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                  : stats.Phase === 'connecting' || stats.Phase === 'layouting'
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
+                    : 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300'}"
+              >
+                {#if stats.Running}
+                  <Spinner size="3" />
+                {/if}
+                {getPhaseLabel(stats.Phase)}
+              </span>
+            {/if}
+          </div>
+          {#if stats.Mode === "seed"}
+            <div class="flex items-center space-x-2 text-xs text-gray-500 dark:text-gray-400">
+              <span>{$_("Discover.Hop")}: {stats.Depth}/{stats.MaxDepth}</span>
+              <span>|</span>
+              <span>{$_("Discover.MaxLimit")}: {stats.MaxNodes}</span>
+            </div>
+          {/if}
+        </div>
         <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1 flex flex-col space-y-4">
         <Progressbar
-          progress={(stats.Total
-            ? ((100 * stats.Sent) / stats.Total).toFixed(2)
-            : 0) + ""}
+          progress={formatPercent(stats.Sent, stats.Total)}
           color="blue"
           size="h-5"
           labelOutside={
-            $_("Discover.Total") + ' ' +
-            stats.Wait + '/' + stats.Sent + '/' + stats.Total 
+            (stats.Mode === "seed" ? $_("Discover.SeedTotal") : $_("Discover.Total")) + ' ' +
+            stats.Wait + '/' + stats.Sent + '/' + stats.Total
           }
         />
         <Progressbar
-          progress={(stats.Total
-            ? ((100 * stats.Found) / stats.Total).toFixed(2)
-            : 0) + ""}
+          progress={formatPercent(stats.Found, stats.Total)}
           color="indigo"
           size="h-5"
           labelOutside={
             $_("Discover.Found")
             + stats.Found + '/' + stats.Total
+            + (stats.Mode === "seed" && stats.MaxNodes ? ` (${$_("Discover.MaxLimit")} ${stats.MaxNodes})` : '')
           }
         />
         <Progressbar
-          progress={(stats.Found
-            ? ((100 * stats.Snmp) / stats.Found).toFixed(2)
-            : 0) + ""}
+          progress={formatPercent(stats.Snmp, stats.Found)}
           color="red"
           size="h-5"
           labelOutside="SNMP:{stats.Snmp + '/' + stats.Found}"
@@ -281,9 +329,7 @@
           <div class="grid gap-2 grid-cols-2">
             <div>
               <Progressbar
-                progress={(stats.Found
-                  ? ((100 * stats.Web) / stats.Found).toFixed(2)
-                  : 0) + ""}
+                progress={formatPercent(stats.Web, stats.Found)}
                 color="gray"
                 size="h-5"
                 labelOutside="Web:{stats.Web + '/' + stats.Found}"
@@ -291,9 +337,7 @@
             </div>
             <div>
               <Progressbar
-                progress={(stats.Found
-                  ? ((100 * stats.Mail) / stats.Found).toFixed(2)
-                  : 0) + ""}
+                progress={formatPercent(stats.Mail, stats.Found)}
                 color="gray"
                 size="h-5"
                 labelOutside="Mail:{stats.Mail + '/' + stats.Found}"
@@ -303,9 +347,7 @@
           <div class="grid gap-2 grid-cols-2">
             <div>
               <Progressbar
-                progress={(stats.Found
-                  ? ((100 * stats.SSH) / stats.Found).toFixed(2)
-                  : 0) + ""}
+                progress={formatPercent(stats.SSH, stats.Found)}
                 color="gray"
                 size="h-5"
                 labelOutside="SSH:{stats.SSH + '/' + stats.Found}"
@@ -313,9 +355,7 @@
             </div>
             <div>
               <Progressbar
-                progress={(stats.Found
-                  ? ((100 * stats.File) / stats.Found).toFixed(2)
-                  : 0) + ""}
+                progress={formatPercent(stats.File, stats.Found)}
                 color="gray"
                 size="h-5"
                 labelOutside="File:{stats.File + '/' + stats.Found}"
@@ -325,9 +365,7 @@
           <div class="grid gap-2 grid-cols-2">
             <div>
               <Progressbar
-                progress={(stats.Found
-                  ? ((100 * stats.RDP) / stats.Found).toFixed(2)
-                  : 0) + ""}
+                progress={formatPercent(stats.RDP, stats.Found)}
                 color="gray"
                 size="h-5"
                 labelOutside="RDP/VNC:{stats.RDP + '/' + stats.Found}"
@@ -335,12 +373,10 @@
             </div>
             <div>
               <Progressbar
-                progress={(stats.Found
-                  ? ((100 * stats.LDAP) / stats.Found).toFixed(2)
-                  : 0) + ""}
+                progress={formatPercent(stats.LDAP, stats.Found)}
                 color="gray"
                 size="h-5"
-                labelOutside="LDAP/AD:{stats.SSH + '/' + stats.Found}"
+                labelOutside="LDAP/AD:{stats.LDAP + '/' + stats.Found}"
               />
             </div>
           </div>

@@ -33,14 +33,18 @@ import (
 const GRID = 90
 
 var (
-	Stat DiscoverStat
-	Stop bool
-	X    int
-	Y    int
+	statMu         sync.RWMutex
+	Stat           DiscoverStat
+	Stop           bool
+	discoverCancel context.CancelFunc
+	X              int
+	Y              int
 )
 
 type DiscoverStat struct {
 	Running   bool   `json:"Running"`
+	Mode      string `json:"Mode"`
+	Phase     string `json:"Phase"`
 	Total     uint32 `json:"Total"`
 	Sent      uint32 `json:"Sent"`
 	Found     uint32 `json:"Found"`
@@ -52,8 +56,41 @@ type DiscoverStat struct {
 	RDP       uint32 `json:"RDP"`
 	LDAP      uint32 `json:"LDAP"`
 	Wait      int    `json:"Wait"`
+	Depth     int    `json:"Depth"`
+	MaxDepth  int    `json:"MaxDepth"`
+	MaxNodes  int    `json:"MaxNodes"`
 	StartTime int64  `json:"StartTime"`
 	Now       int64  `json:"Now"`
+}
+
+func updateStat(fn func(*DiscoverStat)) {
+	statMu.Lock()
+	fn(&Stat)
+	statMu.Unlock()
+}
+
+// GetStat returns a thread-safe snapshot of the current discovery status.
+func GetStat() DiscoverStat {
+	statMu.RLock()
+	s := Stat
+	statMu.RUnlock()
+	if s.Running {
+		s.Now = time.Now().Unix()
+	}
+	return s
+}
+
+func isRunning() bool {
+	statMu.RLock()
+	r := Stat.Running
+	statMu.RUnlock()
+	return r
+}
+
+func setDiscoverCancel(cancel context.CancelFunc) {
+	statMu.Lock()
+	discoverCancel = cancel
+	statMu.Unlock()
 }
 
 type discoverInfoEnt struct {
@@ -80,8 +117,14 @@ type discoverInfoEnt struct {
 // StopDiscover : 自動発見を停止する
 func StopDiscover() {
 	Stop = true
+	statMu.Lock()
+	cancel := discoverCancel
+	statMu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
 	st := time.Now()
-	for Stat.Running {
+	for isRunning() {
 		time.Sleep(time.Millisecond * 100)
 		if time.Since(st) > 3*time.Second {
 			log.Println("StopDiscover timeout waiting for discover to stop")
@@ -91,7 +134,7 @@ func StopDiscover() {
 }
 
 func StartDiscover() error {
-	if Stat.Running {
+	if isRunning() {
 		return fmt.Errorf("discover already runnning")
 	}
 	return Discover()
@@ -118,46 +161,62 @@ func Discover() error {
 		Event: fmt.Sprintf(i18n.Trans("Start discover %s - %s"), datastore.DiscoverConf.StartIP, datastore.DiscoverConf.EndIP),
 	})
 	Stop = false
-	Stat.Total = eip - sip + 1
-	Stat.Sent = 0
-	Stat.Found = 0
-	Stat.Snmp = 0
-	Stat.Web = 0
-	Stat.Mail = 0
-	Stat.SSH = 0
-	Stat.File = 0
-	Stat.RDP = 0
-	Stat.Wait = 0
-	Stat.Running = true
-	Stat.StartTime = time.Now().Unix()
-	Stat.Now = Stat.StartTime
+	now := time.Now().Unix()
+	updateStat(func(s *DiscoverStat) {
+		*s = DiscoverStat{
+			Running:   true,
+			Mode:      "range",
+			Phase:     "scanning",
+			Total:     eip - sip + 1,
+			StartTime: now,
+			Now:       now,
+		}
+	})
 	X = (1 + datastore.DiscoverConf.X/GRID) * GRID
 	Y = (1 + datastore.DiscoverConf.Y/GRID) * GRID
 	var mu sync.Mutex
 	sem := make(chan bool, 16)
 	portScanSem := make(chan bool, 2)
 	pacer := time.NewTicker(time.Millisecond * 80)
+	ctx, cancel := context.WithCancel(context.Background())
+	setDiscoverCancel(cancel)
 	go func() {
 		defer pacer.Stop()
+		defer cancel()
 		var localServices map[string]*topology.LocalServiceInfo
 		if datastore.DiscoverConf.UseActiveProbe && !Stop {
-			probeCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			updateStat(func(s *DiscoverStat) {
+				s.Phase = "probing"
+				s.Now = time.Now().Unix()
+			})
+			probeCtx, probeCancel := context.WithTimeout(ctx, 2*time.Second)
 			localServices = topology.ProbeLocalServices(probeCtx, nil, 1500*time.Millisecond)
-			cancel()
+			probeCancel()
+			updateStat(func(s *DiscoverStat) {
+				s.Phase = "scanning"
+				s.Now = time.Now().Unix()
+			})
 		}
 		for ; sip <= eip && !Stop; sip++ {
 			select {
+			case <-ctx.Done():
 			case <-pacer.C:
 			}
-			if Stop {
+			if Stop || ctx.Err() != nil {
 				break
 			}
 			sem <- true
-			Stat.Sent++
-			Stat.Now = time.Now().Unix()
+			updateStat(func(s *DiscoverStat) {
+				s.Sent++
+				s.Wait = len(sem)
+				s.Now = time.Now().Unix()
+			})
 			go func(ip uint32) {
 				defer func() {
 					<-sem
+					updateStat(func(s *DiscoverStat) {
+						s.Wait = len(sem)
+					})
 				}()
 				if Stop {
 					return
@@ -166,12 +225,25 @@ func Discover() error {
 				probeAndRegisterIP(ipstr, localServices, portScanSem, &mu)
 			}(sip)
 		}
+		if len(sem) > 0 {
+			updateStat(func(s *DiscoverStat) {
+				s.Phase = "waiting"
+				s.Wait = len(sem)
+				s.Now = time.Now().Unix()
+			})
+		}
 		for len(sem) > 0 {
 			time.Sleep(time.Millisecond * 10)
-			Stat.Now = time.Now().Unix()
-			Stat.Wait = len(sem)
+			updateStat(func(s *DiscoverStat) {
+				s.Now = time.Now().Unix()
+				s.Wait = len(sem)
+			})
 		}
-		finalizeDiscovery(fmt.Sprintf("%s - %s", datastore.DiscoverConf.StartIP, datastore.DiscoverConf.EndIP))
+		updateStat(func(s *DiscoverStat) {
+			s.Wait = 0
+			s.Now = time.Now().Unix()
+		})
+		finalizeDiscovery(ctx, fmt.Sprintf("%s - %s", datastore.DiscoverConf.StartIP, datastore.DiscoverConf.EndIP))
 	}()
 	return nil
 }
@@ -223,43 +295,44 @@ func discoverFromSeeds() error {
 	})
 
 	Stop = false
-	Stat.Total = uint32(maxNodes)
-	Stat.Sent = 0
-	Stat.Found = 0
-	Stat.Snmp = 0
-	Stat.Web = 0
-	Stat.Mail = 0
-	Stat.SSH = 0
-	Stat.File = 0
-	Stat.RDP = 0
-	Stat.Wait = 0
-	Stat.Running = true
-	Stat.StartTime = time.Now().Unix()
-	Stat.Now = Stat.StartTime
+	now := time.Now().Unix()
+	updateStat(func(s *DiscoverStat) {
+		*s = DiscoverStat{
+			Running:   true,
+			Mode:      "seed",
+			Phase:     "scanning",
+			Total:     uint32(len(seeds)),
+			Wait:      len(seeds),
+			MaxDepth:  maxDepth,
+			MaxNodes:  maxNodes,
+			StartTime: now,
+			Now:       now,
+		}
+	})
 	X = (1 + datastore.DiscoverConf.X/GRID) * GRID
 	Y = (1 + datastore.DiscoverConf.Y/GRID) * GRID
 
+	ctx, cancel := context.WithCancel(context.Background())
+	setDiscoverCancel(cancel)
+
 	go func() {
+		defer cancel()
 		var mu sync.Mutex
 		portScanSem := make(chan bool, 2)
 		var localServices map[string]*topology.LocalServiceInfo
 		if datastore.DiscoverConf.UseActiveProbe && !Stop {
-			probeCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			updateStat(func(s *DiscoverStat) {
+				s.Phase = "probing"
+				s.Now = time.Now().Unix()
+			})
+			probeCtx, probeCancel := context.WithTimeout(ctx, 2*time.Second)
 			localServices = topology.ProbeLocalServices(probeCtx, nil, 1500*time.Millisecond)
-			cancel()
+			probeCancel()
+			updateStat(func(s *DiscoverStat) {
+				s.Phase = "scanning"
+				s.Now = time.Now().Unix()
+			})
 		}
-
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-		go func() {
-			for Stat.Running {
-				if Stop {
-					cancel()
-					return
-				}
-				time.Sleep(100 * time.Millisecond)
-			}
-		}()
 
 		snmpCol := topology.NewSNMPCollector(topology.NewObservationCache(60 * time.Second))
 		if datastore.DiscoverConf.Timeout > 0 {
@@ -273,12 +346,19 @@ func discoverFromSeeds() error {
 			MaxDepth:     maxDepth,
 			MaxNodes:     maxNodes,
 			AllowedCIDRs: allowedCIDRs,
+			OnProgress: func(p topology.SeedProgress) {
+				updateStat(func(s *DiscoverStat) {
+					s.Wait = p.Queued
+					s.Sent = uint32(p.Processed)
+					s.Total = uint32(p.Processed + p.Queued)
+					s.Depth = p.Depth
+					s.Now = time.Now().Unix()
+				})
+			},
 		}, func(pCtx context.Context, ip string, depth int) (*topology.DeviceObservation, []string, error) {
-			if Stop {
+			if Stop || pCtx.Err() != nil {
 				return nil, nil, fmt.Errorf("stopped")
 			}
-			Stat.Sent++
-			Stat.Now = time.Now().Unix()
 			dent, ok := probeAndRegisterIP(ip, localServices, portScanSem, &mu)
 			if !ok {
 				log.Printf("seed discover ip=%s depth=%d unreachable (ping failed)", ip, depth)
@@ -324,24 +404,44 @@ func discoverFromSeeds() error {
 			return obs, nil, nil
 		})
 
-		Stat.Total = Stat.Sent
-		finalizeDiscovery("seed:" + strings.Join(seeds, ","))
+		updateStat(func(s *DiscoverStat) {
+			s.Wait = 0
+			s.Total = s.Sent
+			s.Now = time.Now().Unix()
+		})
+		finalizeDiscovery(ctx, "seed:"+strings.Join(seeds, ","))
 	}()
 	return nil
 }
 
-func finalizeDiscovery(label string) {
-	if datastore.DiscoverConf.AutoLine > datastore.AutoLineNone {
-		if _, _, err := backend.AutoConnectLines(datastore.DiscoverConf.AutoLine); err != nil {
-			log.Printf("auto connect lines err=%v", err)
+func finalizeDiscovery(ctx context.Context, label string) {
+	if !Stop && (ctx == nil || ctx.Err() == nil) {
+		if datastore.DiscoverConf.AutoLine > datastore.AutoLineNone {
+			updateStat(func(s *DiscoverStat) {
+				s.Phase = "connecting"
+				s.Now = time.Now().Unix()
+			})
+			if _, _, err := backend.AutoConnectLinesContext(ctx, datastore.DiscoverConf.AutoLine); err != nil {
+				log.Printf("auto connect lines err=%v", err)
+			}
+		}
+		if !Stop && (ctx == nil || ctx.Err() == nil) && datastore.DiscoverConf.AutoLayout > datastore.AutoLayoutNone {
+			updateStat(func(s *DiscoverStat) {
+				s.Phase = "layouting"
+				s.Now = time.Now().Unix()
+			})
+			if _, err := backend.OptimizeLayout(datastore.DiscoverConf.AutoLayout); err != nil {
+				log.Printf("auto layout err=%v", err)
+			}
 		}
 	}
-	if datastore.DiscoverConf.AutoLayout > datastore.AutoLayoutNone {
-		if _, err := backend.OptimizeLayout(datastore.DiscoverConf.AutoLayout); err != nil {
-			log.Printf("auto layout err=%v", err)
-		}
-	}
-	Stat.Running = false
+	setDiscoverCancel(nil)
+	updateStat(func(s *DiscoverStat) {
+		s.Phase = "done"
+		s.Wait = 0
+		s.Running = false
+		s.Now = time.Now().Unix()
+	})
 	datastore.AddEventLog(&datastore.EventLogEnt{
 		Type:  "system",
 		Level: "info",
@@ -427,7 +527,6 @@ func probeAndRegisterIP(ipstr string, localServices map[string]*topology.LocalSe
 
 	dent.X = X
 	dent.Y = Y
-	Stat.Found++
 	if node == nil {
 		X += GRID
 		if X > GRID*10 {
@@ -443,27 +542,30 @@ func probeAndRegisterIP(ipstr string, localServices map[string]*topology.LocalSe
 			}
 		}
 	}
-	if dent.SysName != "" {
-		Stat.Snmp++
-	}
-	if dent.ServerList["http"] || dent.ServerList["https"] {
-		Stat.Web++
-	}
-	if dent.ServerList["cifs"] || dent.ServerList["nfs"] {
-		Stat.File++
-	}
-	if dent.ServerList["rdp"] || dent.ServerList["vnc"] {
-		Stat.RDP++
-	}
-	if dent.ServerList["ldap"] || dent.ServerList["ldaps"] || dent.ServerList["kerberos"] {
-		Stat.LDAP++
-	}
-	if dent.ServerList["smtp"] || dent.ServerList["imap"] || dent.ServerList["pop3"] {
-		Stat.Mail++
-	}
-	if dent.ServerList["ssh"] {
-		Stat.SSH++
-	}
+	updateStat(func(s *DiscoverStat) {
+		s.Found++
+		if dent.SysName != "" {
+			s.Snmp++
+		}
+		if dent.ServerList["http"] || dent.ServerList["https"] {
+			s.Web++
+		}
+		if dent.ServerList["cifs"] || dent.ServerList["nfs"] {
+			s.File++
+		}
+		if dent.ServerList["rdp"] || dent.ServerList["vnc"] {
+			s.RDP++
+		}
+		if dent.ServerList["ldap"] || dent.ServerList["ldaps"] || dent.ServerList["kerberos"] {
+			s.LDAP++
+		}
+		if dent.ServerList["smtp"] || dent.ServerList["imap"] || dent.ServerList["pop3"] {
+			s.Mail++
+		}
+		if dent.ServerList["ssh"] {
+			s.SSH++
+		}
+	})
 	if node == nil {
 		addFoundNode(&dent)
 	} else {
@@ -504,20 +606,12 @@ func addAltIPToNode(n *datastore.NodeEnt, ip string) {
 }
 
 func ClearStat() {
-	if Stat.Running {
+	if isRunning() {
 		return
 	}
-	Stat.Total = 0
-	Stat.Sent = 0
-	Stat.Found = 0
-	Stat.Snmp = 0
-	Stat.Web = 0
-	Stat.Mail = 0
-	Stat.SSH = 0
-	Stat.File = 0
-	Stat.RDP = 0
-	Stat.StartTime = 0
-	Stat.Now = 0
+	updateStat(func(s *DiscoverStat) {
+		*s = DiscoverStat{}
+	})
 }
 
 func trySnmp(t string, snmpConf *datastore.SnmpConfEnt, dent *discoverInfoEnt) bool {

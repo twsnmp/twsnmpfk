@@ -56,9 +56,9 @@ func (a *App) GetDiscoverAddressRange() []string {
 	return ret
 }
 
-// GetDiscoverStats restunrs discover stats
+// GetDiscoverStats returns discover stats
 func (a *App) GetDiscoverStats() discover.DiscoverStat {
-	return discover.Stat
+	return discover.GetStat()
 }
 
 // StartDiscover start discover

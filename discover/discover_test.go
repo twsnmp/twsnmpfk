@@ -261,3 +261,71 @@ func TestDiscoverWithAutoLayout(t *testing.T) {
 	}
 }
 
+func TestDiscoverStatResetAndCancel(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	td, err := os.MkdirTemp("", "twsnmpfk_discover_stat_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(td)
+	datastore.Init(ctx, td, &sync.WaitGroup{})
+
+	updateStat(func(s *DiscoverStat) {
+		*s = DiscoverStat{
+			Running:   true,
+			Mode:      "seed",
+			Phase:     "scanning",
+			Total:     10,
+			Sent:      5,
+			Found:     3,
+			LDAP:      2,
+			Wait:      5,
+			Depth:     1,
+			MaxDepth:  3,
+			MaxNodes:  500,
+			StartTime: 100,
+			Now:       100,
+		}
+	})
+
+	snap := GetStat()
+	if snap.Now <= 100 {
+		t.Errorf("expected GetStat() to refresh Now while Running=true, got %d", snap.Now)
+	}
+
+	// Verify StopDiscover cancels discoverCancel and finalizeDiscovery skips post-processing when stopped.
+	opCtx, opCancel := context.WithCancel(context.Background())
+	setDiscoverCancel(opCancel)
+	Stop = false
+	datastore.DiscoverConf.AutoLine = datastore.AutoLineStrict
+	datastore.DiscoverConf.AutoLayout = datastore.AutoLayoutHierarchical
+
+	done := make(chan struct{})
+	go func() {
+		<-opCtx.Done()
+		finalizeDiscovery(opCtx, "test-stop")
+		close(done)
+	}()
+
+	StopDiscover()
+	<-done
+
+	if opCtx.Err() == nil {
+		t.Errorf("expected StopDiscover to cancel active context")
+	}
+	afterStop := GetStat()
+	if afterStop.Running {
+		t.Errorf("expected Running=false after finalizeDiscovery, got true")
+	}
+	if afterStop.Phase != "done" || afterStop.Wait != 0 {
+		t.Errorf("expected Phase=done and Wait=0 after finalizeDiscovery, got %+v", afterStop)
+	}
+
+	ClearStat()
+	cleared := GetStat()
+	if cleared.LDAP != 0 || cleared.Mode != "" || cleared.Phase != "" || cleared.Depth != 0 || cleared.MaxNodes != 0 || cleared.Total != 0 {
+		t.Errorf("expected ClearStat() to zero all fields including LDAP, got %+v", cleared)
+	}
+}
+

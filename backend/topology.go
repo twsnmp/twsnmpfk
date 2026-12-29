@@ -803,13 +803,24 @@ func FindNodeConnection(nodeID string) ([]NeighborLineEnt, error) {
 // using bidirectional LLDP/CDP verification, LAG aggregation, FDB set intersection,
 // L3 routing, gNMI/SSH collectors, and confidence-based conflict suppression.
 func AutoConnectLines(mode int) (int, int, error) {
+	return AutoConnectLinesContext(context.Background(), mode)
+}
+
+// AutoConnectLinesContext is like AutoConnectLines but respects ctx cancellation.
+func AutoConnectLinesContext(ctx context.Context, mode int) (int, int, error) {
 	if mode <= datastore.AutoLineNone {
 		return 0, 0, nil
 	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
 
-	res, err := RunTopologyInference(context.Background(), DefaultTopologyRunOptions())
+	res, err := RunTopologyInference(ctx, DefaultTopologyRunOptions())
 	if err != nil {
 		return 0, 0, err
+	}
+	if ctx.Err() != nil {
+		return 0, 0, ctx.Err()
 	}
 
 	strictCount, speculativeCount := applyAutoConnectResult(res, mode)
