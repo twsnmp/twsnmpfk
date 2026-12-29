@@ -79,9 +79,20 @@ func ResolveSSHConfig(node *datastore.NodeEnt, timeout time.Duration) (*ssh.Clie
 		hostKeyCallback = ssh.FixedHostKey(pubkey)
 	} else {
 		hostKeyCallback = func(_ string, _ net.Addr, key ssh.PublicKey) error {
-			node.PublicKey = strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
+			pubKey := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(key)))
+			node.PublicKey = pubKey
 			if node.ID != "" {
-				_ = datastore.UpdateNode(node)
+				if existing := datastore.GetNode(node.ID); existing != nil {
+					if existing.PublicKey != pubKey {
+						existing.PublicKey = pubKey
+						_ = datastore.UpdateNode(existing)
+					}
+				} else if nw := datastore.GetNetwork(node.ID); nw != nil {
+					if nw.PublicKey != pubKey {
+						nw.PublicKey = pubKey
+						_ = datastore.UpdateNetwork(nw)
+					}
+				}
 			}
 			return nil
 		}

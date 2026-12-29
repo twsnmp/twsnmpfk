@@ -304,8 +304,13 @@ const _setMapState = () => {
   }
 };
 
+let resetDragState: (() => void) | undefined = undefined;
+
 export const setMapReadOnly = (ro: boolean) => {
   readOnly = ro || settingsLock;
+  if (readOnly && resetDragState) {
+    resetDragState();
+  }
 };
 
 export const setMapLoopPaused = (paused: boolean) => {
@@ -358,6 +363,7 @@ export const resetMap = () => {
 
 export const deleteMap = () => {
   hoveredLineId = "";
+  resetDragState = undefined;
   if (_mapP5) {
     _mapP5.remove();
     _mapP5 = undefined;
@@ -1215,6 +1221,14 @@ const mapMain = (p5: P5) => {
   const draggedNodes: any = [];
   const draggedItems: any = [];
   let clickInCanvas = false;
+  const clearDragState = () => {
+    clickInCanvas = false;
+    dragMode = 0;
+    draggedNodes.length = 0;
+    draggedItems.length = 0;
+    draggedNetwork = "";
+  };
+  resetDragState = clearDragState;
   const handleCanvasMouseMove = (e: MouseEvent) => {
     if (mapLoopPaused || dragMode !== 0) {
       if (hoveredLineId) {
@@ -1326,7 +1340,7 @@ const mapMain = (p5: P5) => {
   };
 
   p5.mouseDragged = (e: MouseEvent) => {
-    if (readOnly && !clickInCanvas) {
+    if (readOnly || !clickInCanvas) {
       return true;
     }
     if (p5.mouseButton === p5.RIGHT ) {
@@ -1405,12 +1419,14 @@ const mapMain = (p5: P5) => {
 
   p5.mouseReleased = (e) => {
     if (readOnly) {
+      clearDragState();
       return true;
     }
     mapRedraw = true;
     if (!clickInCanvas) {
       selectedNodes.length = 0;
       selectedDrawItems.length = 0;
+      clearDragState();
       return true;
     }
     if (
