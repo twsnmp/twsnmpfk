@@ -74,8 +74,6 @@
     if (!conf.MaxNodes) {
       conf.MaxNodes = 500;
     }
-    conf.UseGNMI = Boolean(conf.UseGNMI);
-    conf.UseSSH = Boolean(conf.UseSSH);
     conf.UseActiveProbe = Boolean(conf.UseActiveProbe);
     conf.X = posX;
     conf.Y = posY;
@@ -485,12 +483,6 @@
         >
         <Checkbox bind:checked={conf.AutoDetectAI}
           >{$_('Discover.AutoDetectAI')}</Checkbox
-        >
-        <Checkbox bind:checked={conf.UseGNMI}
-          >{$_('Discover.UseGNMI')}</Checkbox
-        >
-        <Checkbox bind:checked={conf.UseSSH}
-          >{$_('Discover.UseSSH')}</Checkbox
         >
         <Checkbox bind:checked={conf.UseActiveProbe}
           >{$_('Discover.UseActiveProbe')}</Checkbox

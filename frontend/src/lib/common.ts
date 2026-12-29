@@ -124,6 +124,7 @@ export const snmpModeList = [
   { name: $_("Ts.SNMPv3AuthPrivEx"), value: 'v3authprivex' },
   { name: $_("Ts.SNMPv3SHA256AES128"), value: 'v3sha256aes128' },
   { name: $_("Ts.SNMPv3SHA512AES256"), value: 'v3sha512aes256' },
+  { name: 'None', value: 'none' },
 ]
 
 

@@ -62,28 +62,69 @@ func CollectTracerouteObservations(ctx context.Context, isolatedTargets []Target
 			hops = append(hops, tgt.IP)
 		}
 		// Emit consecutive hop links: hops[i] -> hops[i+1]
-		for i := 0; i < len(hops)-1; i++ {
-			fromIP := hops[i]
-			toIP := hops[i+1]
-			if fromIP == toIP || !isUsableDeviceIP(fromIP) || !isUsableDeviceIP(toIP) {
-				continue
-			}
-			observations = append(observations, &DeviceObservation{
-				TargetIP:    fromIP,
-				Source:      "active",
-				CollectedAt: time.Now().Unix(),
-				L3Neighbors: []L3NeighborObs{
-					{
-						Protocol: "Traceroute",
-						RemoteIP: toIP,
-						HopIndex: i + 1,
-						State:    "active",
-					},
-				},
-			})
-		}
+		observations = append(observations, BuildTracerouteObservationsFromHops(hops)...)
 	}
 	return observations
+}
+
+// BuildTracerouteObservationsFromHops converts an ordered list of L3 hop IPs into
+// consecutive Traceroute DeviceObservations (hops[i] -> hops[i+1]).
+func BuildTracerouteObservationsFromHops(hops []string) []*DeviceObservation {
+	var observations []*DeviceObservation
+	now := time.Now().Unix()
+	for i := 0; i < len(hops)-1; i++ {
+		fromIP := hops[i]
+		toIP := hops[i+1]
+		if fromIP == toIP || !isUsableDeviceIP(fromIP) || !isUsableDeviceIP(toIP) {
+			continue
+		}
+		observations = append(observations, &DeviceObservation{
+			TargetIP:    fromIP,
+			Source:      "active",
+			CollectedAt: now,
+			L3Neighbors: []L3NeighborObs{
+				{
+					Protocol: "Traceroute",
+					RemoteIP: toIP,
+					HopIndex: i + 1,
+					State:    "active",
+				},
+			},
+		})
+	}
+	return observations
+}
+
+// ParseSystemTracerouteOutput extracts ordered hop IPs from `traceroute -n` output.
+func ParseSystemTracerouteOutput(output string) []string {
+	var hops []string
+	for _, line := range strings.Split(output, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		// Hop lines start with a decimal hop number (e.g. "1  192.168.1.241  1.3 ms")
+		isNum := true
+		for _, r := range fields[0] {
+			if r < '0' || r > '9' {
+				isNum = false
+				break
+			}
+		}
+		if !isNum {
+			continue
+		}
+		for _, f := range fields[1:] {
+			cand := strings.Trim(f, "(),")
+			if ip := net.ParseIP(cand); ip != nil && ip.To4() != nil && isUsableDeviceIP(cand) {
+				if len(hops) == 0 || hops[len(hops)-1] != cand {
+					hops = append(hops, cand)
+				}
+				break
+			}
+		}
+	}
+	return hops
 }
 
 // LocalServiceInfo aggregates device hints discovered via mDNS, SSDP, and NetBIOS (NBNS).

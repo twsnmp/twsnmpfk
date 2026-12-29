@@ -146,7 +146,7 @@ func ParseOpenConfigLLDPJSON(raw []byte, obs *DeviceObservation) error {
 	if lldpObj == nil {
 		lldpObj = root
 	}
-	if st := getMap(lldpObj, "state"); st != nil {
+	if st := unwrapOCContainer(lldpObj, "openconfig-lldp:state", "state", "openconfig-lldp:config", "config"); st != nil {
 		if sysName := getString(st, "system-name"); sysName != "" && obs.SysName == "" {
 			obs.SysName = sysName
 		}
@@ -160,11 +160,11 @@ func ParseOpenConfigLLDPJSON(raw []byte, obs *DeviceObservation) error {
 		}
 	}
 
-	ifacesObj := getMap(lldpObj, "interfaces")
+	ifacesObj := unwrapOCContainer(lldpObj, "openconfig-lldp:interfaces", "interfaces")
 	if ifacesObj == nil {
 		return nil
 	}
-	for _, ifItem := range getSlice(ifacesObj, "interface") {
+	for _, ifItem := range getSliceAny(ifacesObj, "openconfig-lldp:interface", "interface") {
 		ifMap, ok := ifItem.(map[string]any)
 		if !ok {
 			continue
@@ -225,7 +225,7 @@ func ParseOpenConfigInterfacesJSON(raw []byte, obs *DeviceObservation) error {
 	if ifacesObj == nil {
 		ifacesObj = root
 	}
-	ifList := getSlice(ifacesObj, "interface")
+	ifList := getSliceAny(ifacesObj, "openconfig-interfaces:interface", "interface")
 	if len(ifList) == 0 {
 		return nil
 	}
@@ -287,38 +287,48 @@ func ParseOpenConfigInterfacesJSON(raw []byte, obs *DeviceObservation) error {
 			}
 		}
 
-		// Subinterface IPv4/IPv6 addresses
-		if subs := getMap(m, "subinterfaces"); subs != nil {
-			for _, subItem := range getSlice(subs, "subinterface") {
-				subMap, ok := subItem.(map[string]any)
-				if !ok {
+		extractIPs := func(container map[string]any) {
+			if container == nil {
+				return
+			}
+			for _, ipKey := range []string{"openconfig-if-ip:ipv4", "ipv4", "openconfig-if-ip:ipv6", "ipv6"} {
+				ipObj := getMap(container, ipKey)
+				if ipObj == nil {
 					continue
 				}
-				for _, ipKey := range []string{"openconfig-if-ip:ipv4", "ipv4", "openconfig-if-ip:ipv6", "ipv6"} {
-					ipObj := getMap(subMap, ipKey)
-					if ipObj == nil {
+				addrsObj := getMap(ipObj, "addresses")
+				if addrsObj == nil {
+					continue
+				}
+				for _, aItem := range getSlice(addrsObj, "address") {
+					aMap, ok := aItem.(map[string]any)
+					if !ok {
 						continue
 					}
-					addrsObj := getMap(ipObj, "addresses")
-					if addrsObj == nil {
-						continue
+					ip := getString(aMap, "ip")
+					if ip == "" {
+						ip = getString(getMap(aMap, "state"), "ip")
 					}
-					for _, aItem := range getSlice(addrsObj, "address") {
-						aMap, ok := aItem.(map[string]any)
-						if !ok {
-							continue
-						}
-						ip := getString(aMap, "ip")
-						if ip == "" {
-							ip = getString(getMap(aMap, "state"), "ip")
-						}
-						if isUsableDeviceIP(ip) {
-							ifc.IPs = appendUnique(ifc.IPs, ip)
-							obs.IPAddresses = appendUnique(obs.IPAddresses, ip)
-						}
+					if isUsableDeviceIP(ip) {
+						ifc.IPs = appendUnique(ifc.IPs, ip)
+						obs.IPAddresses = appendUnique(obs.IPAddresses, ip)
 					}
 				}
 			}
+		}
+
+		// Subinterface IPv4/IPv6 addresses
+		if subs := getMap(m, "subinterfaces"); subs != nil {
+			for _, subItem := range getSlice(subs, "subinterface") {
+				if subMap, ok := subItem.(map[string]any); ok {
+					extractIPs(subMap)
+				}
+			}
+		}
+
+		// Routed VLAN (SVI) IPv4/IPv6 addresses (e.g., Arista EOS / Cisco NX-OS openconfig-vlan:routed-vlan)
+		if rv := unwrapOCContainer(m, "openconfig-vlan:routed-vlan", "routed-vlan"); rv != nil {
+			extractIPs(rv)
 		}
 
 		obs.Interfaces = append(obs.Interfaces, ifc)
@@ -374,6 +384,15 @@ func getSlice(m map[string]any, key string) []any {
 	}
 	out, _ := v.([]any)
 	return out
+}
+
+func getSliceAny(m map[string]any, keys ...string) []any {
+	for _, k := range keys {
+		if s := getSlice(m, k); len(s) > 0 {
+			return s
+		}
+	}
+	return nil
 }
 
 func getString(m map[string]any, key string) string {

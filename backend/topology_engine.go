@@ -4,6 +4,9 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"os/exec"
+	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -22,11 +25,13 @@ type TopologyRunOptions struct {
 	Timeout        time.Duration
 }
 
-// DefaultTopologyRunOptions reads current discovery preferences for topology collection.
+// DefaultTopologyRunOptions returns default options for multi-protocol topology collection.
+// gNMI and SSH collectors are enabled automatically whenever a target device has
+// gNMI (GNMIUser) or SSH (SSHUser) credentials configured.
 func DefaultTopologyRunOptions() TopologyRunOptions {
 	return TopologyRunOptions{
-		UseGNMI:        datastore.DiscoverConf.UseGNMI,
-		UseSSH:         datastore.DiscoverConf.UseSSH,
+		UseGNMI:        true,
+		UseSSH:         true,
 		UseActiveProbe: datastore.DiscoverConf.UseActiveProbe,
 		MaxConcurrency: 8,
 		Timeout:        60 * time.Second,
@@ -38,28 +43,50 @@ var sharedTopologyCache = topology.NewObservationCache(30 * time.Second)
 // BuildTargetDeviceFromNetwork converts a datastore.NetworkEnt into a topology.TargetDevice.
 func BuildTargetDeviceFromNetwork(n *datastore.NetworkEnt) topology.TargetDevice {
 	t := topology.TargetDevice{
-		ID:        n.ID,
-		IsNetwork: true,
-		Name:      n.Name,
-		IP:        n.IP,
-		SystemID:  n.SystemID,
-		SnmpMode:  n.SnmpMode,
-		SnmpPort:  n.SnmpPort,
-		Community: n.Community,
-		User:      n.User,
-		Password:  n.Password,
-		Unmanaged: n.Unmanaged,
-		Ports:     n.Ports,
+		ID:           n.ID,
+		IsNetwork:    true,
+		Name:         n.Name,
+		IP:           n.IP,
+		SystemID:     n.SystemID,
+		SnmpMode:     n.SnmpMode,
+		SnmpPort:     n.SnmpPort,
+		Community:    n.Community,
+		User:         n.User,
+		Password:     n.Password,
+		SSHUser:      n.SSHUser,
+		SSHPassword:  n.SSHPassword,
+		PublicKey:    n.PublicKey,
+		GNMIPort:     n.GNMIPort,
+		GNMIEncoding: n.GNMIEncoding,
+		GNMIUser:     n.GNMIUser,
+		GNMIPassword: n.GNMIPassword,
+		Unmanaged:    n.Unmanaged,
+		Ports:        n.Ports,
 	}
-	// Enrich with gNMI / SSH credentials from matching NodeEnt sharing the same management IP
+	// Fallback: enrich missing gNMI / SSH credentials from matching NodeEnt sharing the same management IP
 	if n.IP != "" {
 		if nd := datastore.FindNodeFromIP(n.IP); nd != nil {
-			t.SSHUser = nd.SSHUser
-			t.PublicKey = nd.PublicKey
-			t.GNMIPort = nd.GNMIPort
-			t.GNMIEncoding = nd.GNMIEncoding
-			t.GNMIUser = nd.GNMIUser
-			t.GNMIPassword = nd.GNMIPassword
+			if t.SSHUser == "" {
+				t.SSHUser = nd.SSHUser
+			}
+			if t.SSHPassword == "" && t.Password == "" {
+				t.SSHPassword = nd.Password
+			}
+			if t.PublicKey == "" {
+				t.PublicKey = nd.PublicKey
+			}
+			if t.GNMIPort == "" {
+				t.GNMIPort = nd.GNMIPort
+			}
+			if t.GNMIEncoding == "" {
+				t.GNMIEncoding = nd.GNMIEncoding
+			}
+			if t.GNMIUser == "" {
+				t.GNMIUser = nd.GNMIUser
+			}
+			if t.GNMIPassword == "" {
+				t.GNMIPassword = nd.GNMIPassword
+			}
 			if t.Password == "" {
 				t.Password = nd.Password
 			}
@@ -102,13 +129,17 @@ func buildCollectors(opts TopologyRunOptions) []topology.Collector {
 	}
 	if opts.UseSSH {
 		sshCol := topology.NewSSHCollector(func(ctx context.Context, target topology.TargetDevice, cmd string) (string, error) {
+			pw := target.SSHPassword
+			if pw == "" {
+				pw = target.Password
+			}
 			node := &datastore.NodeEnt{
 				ID:        target.ID,
 				Name:      target.Name,
 				IP:        target.IP,
 				User:      target.User,
 				SSHUser:   target.SSHUser,
-				Password:  target.Password,
+				Password:  pw,
 				PublicKey: target.PublicKey,
 			}
 			res := ExecuteSSHCommand(ctx, node, cmd, 22, 10)
@@ -178,9 +209,9 @@ func RunTopologyInference(ctx context.Context, opts TopologyRunOptions) (*topolo
 			continue
 		}
 		t := BuildTargetDeviceFromNode(nd)
-		hasSNMP := (strings.HasPrefix(t.SnmpMode, "v3") && t.User != "") || (!strings.HasPrefix(t.SnmpMode, "v3") && t.Community != "")
+		hasSNMP := t.SnmpMode != "none" && ((strings.HasPrefix(t.SnmpMode, "v3") && t.User != "") || (!strings.HasPrefix(t.SnmpMode, "v3") && t.Community != ""))
 		hasGNMI := opts.UseGNMI && t.GNMIUser != ""
-		hasSSH := opts.UseSSH && (t.SSHUser != "" || t.Password != "")
+		hasSSH := opts.UseSSH && t.SSHUser != ""
 		if hasSNMP || hasGNMI || hasSSH {
 			targets = append(targets, t)
 		}
@@ -217,20 +248,27 @@ func RunTopologyInference(ctx context.Context, opts TopologyRunOptions) (*topolo
 			}
 		}
 		if len(isolated) > 0 {
-			trObs := topology.CollectTracerouteObservations(ctx, isolated, 8, func(targetIP string, ttl int) (string, bool, bool) {
-				r := ping.DoPing(targetIP, 1, 0, 64, ttl)
-				if r.Stat == ping.PingOK {
-					src := r.RecvSrc
-					if src == "" {
-						src = targetIP
+			var trObs []*topology.DeviceObservation
+			if runtime.GOOS == "darwin" && ping.GetPingMode() == "udp" {
+				// On macOS, unprivileged UDP ICMP sockets do not receive ICMP Time Exceeded,
+				// so use the system traceroute binary (setuid) to capture intermediate L3 hops.
+				trObs = collectDarwinTracerouteObservations(ctx, isolated, 8)
+			} else {
+				trObs = topology.CollectTracerouteObservations(ctx, isolated, 8, func(targetIP string, ttl int) (string, bool, bool) {
+					r := ping.DoPing(targetIP, 1, 0, 64, ttl)
+					if r.Stat == ping.PingOK {
+						src := r.RecvSrc
+						if src == "" {
+							src = targetIP
+						}
+						return src, true, true
 					}
-					return src, true, true
-				}
-				if r.RecvSrc != "" {
-					return r.RecvSrc, false, true
-				}
-				return "", false, false
-			})
+					if r.RecvSrc != "" {
+						return r.RecvSrc, false, true
+					}
+					return "", false, false
+				})
+			}
 			if len(trObs) > 0 {
 				observations = append(observations, trObs...)
 				result = engine.Infer(nets, nodes, existingLines, observations)
@@ -242,6 +280,31 @@ func RunTopologyInference(ctx context.Context, opts TopologyRunOptions) (*topolo
 	persistEnrichedEntities(result)
 
 	return result, nil
+}
+
+func collectDarwinTracerouteObservations(ctx context.Context, isolated []topology.TargetDevice, maxHops int) []*topology.DeviceObservation {
+	var observations []*topology.DeviceObservation
+	for _, tgt := range isolated {
+		if ctx != nil && ctx.Err() != nil {
+			break
+		}
+		if tgt.IP == "" || tgt.Unmanaged {
+			continue
+		}
+		tCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		cmd := exec.CommandContext(tCtx, "/usr/sbin/traceroute", "-n", "-m", strconv.Itoa(maxHops), "-q", "1", "-w", "1", tgt.IP)
+		out, _ := cmd.Output()
+		cancel()
+		hops := topology.ParseSystemTracerouteOutput(string(out))
+		if len(hops) == 0 {
+			continue
+		}
+		if hops[len(hops)-1] != tgt.IP {
+			hops = append(hops, tgt.IP)
+		}
+		observations = append(observations, topology.BuildTracerouteObservationsFromHops(hops)...)
+	}
+	return observations
 }
 
 // persistEnrichedEntities updates AltIPs, AltMACs, SerialNumber, Role, IsSTPRoot, and LAG Ports

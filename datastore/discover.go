@@ -52,9 +52,7 @@ type DiscoverConfEnt struct {
 	MaxDepth       int           `json:"MaxDepth"`       // BFS max hop depth (default 3)
 	MaxNodes       int           `json:"MaxNodes"`       // BFS max discovered nodes (default 500)
 	AllowedCIDRs   string        `json:"AllowedCIDRs"`   // comma-separated CIDRs (default RFC1918)
-	UseGNMI        bool          `json:"UseGNMI"`                  // enable OpenConfig gNMI topology collection
-	UseSSH         bool          `json:"UseSSH"`                   // enable read-only SSH topology fallback
-	UseActiveProbe bool          `json:"UseActiveProbe"`           // enable mDNS/SSDP/NBNS & traceroute fallback
+	UseActiveProbe bool          `json:"UseActiveProbe"` // enable mDNS/SSDP/NBNS & traceroute fallback
 }
 
 // GetDiscoverSnmpConfigs returns the candidate list of SNMP configurations for discovery.

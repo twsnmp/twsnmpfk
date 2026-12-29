@@ -48,7 +48,17 @@ func ResolveSSHConfig(node *datastore.NodeEnt, timeout time.Duration) (*ssh.Clie
 		}
 	}
 	if node.Password != "" {
-		auth = append(auth, ssh.Password(node.Password))
+		pw := node.Password
+		auth = append(auth,
+			ssh.Password(pw),
+			ssh.KeyboardInteractive(func(_, _ string, questions []string, _ []bool) ([]string, error) {
+				answers := make([]string, len(questions))
+				for i := range questions {
+					answers[i] = pw
+				}
+				return answers, nil
+			}),
+		)
 	}
 	if len(auth) == 0 {
 		return nil, fmt.Errorf("no SSH authentication method available (set SSH key or password)")

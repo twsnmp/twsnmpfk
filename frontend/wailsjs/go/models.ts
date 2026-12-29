@@ -1135,8 +1135,6 @@ export namespace datastore {
 	    MaxDepth: number;
 	    MaxNodes: number;
 	    AllowedCIDRs: string;
-	    UseGNMI: boolean;
-	    UseSSH: boolean;
 	    UseActiveProbe: boolean;
 	
 	    static createFrom(source: any = {}) {
@@ -1165,8 +1163,6 @@ export namespace datastore {
 	        this.MaxDepth = source["MaxDepth"];
 	        this.MaxNodes = source["MaxNodes"];
 	        this.AllowedCIDRs = source["AllowedCIDRs"];
-	        this.UseGNMI = source["UseGNMI"];
-	        this.UseSSH = source["UseSSH"];
 	        this.UseActiveProbe = source["UseActiveProbe"];
 	    }
 	
@@ -1616,6 +1612,13 @@ export namespace datastore {
 	    User: string;
 	    Password: string;
 	    SnmpPort: number;
+	    GNMIPort?: string;
+	    GNMIEncoding?: string;
+	    GNMIUser?: string;
+	    GNMIPassword?: string;
+	    SSHUser?: string;
+	    SSHPassword?: string;
+	    PublicKey?: string;
 	    URL: string;
 	    ArpWatch: boolean;
 	    Unmanaged: boolean;
@@ -1652,6 +1655,13 @@ export namespace datastore {
 	        this.User = source["User"];
 	        this.Password = source["Password"];
 	        this.SnmpPort = source["SnmpPort"];
+	        this.GNMIPort = source["GNMIPort"];
+	        this.GNMIEncoding = source["GNMIEncoding"];
+	        this.GNMIUser = source["GNMIUser"];
+	        this.GNMIPassword = source["GNMIPassword"];
+	        this.SSHUser = source["SSHUser"];
+	        this.SSHPassword = source["SSHPassword"];
+	        this.PublicKey = source["PublicKey"];
 	        this.URL = source["URL"];
 	        this.ArpWatch = source["ArpWatch"];
 	        this.Unmanaged = source["Unmanaged"];

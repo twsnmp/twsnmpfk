@@ -20,6 +20,7 @@ type TargetDevice struct {
 	User         string
 	Password     string
 	SSHUser      string
+	SSHPassword  string
 	PublicKey    string
 	GNMIPort     string
 	GNMIEncoding string

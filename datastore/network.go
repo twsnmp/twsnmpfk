@@ -32,6 +32,13 @@ type NetworkEnt struct {
 	User         string    `json:"User"`
 	Password     string    `json:"Password"`
 	SnmpPort     int       `json:"SnmpPort"`
+	GNMIPort     string    `json:"GNMIPort,omitempty"`
+	GNMIEncoding string    `json:"GNMIEncoding,omitempty"`
+	GNMIUser     string    `json:"GNMIUser,omitempty"`
+	GNMIPassword string    `json:"GNMIPassword,omitempty"`
+	SSHUser      string    `json:"SSHUser,omitempty"`
+	SSHPassword  string    `json:"SSHPassword,omitempty"`
+	PublicKey    string    `json:"PublicKey,omitempty"`
 	URL          string    `json:"URL"`
 	ArpWatch     bool      `json:"ArpWatch"`
 	Unmanaged    bool      `json:"Unmanaged"`

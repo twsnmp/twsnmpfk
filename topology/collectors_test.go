@@ -254,3 +254,163 @@ func TestSeedSkipsVisitedSecondaryIPs(t *testing.T) {
 		t.Errorf("expected neighbor 10.100.1.2 to be probed once, probed=%d", probed["10.100.1.2"])
 	}
 }
+
+func TestAristaOpenConfigJSONIETF(t *testing.T) {
+	obs := &DeviceObservation{TargetIP: "10.100.10.13", LAGMembers: make(map[int]int)}
+
+	ifJSON := `{
+		"openconfig-interfaces:interface": [
+			{
+				"name": "Ethernet1",
+				"state": {"ifindex": 1, "oper-status": "UP", "type": "iana-if-type:ethernetCsmacd"},
+				"openconfig-if-ethernet:ethernet": {
+					"state": {"mac-address": "50:00:00:06:00:01", "openconfig-if-aggregate:aggregate-id": "Port-Channel1"}
+				}
+			},
+			{
+				"name": "Port-Channel1",
+				"state": {"oper-status": "UP", "type": "iana-if-type:ieee8023adLag"}
+			},
+			{
+				"name": "Vlan10",
+				"state": {"oper-status": "UP", "type": "iana-if-type:l3ipvlan"},
+				"openconfig-vlan:routed-vlan": {
+					"openconfig-if-ip:ipv4": {
+						"addresses": {"address": [{"ip": "10.100.10.13", "state": {"ip": "10.100.10.13"}}]}
+					}
+				}
+			}
+		]
+	}`
+	if err := ParseOpenConfigInterfacesJSON([]byte(ifJSON), obs); err != nil {
+		t.Fatalf("ParseOpenConfigInterfacesJSON err=%v", err)
+	}
+	if len(obs.Interfaces) != 3 {
+		t.Fatalf("expected 3 interfaces, got %d", len(obs.Interfaces))
+	}
+	if len(obs.LAGMembers) != 1 || obs.LAGMembers[1] == 0 {
+		t.Errorf("expected Ethernet1 LAG membership, got %+v", obs.LAGMembers)
+	}
+	if len(obs.IPAddresses) != 1 || obs.IPAddresses[0] != "10.100.10.13" {
+		t.Errorf("expected routed-vlan SVI IP 10.100.10.13, got %+v", obs.IPAddresses)
+	}
+
+	lldpJSON := `{
+		"openconfig-lldp:state": {"system-name": "SW-DIST-VEOS", "chassis-id": "50:00:00:72:8b:31"},
+		"openconfig-lldp:interfaces": {
+			"interface": [
+				{
+					"name": "Ethernet1",
+					"neighbors": {
+						"neighbor": [
+							{
+								"state": {
+									"system-name": "SW-CORE1",
+									"chassis-id": "50:00:00:04:00:00",
+									"management-address": "10.100.10.11",
+									"port-id": "Gi0/3",
+									"port-description": "GigabitEthernet0/3"
+								}
+							}
+						]
+					}
+				}
+			]
+		}
+	}`
+	if err := ParseOpenConfigLLDPJSON([]byte(lldpJSON), obs); err != nil {
+		t.Fatalf("ParseOpenConfigLLDPJSON err=%v", err)
+	}
+	if obs.SysName != "SW-DIST-VEOS" || obs.ChassisID != "50:00:00:72:8B:31" {
+		t.Errorf("unexpected lldp state: sys=%q chassis=%q", obs.SysName, obs.ChassisID)
+	}
+	if len(obs.LLDPNeighbors) != 1 || obs.LLDPNeighbors[0].RemoteSysName != "SW-CORE1" || obs.LLDPNeighbors[0].LocalPortName != "Ethernet1" {
+		t.Errorf("unexpected lldp neighbors: %+v", obs.LLDPNeighbors)
+	}
+}
+
+func TestAristaSSHLLDPAndARPParsers(t *testing.T) {
+	obs := &DeviceObservation{TargetIP: "10.100.10.13"}
+	aristaLLDP := `Interface Ethernet1 detected 1 LLDP neighbors:
+
+  Neighbor 5000.0004.0000/"Gi0/3", age 14 seconds
+  - Chassis ID type: MAC address (4)
+    Chassis ID     : 5000.0004.0000
+  - Port ID type: Interface name(5)
+    Port ID     : "Gi0/3"
+  - Port Description: "GigabitEthernet0/3"
+  - System Name: "SW-CORE1"
+  - Management Address Subtype: IPv4 
+    Management Address        : 10.100.10.11
+
+Interface Ethernet3 detected 0 LLDP neighbors:
+`
+	ParseCiscoLLDPNeighborsDetail(aristaLLDP, obs)
+	if len(obs.LLDPNeighbors) != 1 {
+		t.Fatalf("expected 1 Arista LLDP neighbor, got %+v", obs.LLDPNeighbors)
+	}
+	nb := obs.LLDPNeighbors[0]
+	if nb.LocalPortName != "Ethernet1" || nb.RemoteSysName != "SW-CORE1" || nb.RemoteChassis != "50:00:00:04:00:00" || nb.RemoteIP != "10.100.10.11" || nb.RemotePortName != "GigabitEthernet0/3" {
+		t.Errorf("unexpected Arista LLDP neighbor: %+v", nb)
+	}
+
+	aristaARP := `Address         Age (sec)  Hardware Addr   Interface
+10.100.10.1       0:00:00  5000.0002.0002  Vlan10, Port-Channel1
+10.100.10.11      0:02:47  5000.0004.800a  Vlan10, Port-Channel1`
+	ParseCiscoIPARP(aristaARP, obs)
+	if len(obs.ARPNDPNeighbors) != 2 || obs.ARPNDPNeighbors[0].IP != "10.100.10.1" || obs.ARPNDPNeighbors[0].MAC != "50:00:00:02:00:02" {
+		t.Errorf("unexpected Arista ARP entries: %+v", obs.ARPNDPNeighbors)
+	}
+}
+
+func TestParseSystemTracerouteOutput(t *testing.T) {
+	out := `traceroute to 10.100.10.14 (10.100.10.14), 8 hops max, 40 byte packets
+ 1  192.168.1.241  1.317 ms
+ 2  *
+ 3  10.100.1.2  1.626 ms
+ 4  10.100.10.14  5.696 ms
+`
+	hops := ParseSystemTracerouteOutput(out)
+	if len(hops) != 3 || hops[0] != "192.168.1.241" || hops[1] != "10.100.1.2" || hops[2] != "10.100.10.14" {
+		t.Fatalf("unexpected parsed hops: %+v", hops)
+	}
+	obs := BuildTracerouteObservationsFromHops(hops)
+	if len(obs) != 2 || obs[0].TargetIP != "192.168.1.241" || obs[0].L3Neighbors[0].RemoteIP != "10.100.1.2" {
+		t.Errorf("unexpected traceroute observations: %+v", obs)
+	}
+}
+
+func TestParseCiscoInterfacesStatusAndSSHCanCollect(t *testing.T) {
+	obs := &DeviceObservation{TargetIP: "10.100.10.12"}
+	statusOut := `Port      Name               Status       Vlan       Duplex  Speed Type
+Gi0/1     to-SW-CORE1        connected    trunk      a-full a-1000 10/100/1000BaseTX
+Gi0/2                        notconnect   1          auto    auto  10/100/1000BaseTX
+Po1       Uplink-LAG         connected    trunk      a-full a-1000
+Et1       to-SW-CORE1        connected    in Po1     full    1G    EbraTestPhyPort`
+	ParseCiscoInterfacesStatus(statusOut, obs)
+	if len(obs.Interfaces) != 4 {
+		t.Fatalf("expected 4 interfaces, got %d: %+v", len(obs.Interfaces), obs.Interfaces)
+	}
+	if !obs.Interfaces[0].OperUp || obs.Interfaces[0].Name != "Gi0/1" || obs.Interfaces[0].Descr != "to-SW-CORE1" {
+		t.Errorf("unexpected Gi0/1: %+v", obs.Interfaces[0])
+	}
+	if obs.Interfaces[1].OperUp || obs.Interfaces[1].Name != "Gi0/2" {
+		t.Errorf("expected Gi0/2 down: %+v", obs.Interfaces[1])
+	}
+	if !obs.Interfaces[2].IsLAG || !obs.Interfaces[2].OperUp {
+		t.Errorf("expected Po1 LAG up: %+v", obs.Interfaces[2])
+	}
+
+	col := NewSSHCollector(func(_ context.Context, _ TargetDevice, _ string) (string, error) { return "", nil }, nil)
+	if col.CanCollect(TargetDevice{IP: "10.0.0.1", User: "snmpv3user", Password: "secret"}) {
+		t.Errorf("expected SSHCollector.CanCollect=false when SSHUser is empty (SNMPv3-only device)")
+	}
+	if !col.CanCollect(TargetDevice{IP: "10.0.0.1", SSHUser: "twsnmp"}) {
+		t.Errorf("expected SSHCollector.CanCollect=true when SSHUser is set")
+	}
+
+	snmpCol := NewSNMPCollector(nil)
+	if snmpCol.CanCollect(TargetDevice{IP: "10.0.0.1", SnmpMode: "none", Community: "public"}) {
+		t.Errorf("expected SNMPCollector.CanCollect=false when SnmpMode=none")
+	}
+}

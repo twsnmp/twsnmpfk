@@ -43,6 +43,7 @@
     CheckNetwork,
     ExportMap,
     GetMapConf,
+    AutoConnectLines,
     AutoLayout,
     UndoAutoLayout,
     HasUndoAutoLayout,
@@ -174,6 +175,20 @@
 
   const checkUndo = async () => {
     hasUndo = await HasUndoAutoLayout();
+  };
+
+  const applyAutoConnect = async (mode: number) => {
+    showMapMenu = false;
+    const res = await AutoConnectLines(mode);
+    await refreshMap();
+    const strict = res?.strict || 0;
+    const speculative = res?.speculative || 0;
+    toastMessage = `${$_("Map.AutoConnectDone")} (${strict} / ${speculative})`;
+    showToast = true;
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      showToast = false;
+    }, 6000);
   };
 
   const applyAutoLayout = async (mode: number) => {
@@ -715,6 +730,37 @@
         <span class="text-indigo-400"><Icon path={icons.mdiFileFind} size={0.7} /></span>
         <div>
           {$_("Map.Discover")}
+        </div>
+      </div>
+      <!-- svelte-ignore a11y-no-static-element-interactions -->
+      <div class="relative group">
+        <div
+          class="flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+        >
+          <div class="flex items-center space-x-2.5">
+            <span class="text-emerald-400"><Icon path={icons.mdiLanConnect} size={0.7} /></span>
+            <div>{$_("Map.AutoConnect")}</div>
+          </div>
+          <span class="text-slate-400"><Icon path={icons.mdiChevronRight} size={0.7} /></span>
+        </div>
+
+        <div
+          class="hidden group-hover:block absolute left-full top-0 ml-1 bg-slate-800/95 text-slate-200 border border-slate-700/80 shadow-2xl backdrop-blur-md rounded-xl p-1.5 min-w-[160px] space-y-0.5 select-none text-xs z-50 whitespace-nowrap"
+        >
+          <div
+            class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+            onclick={() => applyAutoConnect(1)}
+          >
+            <span class="text-emerald-400"><Icon path={icons.mdiCheckDecagram} size={0.7} /></span>
+            <div>{$_("Map.AutoConnectStrict")}</div>
+          </div>
+          <div
+            class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+            onclick={() => applyAutoConnect(2)}
+          >
+            <span class="text-amber-400"><Icon path={icons.mdiAutoFix} size={0.7} /></span>
+            <div>{$_("Map.AutoConnectSpeculative")}</div>
+          </div>
         </div>
       </div>
       <!-- svelte-ignore a11y-no-static-element-interactions -->

@@ -54,6 +54,13 @@
         Community: "public",
         User: "",
         Password: "",
+        GNMIPort: "",
+        GNMIEncoding: "",
+        GNMIUser: "",
+        GNMIPassword: "",
+        SSHUser: "",
+        SSHPassword: "",
+        PublicKey: "",
         URL: "",
         HPorts: 24,
         LLDP: false,
@@ -411,7 +418,7 @@
               />
             </Label>
             <div></div>
-          {:else}
+          {:else if network.SnmpMode != "none"}
             <Label class="space-y-2 text-xs">
               <span>SNMP{$_("Node.User")}</span>
               <Input class="h-9 text-xs" bind:value={network.User} size="sm" />
@@ -420,10 +427,45 @@
               <span>SNMP{$_("Node.Password")}</span>
               <Input class="h-9 text-xs" type="password" bind:value={network.Password} size="sm" />
             </Label>
+          {:else}
+            <div></div>
+            <div></div>
           {/if}
           <Label class="space-y-2 text-xs">
             <span>{$_("Node.SnmpPort")}</span>
             <Input class="h-9 text-xs" type="number" min="0" max="65535" bind:value={network.SnmpPort} placeholder="161" size="sm" />
+          </Label>
+        </div>
+        <div class="grid gap-4 md:grid-cols-4">
+          <Label class="space-y-2 text-xs">
+            <span>gNMI Port</span>
+            <Input class="h-9 text-xs" bind:value={network.GNMIPort} placeholder="6030" size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>gNMI Encoding</span>
+            <Input class="h-9 text-xs" bind:value={network.GNMIEncoding} placeholder="json_ietf" size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Node.GNMIUser")}</span>
+            <Input class="h-9 text-xs" bind:value={network.GNMIUser} size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Node.GNMIPassword")}</span>
+            <Input class="h-9 text-xs" type="password" bind:value={network.GNMIPassword} size="sm" />
+          </Label>
+        </div>
+        <div class="grid gap-4 md:grid-cols-3">
+          <Label class="space-y-2 text-xs">
+            <span>SSH{$_("Node.User")}</span>
+            <Input class="h-9 text-xs" bind:value={network.SSHUser} size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>SSH{$_("Node.Password")}</span>
+            <Input class="h-9 text-xs" type="password" bind:value={network.SSHPassword} size="sm" />
+          </Label>
+          <Label class="space-y-2 text-xs">
+            <span>{$_("Node.PublicKey")}</span>
+            <Input class="h-9 text-xs" bind:value={network.PublicKey} size="sm" />
           </Label>
         </div>
       {/if}

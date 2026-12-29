@@ -67,7 +67,7 @@ func (c *SSHCollector) CanCollect(target TargetDevice) bool {
 	if c.ExecFunc == nil || target.IP == "" || target.Unmanaged {
 		return false
 	}
-	return target.SSHUser != "" || target.User != "" || target.Password != ""
+	return target.SSHUser != ""
 }
 
 func (c *SSHCollector) Collect(ctx context.Context, target TargetDevice) (*DeviceObservation, error) {
@@ -176,8 +176,12 @@ var (
 	reIPv4 = regexp.MustCompile(`\b(?:\d{1,3}\.){3}\d{1,3}\b`)
 )
 
-// ParseCiscoLLDPNeighborsDetail parses Cisco IOS/NX-OS `show lldp neighbors detail` output.
+// ParseCiscoLLDPNeighborsDetail parses Cisco IOS/NX-OS and Arista EOS `show lldp neighbors detail` output.
 func ParseCiscoLLDPNeighborsDetail(output string, obs *DeviceObservation) {
+	if strings.Contains(output, " LLDP neighbors:") {
+		ParseAristaLLDPNeighborsDetail(output, obs)
+		return
+	}
 	blocks := regexp.MustCompile(`(?m)^-{5,}`).Split(output, -1)
 	for _, blk := range blocks {
 		blk = strings.TrimSpace(blk)
@@ -223,6 +227,87 @@ func ParseCiscoLLDPNeighborsDetail(output string, obs *DeviceObservation) {
 	}
 }
 
+var reAristaLLDPIf = regexp.MustCompile(`^Interface\s+(\S+)\s+detected\s+(\d+)\s+LLDP\s+neighbors:`)
+
+// ParseAristaLLDPNeighborsDetail parses Arista EOS `show lldp neighbors detail` output.
+func ParseAristaLLDPNeighborsDetail(output string, obs *DeviceObservation) {
+	var currentIf string
+	var cur *NeighborObs
+	flush := func() {
+		if cur != nil && (cur.RemoteChassis != "" || cur.RemoteSysName != "" || cur.RemoteIP != "") {
+			obs.LLDPNeighbors = append(obs.LLDPNeighbors, *cur)
+		}
+		cur = nil
+	}
+	unquote := func(s string) string {
+		s = strings.TrimSpace(s)
+		return strings.Trim(s, `"`)
+	}
+	for _, rawLine := range strings.Split(output, "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" {
+			continue
+		}
+		if m := reAristaLLDPIf.FindStringSubmatch(line); len(m) >= 2 {
+			flush()
+			currentIf = m[1]
+			continue
+		}
+		if strings.HasPrefix(line, "Neighbor ") && currentIf != "" {
+			flush()
+			cur = &NeighborObs{
+				Protocol:      "SSH-LLDP",
+				LocalPortID:   currentIf,
+				LocalPortName: currentIf,
+			}
+			continue
+		}
+		if cur == nil {
+			continue
+		}
+		cleaned := strings.TrimSpace(strings.TrimPrefix(line, "-"))
+		idx := strings.Index(cleaned, ":")
+		if idx <= 0 {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(cleaned[:idx]))
+		val := unquote(cleaned[idx+1:])
+		switch key {
+		case "chassis id":
+			if m := NormalizeMAC(val); m != "" {
+				cur.RemoteChassis = m
+			} else if val != "" {
+				cur.RemoteChassis = val
+			}
+		case "port id":
+			if val != "" {
+				cur.RemotePortID = val
+				if cur.RemotePortName == "" {
+					cur.RemotePortName = val
+				}
+			}
+		case "port description":
+			if val != "" && !strings.EqualFold(val, "not advertised") {
+				cur.RemotePortName = val
+			}
+		case "system name":
+			if val != "" {
+				cur.RemoteSysName = val
+			}
+		case "system description":
+			if val != "" {
+				cur.RemoteDescr = val
+			}
+		case "management address":
+			if m := reIPv4.FindString(val); m != "" && isUsableDeviceIP(m) && cur.RemoteIP == "" {
+				cur.RemoteIP = m
+				obs.NextHopSeeds = appendUnique(obs.NextHopSeeds, m)
+			}
+		}
+	}
+	flush()
+}
+
 // ParseCiscoCDPNeighborsDetail parses Cisco `show cdp neighbors detail` output.
 func ParseCiscoCDPNeighborsDetail(output string, obs *DeviceObservation) {
 	blocks := regexp.MustCompile(`(?m)^-{5,}`).Split(output, -1)
@@ -266,16 +351,23 @@ func ParseCiscoCDPNeighborsDetail(output string, obs *DeviceObservation) {
 	}
 }
 
-// ParseCiscoIPARP parses Cisco `show ip arp` table lines.
+// ParseCiscoIPARP parses Cisco IOS (`Internet <ip> <age> <mac> ARPA <intf>`)
+// and Arista EOS (`<ip> <age> <mac> <intf>`) `show ip arp` table lines.
 func ParseCiscoIPARP(output string, obs *DeviceObservation) {
 	for _, line := range strings.Split(output, "\n") {
 		fields := strings.Fields(line)
-		// Internet  192.168.1.10   5   0011.2233.4455  ARPA   GigabitEthernet0/1
-		if len(fields) < 5 || !strings.EqualFold(fields[0], "Internet") {
+		var ip, mac string
+		if len(fields) >= 5 && strings.EqualFold(fields[0], "Internet") {
+			// Cisco IOS: Internet  192.168.1.10   5   0011.2233.4455  ARPA   GigabitEthernet0/1
+			ip = fields[1]
+			mac = NormalizeMAC(fields[3])
+		} else if len(fields) >= 3 && net.ParseIP(fields[0]) != nil {
+			// Arista EOS: 10.100.10.1   0:00:00  5000.0002.0002  Vlan10, Port-Channel1
+			ip = fields[0]
+			mac = NormalizeMAC(fields[2])
+		} else {
 			continue
 		}
-		ip := fields[1]
-		mac := NormalizeMAC(fields[3])
 		if isUsableDeviceIP(ip) && mac != "" {
 			obs.ARPNDPNeighbors = append(obs.ARPNDPNeighbors, ARPNDPObs{
 				IP:  ip,
@@ -283,6 +375,55 @@ func ParseCiscoIPARP(output string, obs *DeviceObservation) {
 			})
 			obs.NextHopSeeds = appendUnique(obs.NextHopSeeds, ip)
 		}
+	}
+}
+
+var reStatusToken = regexp.MustCompile(`(?i)\b(connected|notconnect|disabled|err-disabled|inactive|sfpAbsent|up|down)\b`)
+
+// ParseCiscoInterfacesStatus parses Cisco IOS/NX-OS and Arista EOS `show interfaces status` output
+// into InterfaceObs entries (name, description, oper-status, LAG flag).
+func ParseCiscoInterfacesStatus(output string, obs *DeviceObservation) {
+	seen := make(map[string]bool)
+	nextIdx := 1
+	for _, rawLine := range strings.Split(output, "\n") {
+		line := strings.TrimSpace(rawLine)
+		if line == "" || strings.HasPrefix(strings.ToLower(line), "port ") || strings.HasPrefix(line, "-") {
+			continue
+		}
+		fields := strings.Fields(line)
+		if len(fields) < 2 {
+			continue
+		}
+		portName := fields[0]
+		// Skip obvious error/prompt lines
+		if strings.HasPrefix(portName, "%") || strings.HasPrefix(portName, "Line") {
+			continue
+		}
+		loc := reStatusToken.FindStringIndex(line)
+		if loc == nil {
+			continue
+		}
+		status := strings.ToLower(line[loc[0]:loc[1]])
+		operUp := status == "connected" || status == "up"
+		// Description sits between portName and the status token
+		descr := ""
+		if loc[0] > len(portName) {
+			descr = strings.TrimSpace(line[len(portName):loc[0]])
+		}
+		if seen[portName] {
+			continue
+		}
+		seen[portName] = true
+		norm := NormalizePortName(portName)
+		isLAG := strings.HasPrefix(norm, "po") || strings.HasPrefix(norm, "ae")
+		obs.Interfaces = append(obs.Interfaces, InterfaceObs{
+			IfIndex: nextIdx,
+			Name:    portName,
+			Descr:   descr,
+			OperUp:  operUp,
+			IsLAG:   isLAG,
+		})
+		nextIdx++
 	}
 }
 

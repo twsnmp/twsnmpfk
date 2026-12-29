@@ -143,7 +143,7 @@ func NewSNMPCollector(cache *ObservationCache) *SNMPCollector {
 func (c *SNMPCollector) Name() string { return "snmp" }
 
 func (c *SNMPCollector) CanCollect(target TargetDevice) bool {
-	if target.IP == "" || target.Unmanaged {
+	if target.IP == "" || target.Unmanaged || target.SnmpMode == "none" {
 		return false
 	}
 	if strings.HasPrefix(target.SnmpMode, "v3") {

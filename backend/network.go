@@ -81,15 +81,33 @@ func networkBackend(ctx context.Context, wg *sync.WaitGroup) {
 }
 
 func getNetworkPorts(n *datastore.NetworkEnt) {
+	if n.SnmpMode != "none" {
+		if getNetworkPortsFromSNMP(n) {
+			return
+		}
+	}
+	target := BuildTargetDeviceFromNetwork(n)
+	if target.GNMIUser != "" && getNetworkPortsFromGNMI(n, target) {
+		return
+	}
+	if target.SSHUser != "" && getNetworkPortsFromSSH(n, target) {
+		return
+	}
+	if n.Error == "" {
+		n.Error = "Invalid SNMP/gNMI/SSH config"
+	}
+}
+
+func getNetworkPortsFromSNMP(n *datastore.NetworkEnt) bool {
 	agent := getSNMPAgentForNetwork(n)
 	if agent == nil {
 		n.Error = "Invalid SNMP config"
-		return
+		return false
 	}
 	err := agent.Connect()
 	if err != nil {
 		n.Error = fmt.Sprintf("SNMP access err=%s", err)
-		return
+		return false
 	}
 	defer agent.Conn.Close()
 	setName := n.Name == ""
@@ -147,9 +165,10 @@ func getNetworkPorts(n *datastore.NetworkEnt) {
 	})
 	if err == nil && len(n.Ports) > 0 {
 		n.LLDP = true
+		n.Error = ""
 		datastore.UpdateNetwork(n)
 		log.Printf("found network %+v", n)
-		return
+		return true
 	}
 	// LLDP-MIBの未対応の場合
 	if setName || setDescr {
@@ -194,7 +213,7 @@ func getNetworkPorts(n *datastore.NetworkEnt) {
 	})
 	if err != nil {
 		n.Error = fmt.Sprintf("SNMP walk err=%v", err)
-		return
+		return false
 	}
 	for _, index := range ifIndexs {
 		name := fmt.Sprintf("ifName.%s", index)
@@ -232,9 +251,136 @@ func getNetworkPorts(n *datastore.NetworkEnt) {
 		}
 	}
 	if len(n.Ports) > 0 {
+		n.Error = ""
 		log.Printf("found network %+v", n)
 		datastore.UpdateNetwork(n)
+		return true
 	}
+	return false
+}
+
+func isPhysicalOrLAGInterface(name string) bool {
+	ln := strings.ToLower(strings.TrimSpace(name))
+	if ln == "" {
+		return false
+	}
+	if strings.HasPrefix(ln, "vlan") || strings.HasPrefix(ln, "loopback") || strings.HasPrefix(ln, "lo") || strings.HasPrefix(ln, "null") {
+		return false
+	}
+	return true
+}
+
+func populateNetworkPortsFromObservation(n *datastore.NetworkEnt, obs *topology.DeviceObservation, pollingPrefix string) bool {
+	if obs == nil || len(obs.Interfaces) == 0 {
+		return false
+	}
+	if n.Name == "" && obs.SysName != "" {
+		n.Name = obs.SysName
+	}
+	if n.SystemID == "" && obs.ChassisID != "" {
+		n.SystemID = obs.ChassisID
+	}
+	if len(obs.LLDPNeighbors) > 0 {
+		n.LLDP = true
+	}
+	if len(obs.IPAddresses) > len(n.AltIPs) {
+		n.AltIPs = obs.IPAddresses
+	}
+	if len(obs.MACAddresses) > len(n.AltMACs) {
+		n.AltMACs = obs.MACAddresses
+	}
+
+	// Build LAG member map: parentIfIndex -> []memberPortName
+	lagMembersByParent := make(map[int][]string)
+	for _, ifc := range obs.Interfaces {
+		if ifc.LAGParent > 0 {
+			lagMembersByParent[ifc.LAGParent] = append(lagMembersByParent[ifc.LAGParent], ifc.Name)
+		}
+	}
+
+	hPorts := n.HPorts
+	if hPorts <= 0 {
+		hPorts = 24
+	}
+	x, y := 0, 0
+	var ports []datastore.PortEnt
+	for _, ifc := range obs.Interfaces {
+		if !isPhysicalOrLAGInterface(ifc.Name) {
+			continue
+		}
+		state := "down"
+		if ifc.OperUp {
+			state = "up"
+		}
+		ports = append(ports, datastore.PortEnt{
+			ID:         ifc.Name,
+			Name:       ifc.Name,
+			Index:      strconv.Itoa(ifc.IfIndex),
+			Polling:    pollingPrefix + ifc.Name,
+			X:          x,
+			Y:          y,
+			State:      state,
+			IsLAG:      ifc.IsLAG,
+			LAGMembers: lagMembersByParent[ifc.IfIndex],
+			VLAN:       ifc.VLAN,
+		})
+		x++
+		if x >= hPorts {
+			x = 0
+			y++
+		}
+	}
+	if len(ports) == 0 {
+		return false
+	}
+	n.Ports = ports
+	n.Error = ""
+	_ = datastore.UpdateNetwork(n)
+	log.Printf("found network via %s ip=%s ports=%d", pollingPrefix, n.IP, len(ports))
+	return true
+}
+
+func getNetworkPortsFromGNMI(n *datastore.NetworkEnt, target topology.TargetDevice) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	col := topology.NewGNMICollector(sharedTopologyCache)
+	obs, err := col.Collect(ctx, target)
+	if err != nil {
+		n.Error = fmt.Sprintf("gNMI access err=%v", err)
+		return false
+	}
+	return populateNetworkPortsFromObservation(n, obs, "gnmi:")
+}
+
+func getNetworkPortsFromSSH(n *datastore.NetworkEnt, target topology.TargetDevice) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	pw := target.SSHPassword
+	if pw == "" {
+		pw = target.Password
+	}
+	node := &datastore.NodeEnt{
+		ID:        target.ID,
+		Name:      target.Name,
+		IP:        target.IP,
+		User:      target.User,
+		SSHUser:   target.SSHUser,
+		Password:  pw,
+		PublicKey: target.PublicKey,
+	}
+	res := ExecuteSSHCommand(ctx, node, "show interfaces status", 22, 10)
+	if !res.OK {
+		n.Error = fmt.Sprintf("SSH access err=%s", res.Error)
+		return false
+	}
+	obs := &topology.DeviceObservation{
+		TargetID:   "NET:" + n.ID,
+		TargetIP:   n.IP,
+		Source:     "ssh",
+		LAGMembers: make(map[int]int),
+	}
+	topology.ParseCiscoInterfacesStatus(res.Output, obs)
+	return populateNetworkPortsFromObservation(n, obs, "ssh:")
 }
 
 type FindNeighborNetworksAndLinesResp struct {
@@ -257,13 +403,23 @@ func FindNeighborNetworksAndLines(n *datastore.NetworkEnt) FindNeighborNetworksA
 }
 
 func checkNetworkPortState(n *datastore.NetworkEnt) {
+	if n.SnmpMode == "none" {
+		checkNetworkPortStateByGNMIOrSSH(n)
+		return
+	}
 	agent := getSNMPAgentForNetwork(n)
 	if agent == nil {
+		if checkNetworkPortStateByGNMIOrSSH(n) {
+			return
+		}
 		n.Error = "Invalid SNMP config"
 		return
 	}
 	err := agent.Connect()
 	if err != nil {
+		if checkNetworkPortStateByGNMIOrSSH(n) {
+			return
+		}
 		n.Error = fmt.Sprintf("SNMP access err=%s", err)
 		return
 	}
@@ -331,7 +487,69 @@ func checkNetworkPortState(n *datastore.NetworkEnt) {
 	}
 }
 
+func checkNetworkPortStateByGNMIOrSSH(n *datastore.NetworkEnt) bool {
+	target := BuildTargetDeviceFromNetwork(n)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	var obs *topology.DeviceObservation
+	if target.GNMIUser != "" {
+		col := topology.NewGNMICollector(nil) // bypass cache for fresh port state
+		if o, err := col.Collect(ctx, target); err == nil && o != nil && len(o.Interfaces) > 0 {
+			obs = o
+		}
+	}
+	if obs == nil && target.SSHUser != "" {
+		pw := target.SSHPassword
+		if pw == "" {
+			pw = target.Password
+		}
+		node := &datastore.NodeEnt{
+			ID:        target.ID,
+			Name:      target.Name,
+			IP:        target.IP,
+			User:      target.User,
+			SSHUser:   target.SSHUser,
+			Password:  pw,
+			PublicKey: target.PublicKey,
+		}
+		res := ExecuteSSHCommand(ctx, node, "show interfaces status", 22, 10)
+		if res.OK {
+			o := &topology.DeviceObservation{TargetIP: n.IP, Source: "ssh"}
+			topology.ParseCiscoInterfacesStatus(res.Output, o)
+			if len(o.Interfaces) > 0 {
+				obs = o
+			}
+		}
+	}
+	if obs == nil {
+		return false
+	}
+	stateByNorm := make(map[string]string, len(obs.Interfaces))
+	for _, ifc := range obs.Interfaces {
+		st := "down"
+		if ifc.OperUp {
+			st = "up"
+		}
+		stateByNorm[topology.NormalizePortName(ifc.Name)] = st
+	}
+	for i := range n.Ports {
+		if st, ok := stateByNorm[topology.NormalizePortName(n.Ports[i].Name)]; ok {
+			n.Ports[i].State = st
+		} else if st, ok := stateByNorm[topology.NormalizePortName(n.Ports[i].ID)]; ok {
+			n.Ports[i].State = st
+		} else {
+			n.Ports[i].State = "unknown"
+		}
+	}
+	n.Error = ""
+	return true
+}
+
 func getSNMPAgentForNetwork(n *datastore.NetworkEnt) *gosnmp.GoSNMP {
+	if n.SnmpMode == "none" {
+		return nil
+	}
 	if strings.HasPrefix(n.SnmpMode, "v3") {
 		if n.User == "" {
 			return nil
