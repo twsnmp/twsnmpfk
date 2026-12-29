@@ -63,6 +63,9 @@ var transMap = map[string]map[string]string{
 	"Delete Network": {
 		"ja": "ネットワークを削除",
 	},
+	"Cleared all map elements (nodes: %d, networks: %d, items: %d, lines: %d, pollings: %d)": {
+		"ja": "すべてのマップ要素を一括削除しました (ノード: %d, ネットワーク: %d, 描画アイテム: %d, ライン: %d, ポーリング: %d)",
+	},
 	"Copy Node": {
 		"ja": "ノードをコピー",
 	},

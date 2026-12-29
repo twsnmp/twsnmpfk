@@ -232,3 +232,80 @@ func TestApproveRejectAndPosLock(t *testing.T) {
 		t.Errorf("UpdateNetwork did not preserve metadata: %+v", gotSW)
 	}
 }
+
+func TestClearMapElementsApp(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	td, err := os.MkdirTemp("", "twsnmpfk_app_clear_map_test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(td)
+
+	wg := &sync.WaitGroup{}
+	if err := datastore.Init(ctx, td, wg); err != nil {
+		t.Fatalf("Init: %v", err)
+	}
+	defer func() {
+		cancel()
+		wg.Wait()
+		datastore.CloseDB()
+	}()
+
+	app := NewApp()
+
+	n1 := &datastore.NodeEnt{Name: "Node1", IP: "10.0.0.1", State: "normal"}
+	if err := datastore.AddNode(n1); err != nil {
+		t.Fatal(err)
+	}
+	nw1 := &datastore.NetworkEnt{Name: "SW1", IP: "10.0.0.2"}
+	if err := datastore.AddNetwork(nw1); err != nil {
+		t.Fatal(err)
+	}
+	di1 := &datastore.DrawItemEnt{Type: datastore.DrawItemTypeText, Text: "Memo"}
+	if err := datastore.AddDrawItem(di1); err != nil {
+		t.Fatal(err)
+	}
+	l1 := &datastore.LineEnt{NodeID1: n1.ID, NodeID2: "NET:" + nw1.ID, Width: 2}
+	if err := datastore.AddLine(l1); err != nil {
+		t.Fatal(err)
+	}
+	p1 := &datastore.PollingEnt{NodeID: n1.ID, Name: "Ping", Type: "ping"}
+	if err := datastore.AddPolling(p1); err != nil {
+		t.Fatal(err)
+	}
+
+	counts := app.GetMapElementCounts()
+	if counts.Nodes != 1 || counts.Networks != 1 || counts.DrawItems != 1 || counts.Lines != 1 || counts.Pollings != 1 {
+		t.Fatalf("unexpected counts: %+v", counts)
+	}
+
+	// Wrong confirmation phrases must be rejected without deleting data
+	for _, phrase := range []string{"", "clear map", "DELETE", "CLEAR"} {
+		if _, err := app.ClearMapElements(phrase, true); err == nil {
+			t.Fatalf("expected error for confirmation phrase %q", phrase)
+		}
+	}
+	if got := app.GetMapElementCounts().Nodes; got != 1 {
+		t.Fatalf("expected node preserved after rejected attempts, got %d", got)
+	}
+
+	// Exact phrase succeeds
+	resp, err := app.ClearMapElements("CLEAR MAP", true)
+	if err != nil {
+		t.Fatalf("ClearMapElements failed: %v", err)
+	}
+	if resp.Deleted.Nodes != 1 || resp.Deleted.Networks != 1 || resp.Deleted.DrawItems != 1 || resp.Deleted.Lines != 1 || resp.Deleted.Pollings != 1 {
+		t.Fatalf("unexpected deleted counts: %+v", resp.Deleted)
+	}
+	if !resp.PollingLogsCleared {
+		t.Fatalf("expected PollingLogsCleared to be true")
+	}
+
+	after := app.GetMapElementCounts()
+	if after.Nodes != 0 || after.Networks != 0 || after.DrawItems != 0 || after.Lines != 0 || after.Pollings != 0 {
+		t.Fatalf("expected all counts 0 after clear, got %+v", after)
+	}
+	if app.HasUndoAutoLayout() {
+		t.Fatalf("expected undo layout cleared")
+	}
+}

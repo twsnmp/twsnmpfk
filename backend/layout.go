@@ -28,6 +28,13 @@ func HasUndoLayout() bool {
 	return lastLayoutSnap != nil
 }
 
+// ClearUndoLayout discards any saved auto-layout undo snapshot.
+func ClearUndoLayout() {
+	layoutMutex.Lock()
+	defer layoutMutex.Unlock()
+	lastLayoutSnap = nil
+}
+
 // UndoLayout restores the positions of nodes and networks to the state before the last auto layout
 func UndoLayout() (int, error) {
 	layoutMutex.Lock()

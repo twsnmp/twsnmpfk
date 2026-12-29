@@ -58,6 +58,10 @@ export function CheckPolling(arg1) {
   return window['go']['main']['App']['CheckPolling'](arg1);
 }
 
+export function ClearMapElements(arg1, arg2) {
+  return window['go']['main']['App']['ClearMapElements'](arg1, arg2);
+}
+
 export function ConnectLines(arg1) {
   return window['go']['main']['App']['ConnectLines'](arg1);
 }
@@ -464,6 +468,10 @@ export function GetMIBTree() {
 
 export function GetMapConf() {
   return window['go']['main']['App']['GetMapConf']();
+}
+
+export function GetMapElementCounts() {
+  return window['go']['main']['App']['GetMapElementCounts']();
 }
 
 export function GetMapEventLogs() {

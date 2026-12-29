@@ -36,6 +36,8 @@ export function CheckNetwork(arg1:string):Promise<void>;
 
 export function CheckPolling(arg1:string):Promise<boolean>;
 
+export function ClearMapElements(arg1:string,arg2:boolean):Promise<main.ClearMapResp>;
+
 export function ConnectLines(arg1:Array<datastore.LineEnt>):Promise<number>;
 
 export function CopyDrawItem(arg1:string):Promise<boolean>;
@@ -239,6 +241,8 @@ export function GetMIBModules():Promise<Array<datastore.MIBModuleEnt>>;
 export function GetMIBTree():Promise<Array<datastore.MIBTreeEnt>>;
 
 export function GetMapConf():Promise<datastore.MapConfEnt>;
+
+export function GetMapElementCounts():Promise<datastore.ClearMapResult>;
 
 export function GetMapEventLogs():Promise<Array<datastore.EventLogEnt>>;
 

@@ -972,6 +972,26 @@ export namespace datastore {
 	        this.LastTime = source["LastTime"];
 	    }
 	}
+	export class ClearMapResult {
+	    Nodes: number;
+	    Networks: number;
+	    DrawItems: number;
+	    Lines: number;
+	    Pollings: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new ClearMapResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.Nodes = source["Nodes"];
+	        this.Networks = source["Networks"];
+	        this.DrawItems = source["DrawItems"];
+	        this.Lines = source["Lines"];
+	        this.Pollings = source["Pollings"];
+	    }
+	}
 	export class ConfigBackupEnt {
 	    ID: string;
 	    NodeID: string;
@@ -2513,6 +2533,38 @@ export namespace main {
 	        this.Expire = source["Expire"];
 	        this.Type = source["Type"];
 	    }
+	}
+	export class ClearMapResp {
+	    Deleted: datastore.ClearMapResult;
+	    PollingLogsCleared: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new ClearMapResp(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.Deleted = this.convertValues(source["Deleted"], datastore.ClearMapResult);
+	        this.PollingLogsCleared = source["PollingLogsCleared"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
 	}
 	export class EditCertMonitorEnt {
 	    ID: string;

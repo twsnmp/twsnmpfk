@@ -52,6 +52,8 @@
     ImportIcon,
     ExportIcons,
     ImportV4Map,
+    GetMapElementCounts,
+    ClearMapElements,
     HasValidNotifyOAuth2Token,
     GetNotifyOAuth2Token,
     GetNotifyOAuth2Info,
@@ -102,6 +104,75 @@
 
   let showMigrationDialog = false;
 
+  const CLEAR_CONFIRM_PHRASE = "CLEAR MAP";
+  let showDangerZone = false;
+  let showClearModal = false;
+  let clearLoadingCounts = false;
+  let clearSubmitting = false;
+  let clearPhrase = "";
+  let clearAckChecked = false;
+  let clearPollingLogs = true;
+  let clearCounts = {
+    Nodes: 0,
+    Networks: 0,
+    DrawItems: 0,
+    Lines: 0,
+    Pollings: 0,
+  };
+  let clearMapSuccessMsg = "";
+  let clearMapErrorMsg = "";
+
+  $: canExecuteClear =
+    !clearSubmitting &&
+    clearAckChecked &&
+    clearPhrase.trim() === CLEAR_CONFIRM_PHRASE;
+
+  const openClearMapModal = async () => {
+    clearPhrase = "";
+    clearAckChecked = false;
+    clearPollingLogs = true;
+    clearMapErrorMsg = "";
+    showClearModal = true;
+    clearLoadingCounts = true;
+    try {
+      const counts = await GetMapElementCounts();
+      if (counts) {
+        clearCounts = counts;
+      }
+    } catch {
+      // Keep default counts if fetch fails
+    } finally {
+      clearLoadingCounts = false;
+    }
+  };
+
+  const handleExecuteClearMap = async () => {
+    if (!canExecuteClear) return;
+    clearSubmitting = true;
+    clearMapErrorMsg = "";
+    clearMapSuccessMsg = "";
+    try {
+      const resp = await ClearMapElements(clearPhrase.trim(), clearPollingLogs);
+      showClearModal = false;
+      clearPhrase = "";
+      clearAckChecked = false;
+      const d = resp.Deleted;
+      clearMapSuccessMsg = $_("Config.ClearMapSuccess", {
+        values: {
+          nodes: d.Nodes,
+          networks: d.Networks,
+          items: d.DrawItems,
+          lines: d.Lines,
+          pollings: d.Pollings,
+        },
+      });
+    } catch (e: any) {
+      clearMapErrorMsg = `${$_("Config.ClearMapFailed")}: ${e?.message || e}`;
+    } finally {
+      clearSubmitting = false;
+    }
+  };
+
   const onMigrationDone = async () => {
     showMigrationDialog = false;
     mapConf = await GetMapConf();
@@ -113,6 +184,9 @@
   const dispatch = createEventDispatcher();
 
   const onOpen = async () => {
+    showDangerZone = false;
+    clearMapSuccessMsg = "";
+    clearMapErrorMsg = "";
     mapConf = await GetMapConf();
     notifyConf = await GetNotifyConf();
     savedProvider = notifyConf.Provider;
@@ -1222,6 +1296,57 @@
               </Label>
             </div>
           {/if}
+          {#if clearMapSuccessMsg}
+            <Alert color="green" dismissable onclick={() => (clearMapSuccessMsg = "")}>
+              <span class="text-xs">{clearMapSuccessMsg}</span>
+            </Alert>
+          {/if}
+          {#if clearMapErrorMsg}
+            <Alert color="red" dismissable onclick={() => (clearMapErrorMsg = "")}>
+              <span class="text-xs">{clearMapErrorMsg}</span>
+            </Alert>
+          {/if}
+          <!-- 折りたたみ式 高度な操作（テスト・検証用） -->
+          <div class="pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
+            <button
+              type="button"
+              onclick={() => (showDangerZone = !showDangerZone)}
+              class="inline-flex items-center gap-1 text-xs font-medium text-gray-500 dark:text-gray-400 hover:text-red-600 dark:hover:text-red-400 transition-colors cursor-pointer"
+            >
+              <Icon
+                path={showDangerZone ? icons.mdiChevronDown : icons.mdiChevronRight}
+                size={0.9}
+              />
+              <Icon path={icons.mdiAlert} size={0.85} />
+              <span>{$_("Config.ClearMapDangerToggle")}</span>
+            </button>
+            {#if showDangerZone}
+              <div class="mt-2 rounded-lg border border-red-300 dark:border-red-800 bg-red-50/60 dark:bg-red-950/30 p-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div class="space-y-1">
+                    <h4 class="text-xs font-bold text-red-800 dark:text-red-300 flex items-center gap-1.5">
+                      <Icon path={icons.mdiAlert} size={0.95} />
+                      <span>{$_("Config.ClearMapTitle")}</span>
+                    </h4>
+                    <p class="text-[11px] text-gray-600 dark:text-gray-400 leading-relaxed">
+                      {$_("Config.ClearMapDesc")}
+                    </p>
+                  </div>
+                  <GradientButton
+                    shadow
+                    color="red"
+                    type="button"
+                    size="xs"
+                    class="shrink-0"
+                    onclick={openClearMapModal}
+                  >
+                    <Icon path={icons.mdiDelete} size={0.95} />
+                    {$_("Config.ClearMapOpenBtn")}
+                  </GradientButton>
+                </div>
+              </div>
+            {/if}
+          </div>
           </div>
           <!-- フッター: ログ形式 + アクションボタン -->
           <div class="shrink-0 border-t border-gray-200 dark:border-gray-700 pt-3 mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -2322,6 +2447,124 @@
   on:close={onMigrationDone}
   on:done={onMigrationDone}
 />
+
+<Modal
+  bind:open={showClearModal}
+  size="md"
+  dismissable={!clearSubmitting}
+  outsideclose={false}
+  class="w-full"
+>
+  <div class="space-y-4 text-xs">
+    <div class="flex items-center gap-2 text-red-700 dark:text-red-400 font-bold text-sm border-b border-red-200 dark:border-red-900 pb-2">
+      <Icon path={icons.mdiAlert} size={1.1} />
+      <span>{$_("Config.ClearMapModalTitle")}</span>
+    </div>
+
+    <p class="text-red-700 dark:text-red-300 font-medium leading-relaxed">
+      {$_("Config.ClearMapModalWarn")}
+    </p>
+
+    <div class="grid grid-cols-5 gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60 p-3 text-center">
+      <div>
+        <div class="text-[10px] text-gray-500 dark:text-gray-400">{$_("Config.ClearMapCountNodes")}</div>
+        <div class="text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+          {clearLoadingCounts ? "..." : clearCounts.Nodes}
+        </div>
+      </div>
+      <div>
+        <div class="text-[10px] text-gray-500 dark:text-gray-400">{$_("Config.ClearMapCountNetworks")}</div>
+        <div class="text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+          {clearLoadingCounts ? "..." : clearCounts.Networks}
+        </div>
+      </div>
+      <div>
+        <div class="text-[10px] text-gray-500 dark:text-gray-400">{$_("Config.ClearMapCountItems")}</div>
+        <div class="text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+          {clearLoadingCounts ? "..." : clearCounts.DrawItems}
+        </div>
+      </div>
+      <div>
+        <div class="text-[10px] text-gray-500 dark:text-gray-400">{$_("Config.ClearMapCountLines")}</div>
+        <div class="text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+          {clearLoadingCounts ? "..." : clearCounts.Lines}
+        </div>
+      </div>
+      <div>
+        <div class="text-[10px] text-gray-500 dark:text-gray-400">{$_("Config.ClearMapCountPollings")}</div>
+        <div class="text-sm font-bold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+          {clearLoadingCounts ? "..." : clearCounts.Pollings}
+        </div>
+      </div>
+    </div>
+
+    <p class="text-[11px] text-gray-500 dark:text-gray-400">
+      {$_("Config.ClearMapKeepNote")}
+    </p>
+
+    <Checkbox bind:checked={clearPollingLogs} class="text-xs">
+      {$_("Config.ClearMapPollingLogsOpt")}
+    </Checkbox>
+
+    <div class="rounded-lg border border-red-200 dark:border-red-900 bg-red-50/60 dark:bg-red-950/30 p-3">
+      <Checkbox bind:checked={clearAckChecked} color="red" class="text-xs font-semibold text-red-800 dark:text-red-200">
+        {$_("Config.ClearMapAckCheckbox")}
+      </Checkbox>
+    </div>
+
+    <div class="space-y-1.5">
+      <Label for="clear-map-phrase" class="block text-xs font-semibold">
+        <span>{$_("Config.ClearMapPhraseLabel")}</span>
+        <code class="ml-1 rounded bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 font-mono text-red-700 dark:text-red-300">{CLEAR_CONFIRM_PHRASE}</code>
+      </Label>
+      <Input
+        id="clear-map-phrase"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        size="sm"
+        class="font-mono text-xs"
+        bind:value={clearPhrase}
+        placeholder={$_("Config.ClearMapPhrasePlaceholder")}
+      />
+    </div>
+
+    {#if clearMapErrorMsg}
+      <Alert color="red">
+        <span class="text-xs">{clearMapErrorMsg}</span>
+      </Alert>
+    {/if}
+
+    <div class="flex justify-end items-center gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
+      <GradientButton
+        shadow
+        type="button"
+        color="teal"
+        size="xs"
+        disabled={clearSubmitting}
+        onclick={() => (showClearModal = false)}
+      >
+        <Icon path={icons.mdiCancel} size={0.95} />
+        {$_("Config.Cancel")}
+      </GradientButton>
+      <GradientButton
+        shadow
+        type="button"
+        color="red"
+        size="xs"
+        disabled={!canExecuteClear}
+        onclick={handleExecuteClearMap}
+      >
+        {#if clearSubmitting}
+          <Spinner size="4" class="mr-1" />
+        {:else}
+          <Icon path={icons.mdiDelete} size={0.95} />
+        {/if}
+        {$_("Config.ClearMapExecuteBtn")}
+      </GradientButton>
+    </div>
+  </div>
+</Modal>
 
 <ModelManagerDialog
   bind:show={showModelManager}

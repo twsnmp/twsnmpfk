@@ -861,3 +861,51 @@ func (a *App) DeleteNetwork(id string) {
 func (a *App) CheckNetwork(id string) {
 	backend.CheckNetwork(id)
 }
+
+// ClearMapResp holds the result of ClearMapElements.
+type ClearMapResp struct {
+	Deleted            datastore.ClearMapResult `json:"Deleted"`
+	PollingLogsCleared bool                     `json:"PollingLogsCleared"`
+}
+
+// GetMapElementCounts returns current counts of map elements for confirmation UI.
+func (a *App) GetMapElementCounts() datastore.ClearMapResult {
+	return datastore.GetMapElementCounts()
+}
+
+// ClearMapElements removes all map elements (nodes, networks, draw items, lines,
+// pollings, AI results) and optionally polling logs after validating the exact
+// confirmation phrase.
+func (a *App) ClearMapElements(confirm string, clearPollingLogs bool) (ClearMapResp, error) {
+	if strings.TrimSpace(confirm) != "CLEAR MAP" {
+		return ClearMapResp{}, fmt.Errorf("confirmation phrase 'CLEAR MAP' is required")
+	}
+	res, err := datastore.ClearMapElements()
+	if err != nil {
+		return ClearMapResp{}, err
+	}
+	backend.ClearUndoLayout()
+
+	pollingLogsCleared := false
+	if clearPollingLogs {
+		if err := datastore.DeleteAllLogs("pollingLogs"); err != nil {
+			log.Printf("ClearMapElements delete polling logs err=%v", err)
+		} else {
+			pollingLogsCleared = true
+		}
+	}
+
+	datastore.AddEventLog(&datastore.EventLogEnt{
+		Type:  "user",
+		Level: "warn",
+		Event: fmt.Sprintf(
+			i18n.Trans("Cleared all map elements (nodes: %d, networks: %d, items: %d, lines: %d, pollings: %d)"),
+			res.Nodes, res.Networks, res.DrawItems, res.Lines, res.Pollings,
+		),
+	})
+
+	return ClearMapResp{
+		Deleted:            *res,
+		PollingLogsCleared: pollingLogsCleared,
+	}, nil
+}
