@@ -1253,6 +1253,21 @@
         class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
         onclick={() => {
           showNetworkMenu = false;
+          selectedNode = "NET:" + selectedNetwork;
+          showGNMITool = true;
+          setMapReadOnly(true);
+        }}
+      >
+        <span class="text-cyan-400"><Icon path={icons.mdiEye} size={0.7} /></span>
+        <div>
+          {$_('GNMITool.gNMITool')}
+        </div>
+      </div>
+      <!-- svelte-ignore a11y-no-static-element-interactions -->
+      <div
+        class="flex items-center space-x-2.5 px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors duration-150 hover:bg-slate-700/80 hover:text-white text-slate-300"
+        onclick={() => {
+          showNetworkMenu = false;
           selectedNeighborTarget = "NET:" + selectedNetwork;
           showNeighborNetworksAndLines = true;
           setMapReadOnly(true);

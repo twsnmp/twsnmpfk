@@ -34,9 +34,31 @@ type GNMIGetEnt struct {
 	Index string `json:"Index"`
 }
 
+func getGNMINode(nodeID string) *datastore.NodeEnt {
+	n := datastore.GetNode(nodeID)
+	if n != nil {
+		return n
+	}
+	if strings.HasPrefix(nodeID, "NET:") {
+		nt := datastore.GetNetwork(nodeID)
+		if nt != nil {
+			return &datastore.NodeEnt{
+				ID:           nodeID,
+				Name:         nt.Name,
+				IP:           nt.IP,
+				GNMIPort:     nt.GNMIPort,
+				GNMIEncoding: nt.GNMIEncoding,
+				GNMIUser:     nt.GNMIUser,
+				GNMIPassword: nt.GNMIPassword,
+			}
+		}
+	}
+	return nil
+}
+
 func (a *App) GNMICapabilities(nodeID, target string) *GNMICapEnt {
 	ret := &GNMICapEnt{}
-	n := datastore.GetNode(nodeID)
+	n := getGNMINode(nodeID)
 	if n == nil {
 		log.Println("node not found")
 		return ret
@@ -85,7 +107,7 @@ func (a *App) GNMICapabilities(nodeID, target string) *GNMICapEnt {
 func (a *App) GNMIGet(nodeID, target, path, enc string) []*GNMIGetEnt {
 	st := time.Now()
 	ret := []*GNMIGetEnt{}
-	n := datastore.GetNode(nodeID)
+	n := getGNMINode(nodeID)
 	if n == nil {
 		log.Println("node not found")
 		return ret

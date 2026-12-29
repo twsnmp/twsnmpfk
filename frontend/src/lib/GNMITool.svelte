@@ -85,13 +85,16 @@
   };
 
   const onOpen = async () => {
+    nodeName = "";
+    target = "";
     const node = await GetNode(nodeID);
     if (node) {
       nodeName = node.Name || "";
+      const defaultPort = nodeID.startsWith("NET:") ? "6030" : "57400";
       if (node.GNMIPort) {
         target = node.IP + ":" + node.GNMIPort;
-      } else {
-        target = node.IP + ":57400";
+      } else if (node.IP) {
+        target = node.IP + ":" + defaultPort;
       }
       encoding = node.GNMIEncoding ? node.GNMIEncoding : "json_ietf";
     }
@@ -431,7 +434,7 @@ value == "${d[0].Value}";`;
               : $_("GNMITool.CopyAll")}
           </GradientButton>
         {/if}
-        {#if selectedCount == 1}
+        {#if selectedCount == 1 && !nodeID.startsWith("NET:")}
           <GradientButton
             shadow
             color="blue"

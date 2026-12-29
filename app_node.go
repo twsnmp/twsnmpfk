@@ -22,8 +22,11 @@ func (a *App) GetNode(id string) datastore.NodeEnt {
 			nt := datastore.GetNetwork(id)
 			if nt != nil {
 				return datastore.NodeEnt{
-					ID: id,
-					IP: nt.IP,
+					ID:           id,
+					Name:         nt.Name,
+					IP:           nt.IP,
+					GNMIPort:     nt.GNMIPort,
+					GNMIEncoding: nt.GNMIEncoding,
 				}
 			}
 		}
