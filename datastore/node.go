@@ -58,7 +58,7 @@ func loadMapData() error {
 		_ = b.ForEach(func(k, v []byte) error {
 			var n NodeEnt
 			if err := json.Unmarshal(v, &n); err == nil {
-				if n.SSHUser != "" && n.SSHPassword == "" && n.Password != "" {
+				if n.SSHUser != "" && n.SSHPassword == "" && n.Password != "" && !strings.HasPrefix(n.SnmpMode, "v3") {
 					n.SSHPassword = n.Password
 				}
 				nodes.Store(n.ID, &n)

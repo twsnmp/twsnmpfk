@@ -770,6 +770,9 @@ func buildSNMPAgentFromParams(target, community, user, password, snmpMode string
 			return nil, nil, fmt.Errorf("target not found")
 		}
 	}
+	if snmpMode == "none" {
+		return nil, resolvedNode, fmt.Errorf("snmp is disabled for target %s", target)
+	}
 	if port <= 0 || port > 65535 {
 		port = 161
 	}

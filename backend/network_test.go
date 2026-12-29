@@ -84,3 +84,10 @@ func TestGetSNMPAgentNoneDisabled(t *testing.T) {
 		t.Error("expected nil agent when network SnmpMode is none")
 	}
 }
+
+func TestBuildSNMPAgentFromParamsNoneDisabled(t *testing.T) {
+	agent, _, err := buildSNMPAgentFromParams("192.168.1.12", "public", "", "", "none", 161)
+	if err == nil || agent != nil {
+		t.Errorf("expected error and nil agent when snmpMode is none, got agent=%v err=%v", agent, err)
+	}
+}

@@ -100,18 +100,26 @@ func FindTopologyForNetworkWithProgress(n *datastore.NetworkEnt, onProgress func
 	}
 	for _, unreg := range res.UnregisteredNetworks {
 		ret.Networks = append(ret.Networks, datastore.NetworkEnt{
-			Name:      unreg.Name,
-			IP:        unreg.IP,
-			SystemID:  unreg.SystemID,
-			Descr:     unreg.Descr,
-			SnmpMode:  n.SnmpMode,
-			Community: n.Community,
-			Password:  n.Password,
-			User:      n.User,
-			HPorts:    n.HPorts,
-			Ports:     []datastore.PortEnt{},
-			X:         n.X,
-			Y:         n.Y + n.H,
+			Name:         unreg.Name,
+			IP:           unreg.IP,
+			SystemID:     unreg.SystemID,
+			Descr:        unreg.Descr,
+			SnmpMode:     n.SnmpMode,
+			SnmpPort:     n.SnmpPort,
+			Community:    n.Community,
+			Password:     n.Password,
+			User:         n.User,
+			GNMIPort:     n.GNMIPort,
+			GNMIEncoding: n.GNMIEncoding,
+			GNMIUser:     n.GNMIUser,
+			GNMIPassword: n.GNMIPassword,
+			SSHUser:      n.SSHUser,
+			SSHPassword:  n.SSHPassword,
+			PublicKey:    n.PublicKey,
+			HPorts:       n.HPorts,
+			Ports:        []datastore.PortEnt{},
+			X:            n.X,
+			Y:            n.Y + n.H,
 		})
 	}
 	ret.VirtualSwitches = res.VirtualSwitches
@@ -867,19 +875,38 @@ func FindTopologyForNodeWithProgress(nodeID string, onProgress func(topology.Col
 			}
 		}
 		for _, unreg := range res.UnregisteredNetworks {
+			dup := false
+			for _, existing := range ret.Networks {
+				if (unreg.IP != "" && existing.IP == unreg.IP) ||
+					(unreg.SystemID != "" && existing.SystemID == unreg.SystemID) {
+					dup = true
+					break
+				}
+			}
+			if dup {
+				continue
+			}
 			ret.Networks = append(ret.Networks, datastore.NetworkEnt{
-				Name:      unreg.Name,
-				IP:        unreg.IP,
-				SystemID:  unreg.SystemID,
-				Descr:     unreg.Descr,
-				SnmpMode:  node.SnmpMode,
-				Community: node.Community,
-				Password:  node.Password,
-				User:      node.User,
-				HPorts:    24,
-				Ports:     []datastore.PortEnt{},
-				X:         node.X,
-				Y:         node.Y + 80,
+				Name:         unreg.Name,
+				IP:           unreg.IP,
+				SystemID:     unreg.SystemID,
+				Descr:        unreg.Descr,
+				SnmpMode:     node.SnmpMode,
+				SnmpPort:     node.SnmpPort,
+				Community:    node.Community,
+				Password:     node.Password,
+				User:         node.User,
+				GNMIPort:     node.GNMIPort,
+				GNMIEncoding: node.GNMIEncoding,
+				GNMIUser:     node.GNMIUser,
+				GNMIPassword: node.GNMIPassword,
+				SSHUser:      node.SSHUser,
+				SSHPassword:  node.SSHPassword,
+				PublicKey:    node.PublicKey,
+				HPorts:       24,
+				Ports:        []datastore.PortEnt{},
+				X:            node.X,
+				Y:            node.Y + 80,
 			})
 		}
 	}
@@ -922,9 +949,22 @@ func FindTopologyForNodeWithProgress(nodeID string, onProgress func(topology.Col
 	// run full switch/router topology inference to discover upstream switch port.
 	if len(ret.Lines) == 0 {
 		if res, fullDiags, err := RunTopologyInferenceWithDiagnostics(context.Background(), opts); err == nil && res != nil {
-			// Append diagnostics from switches only if we didn't already report errors on this node
+			// Append diagnostics from switches when this node had no own errors
+			hasOwnError := false
+			for _, d := range ret.Diagnostics {
+				if d.Status == "error" {
+					hasOwnError = true
+					break
+				}
+			}
 			if len(ret.Diagnostics) == 0 {
 				ret.Diagnostics = append(ret.Diagnostics, fullDiags...)
+			} else if !hasOwnError {
+				for _, d := range fullDiags {
+					if d.Status == "error" {
+						ret.Diagnostics = append(ret.Diagnostics, d)
+					}
+				}
 			}
 			appendLinksForNode(res)
 		}

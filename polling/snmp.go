@@ -513,6 +513,9 @@ func getAutoSnmpIFPollings(n *datastore.NodeEnt, pt *datastore.PollingTemplateEn
 	var ret []*datastore.PollingEnt
 	ifMap := make(map[string]string)
 	agent := getSnmpAgent(n)
+	if agent == nil {
+		return ret
+	}
 	err := agent.Connect()
 	if err != nil {
 		log.Printf("getAutoSnmpIFPollings err=%v", err)
@@ -564,6 +567,9 @@ func getAutoSnmpIFPollings(n *datastore.NodeEnt, pt *datastore.PollingTemplateEn
 }
 
 func getSnmpAgent(n *datastore.NodeEnt) *gosnmp.GoSNMP {
+	if n == nil || n.SnmpMode == "none" {
+		return nil
+	}
 	port := uint16(n.SnmpPort)
 	if port == 0 {
 		port = 161
@@ -639,6 +645,9 @@ func getSnmpAgent(n *datastore.NodeEnt) *gosnmp.GoSNMP {
 func getSnmpIndex(n *datastore.NodeEnt, name string) []string {
 	ret := []string{}
 	agent := getSnmpAgent(n)
+	if agent == nil {
+		return ret
+	}
 	err := agent.Connect()
 	if err != nil {
 		log.Printf("polling snmp err=%v", err)

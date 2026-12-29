@@ -100,9 +100,22 @@ func TestNodeSSHPasswordMigration(t *testing.T) {
 		t.Fatalf("AddNode independent failed: %v", err)
 	}
 
+	v3KeyOnlySSHNode := &NodeEnt{
+		Name:     "SNMPv3 + Key-Only SSH Node",
+		IP:       "192.168.1.22",
+		SnmpMode: "v3authpriv",
+		User:     "snmp-user",
+		Password: "snmp-only-password",
+		SSHUser:  "ssh-key-user",
+	}
+	if err := AddNode(v3KeyOnlySSHNode); err != nil {
+		t.Fatalf("AddNode v3KeyOnlySSHNode failed: %v", err)
+	}
+
 	// Reload from bbolt into memory
 	nodes.Delete(legacyNode.ID)
 	nodes.Delete(independentNode.ID)
+	nodes.Delete(v3KeyOnlySSHNode.ID)
 	if err := loadMapData(); err != nil {
 		t.Fatalf("loadMapData failed: %v", err)
 	}
@@ -121,5 +134,13 @@ func TestNodeSSHPasswordMigration(t *testing.T) {
 	}
 	if gotInd.Password != "snmp-password" || gotInd.SSHPassword != "ssh-password" {
 		t.Errorf("expected independent passwords preserved, got Password=%q SSHPassword=%q", gotInd.Password, gotInd.SSHPassword)
+	}
+
+	gotV3KeyOnly := GetNode(v3KeyOnlySSHNode.ID)
+	if gotV3KeyOnly == nil {
+		t.Fatalf("v3KeyOnlySSHNode not loaded")
+	}
+	if gotV3KeyOnly.SSHPassword != "" {
+		t.Errorf("expected SNMPv3 password not to leak into empty SSHPassword, got %q", gotV3KeyOnly.SSHPassword)
 	}
 }

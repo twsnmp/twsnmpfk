@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
@@ -35,7 +36,7 @@ const GRID = 90
 var (
 	statMu         sync.RWMutex
 	Stat           DiscoverStat
-	Stop           bool
+	stopFlag       atomic.Bool
 	discoverCancel context.CancelFunc
 	X              int
 	Y              int
@@ -93,6 +94,14 @@ func setDiscoverCancel(cancel context.CancelFunc) {
 	statMu.Unlock()
 }
 
+func isStopped() bool {
+	return stopFlag.Load()
+}
+
+func setStopped(v bool) {
+	stopFlag.Store(v)
+}
+
 type discoverInfoEnt struct {
 	IP           string
 	HostName     string
@@ -116,7 +125,7 @@ type discoverInfoEnt struct {
 
 // StopDiscover : 自動発見を停止する
 func StopDiscover() {
-	Stop = true
+	setStopped(true)
 	statMu.Lock()
 	cancel := discoverCancel
 	statMu.Unlock()
@@ -160,7 +169,7 @@ func Discover() error {
 		Level: "info",
 		Event: fmt.Sprintf(i18n.Trans("Start discover %s - %s"), datastore.DiscoverConf.StartIP, datastore.DiscoverConf.EndIP),
 	})
-	Stop = false
+	setStopped(false)
 	now := time.Now().Unix()
 	updateStat(func(s *DiscoverStat) {
 		*s = DiscoverStat{
@@ -184,7 +193,7 @@ func Discover() error {
 		defer pacer.Stop()
 		defer cancel()
 		var localServices map[string]*topology.LocalServiceInfo
-		if datastore.DiscoverConf.UseActiveProbe && !Stop {
+		if datastore.DiscoverConf.UseActiveProbe && !isStopped() {
 			updateStat(func(s *DiscoverStat) {
 				s.Phase = "probing"
 				s.Now = time.Now().Unix()
@@ -197,15 +206,23 @@ func Discover() error {
 				s.Now = time.Now().Unix()
 			})
 		}
-		for ; sip <= eip && !Stop; sip++ {
+		for ; sip <= eip && !isStopped(); sip++ {
 			select {
 			case <-ctx.Done():
 			case <-pacer.C:
 			}
-			if Stop || ctx.Err() != nil {
+			if isStopped() || ctx.Err() != nil {
 				break
 			}
-			sem <- true
+			select {
+			case sem <- true:
+			case <-ctx.Done():
+				break
+			}
+			if isStopped() || ctx.Err() != nil {
+				<-sem
+				break
+			}
 			updateStat(func(s *DiscoverStat) {
 				s.Sent++
 				s.Wait = len(sem)
@@ -218,11 +235,11 @@ func Discover() error {
 						s.Wait = len(sem)
 					})
 				}()
-				if Stop {
+				if isStopped() || ctx.Err() != nil {
 					return
 				}
 				ipstr := ipv4.ToDots(ip)
-				probeAndRegisterIP(ipstr, localServices, portScanSem, &mu)
+				probeAndRegisterIP(ctx, ipstr, localServices, portScanSem, &mu)
 			}(sip)
 		}
 		if len(sem) > 0 {
@@ -294,7 +311,7 @@ func discoverFromSeeds() error {
 		Event: fmt.Sprintf(i18n.Trans("Start seed discover %s (depth=%d)"), strings.Join(seeds, ","), maxDepth),
 	})
 
-	Stop = false
+	setStopped(false)
 	now := time.Now().Unix()
 	updateStat(func(s *DiscoverStat) {
 		*s = DiscoverStat{
@@ -320,7 +337,7 @@ func discoverFromSeeds() error {
 		var mu sync.Mutex
 		portScanSem := make(chan bool, 2)
 		var localServices map[string]*topology.LocalServiceInfo
-		if datastore.DiscoverConf.UseActiveProbe && !Stop {
+		if datastore.DiscoverConf.UseActiveProbe && !isStopped() {
 			updateStat(func(s *DiscoverStat) {
 				s.Phase = "probing"
 				s.Now = time.Now().Unix()
@@ -356,10 +373,10 @@ func discoverFromSeeds() error {
 				})
 			},
 		}, func(pCtx context.Context, ip string, depth int) (*topology.DeviceObservation, []string, error) {
-			if Stop || pCtx.Err() != nil {
+			if isStopped() || pCtx.Err() != nil {
 				return nil, nil, fmt.Errorf("stopped")
 			}
-			dent, ok := probeAndRegisterIP(ip, localServices, portScanSem, &mu)
+			dent, ok := probeAndRegisterIP(pCtx, ip, localServices, portScanSem, &mu)
 			if !ok {
 				log.Printf("seed discover ip=%s depth=%d unreachable (ping failed)", ip, depth)
 				return nil, nil, fmt.Errorf("unreachable")
@@ -415,7 +432,7 @@ func discoverFromSeeds() error {
 }
 
 func finalizeDiscovery(ctx context.Context, label string) {
-	if !Stop && (ctx == nil || ctx.Err() == nil) {
+	if !isStopped() && (ctx == nil || ctx.Err() == nil) {
 		if datastore.DiscoverConf.AutoLine > datastore.AutoLineNone {
 			updateStat(func(s *DiscoverStat) {
 				s.Phase = "connecting"
@@ -425,7 +442,7 @@ func finalizeDiscovery(ctx context.Context, label string) {
 				log.Printf("auto connect lines err=%v", err)
 			}
 		}
-		if !Stop && (ctx == nil || ctx.Err() == nil) && datastore.DiscoverConf.AutoLayout > datastore.AutoLayoutNone {
+		if !isStopped() && (ctx == nil || ctx.Err() == nil) && datastore.DiscoverConf.AutoLayout > datastore.AutoLayoutNone {
 			updateStat(func(s *DiscoverStat) {
 				s.Phase = "layouting"
 				s.Now = time.Now().Unix()
@@ -449,7 +466,13 @@ func finalizeDiscovery(ctx context.Context, label string) {
 	})
 }
 
-func probeAndRegisterIP(ipstr string, localServices map[string]*topology.LocalServiceInfo, portScanSem chan bool, mu *sync.Mutex) (*discoverInfoEnt, bool) {
+func probeAndRegisterIP(ctx context.Context, ipstr string, localServices map[string]*topology.LocalServiceInfo, portScanSem chan bool, mu *sync.Mutex) (*discoverInfoEnt, bool) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if isStopped() || ctx.Err() != nil {
+		return nil, false
+	}
 	node := datastore.FindNodeFromIP(ipstr)
 	if node != nil && !datastore.DiscoverConf.ReCheck {
 		log.Printf("discover skip ip=%s", ipstr)
@@ -480,9 +503,9 @@ func probeAndRegisterIP(ipstr string, localServices map[string]*topology.LocalSe
 		}
 	}
 	res := &net.Resolver{}
-	ctx, cancel := context.WithTimeout(context.TODO(), time.Second*2)
+	lookupCtx, cancel := context.WithTimeout(ctx, time.Second*2)
 	defer cancel()
-	if names, err := res.LookupAddr(ctx, ipstr); err == nil && len(names) > 0 {
+	if names, err := res.LookupAddr(lookupCtx, ipstr); err == nil && len(names) > 0 {
 		dent.HostName = names[0]
 	}
 	if localServices != nil {
@@ -500,11 +523,18 @@ func probeAndRegisterIP(ipstr string, localServices map[string]*topology.LocalSe
 			}
 		}
 	}
+	if isStopped() || ctx.Err() != nil {
+		return nil, false
+	}
 	getSnmpInfo(ipstr, &dent)
-	if datastore.DiscoverConf.PortScan {
-		portScanSem <- true
-		checkServer(&dent)
-		<-portScanSem
+	if datastore.DiscoverConf.PortScan && !isStopped() && ctx.Err() == nil {
+		select {
+		case portScanSem <- true:
+			checkServer(ctx, &dent)
+			<-portScanSem
+		case <-ctx.Done():
+			return nil, false
+		}
 	}
 
 	mu.Lock()
@@ -1261,7 +1291,10 @@ func addPolling(dent *discoverInfoEnt, n *datastore.NodeEnt, detectRes *datastor
 }
 
 // サーバーの確認
-func checkServer(dent *discoverInfoEnt) {
+func checkServer(ctx context.Context, dent *discoverInfoEnt) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	checkList := map[string]string{
 		"http":     "80",
 		"https":    "443",
@@ -1278,20 +1311,27 @@ func checkServer(dent *discoverInfoEnt) {
 		"kerberos": "88",
 	}
 	for s, p := range checkList {
-		if Stop {
+		if isStopped() || ctx.Err() != nil {
 			return
 		}
-		time.Sleep(time.Millisecond * 100)
-		if doTCPConnect(dent.IP + ":" + p) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Millisecond * 100):
+		}
+		if doTCPConnect(ctx, dent.IP+":"+p) {
 			dent.ServerList[s] = true
 		}
 	}
-	if dent.ServerList["http"] || dent.ServerList["https"] {
-		checkWebInfo(dent)
+	if !isStopped() && ctx.Err() == nil && (dent.ServerList["http"] || dent.ServerList["https"]) {
+		checkWebInfo(ctx, dent)
 	}
 }
 
-func checkWebInfo(dent *discoverInfoEnt) {
+func checkWebInfo(ctx context.Context, dent *discoverInfoEnt) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	schemes := []string{}
 	if dent.ServerList["http"] {
 		schemes = append(schemes, "http")
@@ -1309,11 +1349,11 @@ func checkWebInfo(dent *discoverInfoEnt) {
 		},
 	}
 	for _, scheme := range schemes {
-		if Stop {
+		if isStopped() || ctx.Err() != nil {
 			return
 		}
 		url := fmt.Sprintf("%s://%s", scheme, dent.IP)
-		req, err := http.NewRequest("GET", url, nil)
+		req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 		if err != nil {
 			continue
 		}
@@ -1347,12 +1387,16 @@ func checkWebInfo(dent *discoverInfoEnt) {
 	}
 }
 
-func doTCPConnect(dst string) bool {
+func doTCPConnect(ctx context.Context, dst string) bool {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	timeout := time.Duration(datastore.DiscoverConf.Timeout) * time.Second
 	if timeout <= 0 || timeout > time.Second {
 		timeout = time.Second
 	}
-	conn, err := net.DialTimeout("tcp", dst, timeout)
+	d := net.Dialer{Timeout: timeout}
+	conn, err := d.DialContext(ctx, "tcp", dst)
 	if err != nil {
 		return false
 	}

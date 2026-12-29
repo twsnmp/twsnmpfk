@@ -297,7 +297,7 @@ func TestDiscoverStatResetAndCancel(t *testing.T) {
 	// Verify StopDiscover cancels discoverCancel and finalizeDiscovery skips post-processing when stopped.
 	opCtx, opCancel := context.WithCancel(context.Background())
 	setDiscoverCancel(opCancel)
-	Stop = false
+	setStopped(false)
 	datastore.DiscoverConf.AutoLine = datastore.AutoLineStrict
 	datastore.DiscoverConf.AutoLayout = datastore.AutoLayoutHierarchical
 

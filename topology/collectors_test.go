@@ -490,4 +490,58 @@ func TestSSHCollectorAbortsOnAuthErrorAndDiagnostics(t *testing.T) {
 	if len(events) < 2 || events[0].Status != "running" || events[1].Status != "error" {
 		t.Errorf("expected running -> error progress events, got %+v", events)
 	}
+	if events[1].Current != 1 || events[1].Total != 1 {
+		t.Errorf("expected final progress Current=1 Total=1, got %+v", events[1])
+	}
+}
+
+type stubCollector struct {
+	name string
+	obs  *DeviceObservation
+	err  error
+	runs int
+}
+
+func (s *stubCollector) Name() string                      { return s.name }
+func (s *stubCollector) CanCollect(_ TargetDevice) bool    { return true }
+func (s *stubCollector) Collect(_ context.Context, _ TargetDevice) (*DeviceObservation, error) {
+	s.runs++
+	return s.obs, s.err
+}
+
+func TestCollectAllSkipsSSHWhenGNMISucceeded(t *testing.T) {
+	gnmiStub := &stubCollector{
+		name: "gnmi",
+		obs: &DeviceObservation{
+			TargetIP:      "10.0.0.2",
+			LLDPNeighbors: []NeighborObs{{RemoteSysName: "SW2"}},
+		},
+	}
+	sshStub := &stubCollector{
+		name: "ssh",
+		obs:  &DeviceObservation{TargetIP: "10.0.0.2"},
+	}
+
+	var events []CollectionProgressEvent
+	_, diags := CollectAllWithDiagnostics(
+		context.Background(),
+		[]TargetDevice{{ID: "n2", Name: "SW2", IP: "10.0.0.2", GNMIUser: "u", SSHUser: "u"}},
+		[]Collector{gnmiStub, sshStub},
+		RunnerConfig{
+			MaxConcurrency: 1,
+			OnProgress: func(ev CollectionProgressEvent) {
+				events = append(events, ev)
+			},
+		},
+	)
+	if sshStub.runs != 0 {
+		t.Errorf("expected SSH to be skipped when gNMI succeeded, got %d runs", sshStub.runs)
+	}
+	if len(diags) != 2 || diags[0].Status != "ok" || diags[1].Status != "skipped" {
+		t.Fatalf("unexpected diagnostics: %+v", diags)
+	}
+	lastEv := events[len(events)-1]
+	if lastEv.Current != 1 || lastEv.Total != 1 {
+		t.Errorf("expected final event Current=1 Total=1, got %+v", lastEv)
+	}
 }

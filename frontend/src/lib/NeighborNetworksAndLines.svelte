@@ -212,13 +212,22 @@
     wait = true;
     progressLogs = [];
     currentStatusText = $_("NeighborNetworksAndLines.PhaseAI");
+    EventsOff("topology_progress");
+    EventsOn("topology_progress", handleProgress);
     const cleanID = id.replace(/^(NODE:|NET:)/, "");
     try {
       resp = await FindNeighborNetworksAndLinesWithAI(isNodeMode ? ("NODE:" + cleanID) : ("NET:" + cleanID));
+      if (resp && resp.Diagnostics && resp.Diagnostics.length > 0) {
+        diagnostics = resp.Diagnostics;
+        if (diagnostics.some((d: any) => d.Status === "error")) {
+          showDiagDetails = true;
+        }
+      }
       if (resp && resp.Lines) {
         lineData = await parseLines(resp.Lines);
       }
     } finally {
+      EventsOff("topology_progress");
       wait = false;
     }
     showLineTable();
@@ -483,21 +492,42 @@
         </h3>
         {#if diagnostics.length > 0}
           <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            {#each diagnostics as d}
-              {#if d.Status === "ok"}
+            {#if diagnostics.length <= 3}
+              {#each diagnostics as d}
+                {#if d.Status === "ok"}
+                  <Badge color="green" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                    {d.Protocol.toUpperCase()}: {d.Message}
+                  </Badge>
+                {:else if d.Status === "error"}
+                  <Badge color="red" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                    {d.Protocol.toUpperCase()}: {$_("NeighborNetworksAndLines.DiagError")}
+                  </Badge>
+                {:else}
+                  <Badge color="dark" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                    {d.Protocol.toUpperCase()}: {d.Message}
+                  </Badge>
+                {/if}
+              {/each}
+            {:else}
+              {@const okCount = diagnostics.filter((d) => d.Status === "ok").length}
+              {@const errCount = diagnostics.filter((d) => d.Status === "error").length}
+              {@const skipCount = diagnostics.filter((d) => d.Status !== "ok" && d.Status !== "error").length}
+              {#if okCount > 0}
                 <Badge color="green" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
-                  {d.Protocol.toUpperCase()}: {d.Message}
-                </Badge>
-              {:else if d.Status === "error"}
-                <Badge color="red" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
-                  {d.Protocol.toUpperCase()}: {$_("NeighborNetworksAndLines.DiagError")}
-                </Badge>
-              {:else}
-                <Badge color="dark" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
-                  {d.Protocol.toUpperCase()}: {d.Message}
+                  OK: {okCount}
                 </Badge>
               {/if}
-            {/each}
+              {#if errCount > 0}
+                <Badge color="red" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                  {$_("NeighborNetworksAndLines.DiagError")}: {errCount}
+                </Badge>
+              {/if}
+              {#if skipCount > 0}
+                <Badge color="dark" class="cursor-pointer" onclick={() => (showDiagDetails = !showDiagDetails)}>
+                  SKIP: {skipCount}
+                </Badge>
+              {/if}
+            {/if}
           </div>
         {/if}
       </div>

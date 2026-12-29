@@ -210,6 +210,7 @@
   const save = async () => {
     if (network.Unmanaged) {
       updateUnmanagedNetworkPort()
+      network.SnmpPort = Number(network.SnmpPort) || 0;
     } else {
       applyProtocolSettings();
     }

@@ -58,8 +58,16 @@ func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, coll
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			counted := false
+			markCompleted := func() int {
+				if !counted {
+					counted = true
+					return int(atomic.AddInt32(&completed, 1))
+				}
+				return int(atomic.LoadInt32(&completed))
+			}
 			defer func() {
-				atomic.AddInt32(&completed, 1)
+				markCompleted()
 			}()
 			select {
 			case sem <- struct{}{}:
@@ -76,28 +84,41 @@ func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, coll
 			if tName == "" {
 				tName = target.IP
 			}
-			snmpSucceeded := false
+			var applicable []Collector
 			for _, col := range collectors {
+				if col.CanCollect(target) {
+					applicable = append(applicable, col)
+				}
+			}
+			snmpSucceeded := false
+			gnmiSucceeded := false
+			for idx, col := range applicable {
 				if ctx.Err() != nil {
 					return
 				}
-				if !col.CanCollect(target) {
-					continue
-				}
+				isLast := idx == len(applicable)-1
 				proto := col.Name()
-				// SSH collector is a fallback/supplement when SNMP didn't yield LLDP/CDP/FDB/L3
-				if proto == "ssh" && snmpSucceeded {
+				// SSH collector is a fallback/supplement when SNMP/gNMI didn't yield topology data
+				if proto == "ssh" && (snmpSucceeded || gnmiSucceeded) {
+					skipMsg := "SNMP succeeded"
+					if !snmpSucceeded && gnmiSucceeded {
+						skipMsg = "gNMI succeeded"
+					}
 					diag := CollectionDiagnostic{
 						TargetID:   target.ID,
 						TargetName: tName,
 						TargetIP:   target.IP,
 						Protocol:   proto,
 						Status:     "skipped",
-						Message:    "SNMP succeeded",
+						Message:    skipMsg,
 					}
 					mu.Lock()
 					diagnostics = append(diagnostics, diag)
 					mu.Unlock()
+					cur := int(atomic.LoadInt32(&completed))
+					if isLast {
+						cur = markCompleted()
+					}
 					emit(CollectionProgressEvent{
 						Phase:      "collect",
 						TargetID:   target.ID,
@@ -106,7 +127,7 @@ func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, coll
 						Protocol:   proto,
 						Status:     "skipped",
 						Message:    diag.Message,
-						Current:    int(atomic.LoadInt32(&completed)),
+						Current:    cur,
 						Total:      total,
 					})
 					continue
@@ -127,6 +148,11 @@ func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, coll
 				start := time.Now()
 				obs, err := col.Collect(ctx, target)
 				durMs := time.Since(start).Milliseconds()
+
+				cur := int(atomic.LoadInt32(&completed))
+				if isLast {
+					cur = markCompleted()
+				}
 
 				if err != nil {
 					diag := CollectionDiagnostic{
@@ -149,7 +175,7 @@ func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, coll
 						Protocol:   proto,
 						Status:     "error",
 						Message:    diag.Message,
-						Current:    int(atomic.LoadInt32(&completed)),
+						Current:    cur,
 						Total:      total,
 						DurationMs: durMs,
 					})
@@ -158,8 +184,12 @@ func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, coll
 				if obs == nil {
 					continue
 				}
-				if proto == "snmp" && (len(obs.LLDPNeighbors) > 0 || len(obs.CDPNeighbors) > 0 || len(obs.FDBEntries) > 0 || len(obs.L3Neighbors) > 0) {
+				hasTopoData := len(obs.LLDPNeighbors) > 0 || len(obs.CDPNeighbors) > 0 || len(obs.FDBEntries) > 0 || len(obs.L3Neighbors) > 0
+				if proto == "snmp" && hasTopoData {
 					snmpSucceeded = true
+				}
+				if proto == "gnmi" && (hasTopoData || len(obs.Interfaces) > 0 || len(obs.ARPNDPNeighbors) > 0) {
+					gnmiSucceeded = true
 				}
 				summary := summarizeObservation(obs)
 				diag := CollectionDiagnostic{
@@ -183,7 +213,7 @@ func CollectAllWithDiagnostics(ctx context.Context, targets []TargetDevice, coll
 					Protocol:   proto,
 					Status:     "ok",
 					Message:    summary,
-					Current:    int(atomic.LoadInt32(&completed)),
+					Current:    cur,
 					Total:      total,
 					DurationMs: durMs,
 				})

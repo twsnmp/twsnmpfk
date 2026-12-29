@@ -102,7 +102,7 @@
         node.SnmpMode = "v2c";
       }
       enableSsh = Boolean(node.SSHUser || node.SSHPassword || node.PublicKey);
-      if (enableSsh && !node.SSHPassword && node.Password) {
+      if (enableSsh && !node.SSHPassword && node.Password && !rawSnmpMode.startsWith("v3")) {
         node.SSHPassword = node.Password;
       }
       enableGnmi = Boolean(

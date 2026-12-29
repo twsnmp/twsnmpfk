@@ -74,3 +74,22 @@ func TestApplyIfXTableVariables(t *testing.T) {
 		t.Errorf("ifOutNUcastPkts.103 = %v, want 77", lrValid["ifOutNUcastPkts.103"])
 	}
 }
+
+func TestGetSnmpAgentNoneDisabled(t *testing.T) {
+	disabled := &datastore.NodeEnt{
+		IP:        "192.168.1.50",
+		SnmpMode:  "none",
+		Community: "public",
+	}
+	if getSnmpAgent(disabled) != nil {
+		t.Error("expected nil agent when SnmpMode is none")
+	}
+	enabled := &datastore.NodeEnt{
+		IP:        "192.168.1.51",
+		SnmpMode:  "v2c",
+		Community: "public",
+	}
+	if getSnmpAgent(enabled) == nil {
+		t.Error("expected non-nil agent when SnmpMode is v2c")
+	}
+}
