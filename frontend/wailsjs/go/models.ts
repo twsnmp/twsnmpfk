@@ -369,6 +369,28 @@ export namespace backend {
 		}
 	}
 	
+	export class DeviceMatchResult {
+	    ModelID: string;
+	    ModelName: string;
+	    Vendor: string;
+	    Score: number;
+	    MatchedBy: string;
+	    Error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceMatchResult(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ModelID = source["ModelID"];
+	        this.ModelName = source["ModelName"];
+	        this.Vendor = source["Vendor"];
+	        this.Score = source["Score"];
+	        this.MatchedBy = source["MatchedBy"];
+	        this.Error = source["Error"];
+	    }
+	}
 	export class ExecResult {
 	    NodeID: string;
 	    NodeName: string;
@@ -1118,6 +1140,205 @@ export namespace datastore {
 		    return a;
 		}
 	}
+	export class DevicePortDefEnt {
+	    id: string;
+	    label: string;
+	    aliases?: string[];
+	    type?: string;
+	    x: number;
+	    y: number;
+	    row?: string;
+	    coordinatesVerified?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new DevicePortDefEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.label = source["label"];
+	        this.aliases = source["aliases"];
+	        this.type = source["type"];
+	        this.x = source["x"];
+	        this.y = source["y"];
+	        this.row = source["row"];
+	        this.coordinatesVerified = source["coordinatesVerified"];
+	    }
+	}
+	export class DeviceImageEnt {
+	    file?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceImageEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.file = source["file"];
+	    }
+	}
+	export class DeviceSSHMatchEnt {
+	    command?: string;
+	    pattern?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceSSHMatchEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.command = source["command"];
+	        this.pattern = source["pattern"];
+	    }
+	}
+	export class DeviceGNMIMatchEnt {
+	    partNo?: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceGNMIMatchEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.partNo = source["partNo"];
+	    }
+	}
+	export class DeviceSNMPMatchEnt {
+	    sysObjectIDs?: string[];
+	    entPhysicalModelName?: string[];
+	    sysDescr?: string[];
+	    minPorts?: number;
+	    maxPorts?: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceSNMPMatchEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.sysObjectIDs = source["sysObjectIDs"];
+	        this.entPhysicalModelName = source["entPhysicalModelName"];
+	        this.sysDescr = source["sysDescr"];
+	        this.minPorts = source["minPorts"];
+	        this.maxPorts = source["maxPorts"];
+	    }
+	}
+	export class DeviceMatchEnt {
+	    snmp?: DeviceSNMPMatchEnt;
+	    gnmi?: DeviceGNMIMatchEnt;
+	    ssh?: DeviceSSHMatchEnt;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceMatchEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.snmp = this.convertValues(source["snmp"], DeviceSNMPMatchEnt);
+	        this.gnmi = this.convertValues(source["gnmi"], DeviceGNMIMatchEnt);
+	        this.ssh = this.convertValues(source["ssh"], DeviceSSHMatchEnt);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class DeviceStyleEnt {
+	    chassisColor?: string;
+	    bezelColor?: string;
+	    accentColor?: string;
+	    rackEars: boolean;
+	    labelText?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceStyleEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.chassisColor = source["chassisColor"];
+	        this.bezelColor = source["bezelColor"];
+	        this.accentColor = source["accentColor"];
+	        this.rackEars = source["rackEars"];
+	        this.labelText = source["labelText"];
+	    }
+	}
+	export class DeviceCatalogEnt {
+	    schemaVersion: number;
+	    id: string;
+	    vendor: string;
+	    model: string;
+	    category?: string;
+	    rackUnits?: number;
+	    aspectRatio?: number;
+	    style?: DeviceStyleEnt;
+	    match?: DeviceMatchEnt;
+	    image?: DeviceImageEnt;
+	    ports?: DevicePortDefEnt[];
+	    source?: string;
+	    hasImage?: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceCatalogEnt(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.schemaVersion = source["schemaVersion"];
+	        this.id = source["id"];
+	        this.vendor = source["vendor"];
+	        this.model = source["model"];
+	        this.category = source["category"];
+	        this.rackUnits = source["rackUnits"];
+	        this.aspectRatio = source["aspectRatio"];
+	        this.style = this.convertValues(source["style"], DeviceStyleEnt);
+	        this.match = this.convertValues(source["match"], DeviceMatchEnt);
+	        this.image = this.convertValues(source["image"], DeviceImageEnt);
+	        this.ports = this.convertValues(source["ports"], DevicePortDefEnt);
+	        this.source = source["source"];
+	        this.hasImage = source["hasImage"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	
+	
+	
+	
+	
+	
 	export class SnmpConfEnt {
 	    SnmpMode: string;
 	    Community: string;
@@ -1661,6 +1882,9 @@ export namespace datastore {
 	    VLAN?: number;
 	    IsSTPRoot?: boolean;
 	    STPRootID?: string;
+	    DisplayMode?: string;
+	    DeviceModelID?: string;
+	    ImageWidth?: number;
 	
 	    static createFrom(source: any = {}) {
 	        return new NetworkEnt(source);
@@ -1704,6 +1928,9 @@ export namespace datastore {
 	        this.VLAN = source["VLAN"];
 	        this.IsSTPRoot = source["IsSTPRoot"];
 	        this.STPRootID = source["STPRootID"];
+	        this.DisplayMode = source["DisplayMode"];
+	        this.DeviceModelID = source["DeviceModelID"];
+	        this.ImageWidth = source["ImageWidth"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
@@ -2580,6 +2807,22 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class DeviceImagePreviewResp {
+	    Path: string;
+	    DataURL: string;
+	    Error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new DeviceImagePreviewResp(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.Path = source["Path"];
+	        this.DataURL = source["DataURL"];
+	        this.Error = source["Error"];
+	    }
+	}
 	export class EditCertMonitorEnt {
 	    ID: string;
 	    Target: string;
@@ -3190,6 +3433,20 @@ export namespace main {
 	        this.Protocol = source["Protocol"];
 	        this.TCPFlags = source["TCPFlags"];
 	        this.Reason = source["Reason"];
+	    }
+	}
+	export class SaveUserDeviceModelResp {
+	    ID: string;
+	    Error?: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new SaveUserDeviceModelResp(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.Error = source["Error"];
 	    }
 	}
 	export class Settings {

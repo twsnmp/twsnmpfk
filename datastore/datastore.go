@@ -135,6 +135,8 @@ func loadDataFromFS() error {
 	}
 	// MIBDB
 	loadMIBDB()
+	// Device Catalog
+	LoadDeviceCatalog()
 	// サービスの定義ファイル、ユーザー指定があれば利用、なければ内蔵
 	if r, err := os.Open(filepath.Join(dspath, "services.txt")); err == nil {
 		loadServiceMap(r)

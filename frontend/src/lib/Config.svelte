@@ -59,7 +59,11 @@
     GetNotifyOAuth2Info,
     GetLocalModels,
     GetAIHardwareStatus,
+    GetDeviceCatalog,
+    DeleteUserDeviceModel,
   } from "../../wailsjs/go/main/App";
+  import { refreshDeviceCatalog } from "./map";
+  import DeviceCalibrationModal from "./DeviceCalibrationModal.svelte";
   import LogMigrationDialog from "./LogMigrationDialog.svelte";
   import ModelManagerDialog from "./ModelManagerDialog.svelte";
   import { _ } from "svelte-i18n";
@@ -103,6 +107,50 @@
   let sshMyPublicKey = "";
 
   let showMigrationDialog = false;
+
+  let deviceModels: any[] = [];
+  let deviceModelErr = "";
+  let showDeviceEditor = false;
+  let editingDeviceModel: any = undefined;
+  let confirmDeleteDeviceId = "";
+
+  const loadDeviceModels = async () => {
+    deviceModelErr = "";
+    confirmDeleteDeviceId = "";
+    try {
+      deviceModels = (await GetDeviceCatalog()) || [];
+    } catch (e: any) {
+      deviceModelErr = String(e || "failed to load device catalog");
+    }
+  };
+
+  const onAddCustomDeviceModel = () => {
+    editingDeviceModel = undefined;
+    showDeviceEditor = true;
+  };
+
+  const onEditCustomDeviceModel = (m: any) => {
+    if (!m || m.source !== "user") return;
+    editingDeviceModel = m;
+    showDeviceEditor = true;
+  };
+
+  const onDeleteCustomDeviceModel = async (id: string) => {
+    deviceModelErr = "";
+    confirmDeleteDeviceId = "";
+    const err = await DeleteUserDeviceModel(id);
+    if (err) {
+      deviceModelErr = err;
+      return;
+    }
+    await loadDeviceModels();
+    await refreshDeviceCatalog(id);
+  };
+
+  const onDeviceModelSaved = async (e: CustomEvent) => {
+    await loadDeviceModels();
+    await refreshDeviceCatalog(e?.detail?.id || undefined);
+  };
 
   const CLEAR_CONFIRM_PHRASE = "CLEAR MAP";
   let showDangerZone = false;
@@ -2252,6 +2300,128 @@
         </div>
         </div>
       </TabItem>
+      <TabItem onclick={loadDeviceModels}>
+        {#snippet titleSlot()}
+        <div class="flex items-center gap-2">
+          <Icon path={icons.mdiSwitch} size={1} />
+          {$_("Config.DevicePanel")}
+        </div>
+      {/snippet}
+        <div class="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div class="flex-1 min-h-0 overflow-auto pr-1 space-y-3">
+            {#if deviceModelErr}
+              <Alert color="red" dismissable>{deviceModelErr}</Alert>
+            {/if}
+            <div class="text-xs text-gray-500 dark:text-gray-400">
+              {$_("Config.DevicePanelDesc")}
+            </div>
+            <div class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+              <table class="w-full text-left text-xs text-gray-700 dark:text-gray-200">
+                <thead class="bg-gray-100 dark:bg-gray-800 text-[11px] uppercase text-gray-600 dark:text-gray-400">
+                  <tr>
+                    <th class="px-3 py-2">{$_("Config.DeviceType")}</th>
+                    <th class="px-3 py-2">{$_("Network.CustomModelVendor")}</th>
+                    <th class="px-3 py-2">{$_("Network.CustomModelName")}</th>
+                    <th class="px-3 py-2 text-right">{$_("Config.DevicePorts")}</th>
+                    <th class="px-3 py-2 text-center">{$_("Config.DeviceImage")}</th>
+                    <th class="px-3 py-2 text-right">{$_("Config.DeviceActions")}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                  {#each deviceModels as m}
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                      <td class="px-3 py-2">
+                        {#if m.source === "user"}
+                          <Badge rounded color="indigo">{$_("Network.CustomTag")}</Badge>
+                        {:else}
+                          <Badge rounded color="dark">{$_("Config.BuiltinTag")}</Badge>
+                        {/if}
+                      </td>
+                      <td class="px-3 py-2">{m.vendor || "-"}</td>
+                      <td class="px-3 py-2 font-medium text-gray-900 dark:text-white">{m.model}</td>
+                      <td class="px-3 py-2 text-right">{m.ports ? m.ports.length : 0}</td>
+                      <td class="px-3 py-2 text-center">
+                        {#if m.hasImage}
+                          <Badge rounded color="green">{$_("Config.ImagePresent")}</Badge>
+                        {:else}
+                          <span class="text-gray-400">-</span>
+                        {/if}
+                      </td>
+                      <td class="px-3 py-2 text-right">
+                        {#if m.source === "user"}
+                          <div class="inline-flex items-center gap-1.5">
+                            {#if confirmDeleteDeviceId === m.id}
+                              <GradientButton
+                                type="button"
+                                size="xs"
+                                color="red"
+                                onclick={() => onDeleteCustomDeviceModel(m.id)}
+                              >
+                                {$_("Network.ConfirmDeleteImage")}
+                              </GradientButton>
+                              <GradientButton
+                                type="button"
+                                size="xs"
+                                color="teal"
+                                onclick={() => (confirmDeleteDeviceId = "")}
+                              >
+                                {$_("Config.Cancel")}
+                              </GradientButton>
+                            {:else}
+                              <GradientButton
+                                type="button"
+                                size="xs"
+                                color="blue"
+                                onclick={() => onEditCustomDeviceModel(m)}
+                              >
+                                <Icon path={icons.mdiPencil} size={0.8} class="mr-1" />
+                                {$_("Config.Edit")}
+                              </GradientButton>
+                              <GradientButton
+                                type="button"
+                                size="xs"
+                                color="red"
+                                onclick={() => (confirmDeleteDeviceId = m.id)}
+                              >
+                                <Icon path={icons.mdiTrashCan} size={0.8} class="mr-1" />
+                                {$_("Config.Delete")}
+                              </GradientButton>
+                            {/if}
+                          </div>
+                        {:else}
+                          <span class="text-[11px] text-gray-400">{$_("Config.ReadOnly")}</span>
+                        {/if}
+                      </td>
+                    </tr>
+                  {/each}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="shrink-0 flex justify-end items-center space-x-2 pt-3 mt-2 border-t border-gray-200 dark:border-gray-700">
+            <GradientButton
+              shadow
+              color="blue"
+              type="button"
+              onclick={onAddCustomDeviceModel}
+              size="xs"
+            >
+              <Icon path={icons.mdiPlus} size={1} />
+              {$_("Network.NewCustomModel")}
+            </GradientButton>
+            <GradientButton
+              shadow
+              type="button"
+              color="teal"
+              onclick={close}
+              size="xs"
+            >
+              <Icon path={icons.mdiCancel} size={1} />
+              {$_("Config.Close")}
+            </GradientButton>
+          </div>
+        </div>
+      </TabItem>
     </Tabs>
     </div>
   {/if}
@@ -2570,6 +2740,13 @@
   bind:show={showModelManager}
   on:close={loadLocalAIInfo}
   on:modelsChanged={loadLocalAIInfo}
+/>
+
+<DeviceCalibrationModal
+  bind:show={showDeviceEditor}
+  deviceDef={editingDeviceModel}
+  networkPorts={[]}
+  on:saved={onDeviceModelSaved}
 />
 
 <Help bind:show={showHelp} page={helpPage} />

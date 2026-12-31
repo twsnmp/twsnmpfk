@@ -1,0 +1,127 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "arista-veos-lab",
+    "vendor": "Arista",
+    "model": "vEOS-lab (Virtual Switch)",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 8.8,
+    "style": {
+      "chassisColor": "#2a2f36",
+      "bezelColor": "#171b20",
+      "accentColor": "#2563eb",
+      "rackEars": true,
+      "labelText": "vEOS-lab"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [".1.3.6.1.4.1.30065.1.3011"],
+        "entPhysicalModelName": ["(?i)^vEOS"],
+        "sysDescr": ["(?i)Arista\\s+Networks\\s+EOS.*vEOS-lab"]
+      },
+      "gnmi": {
+        "partNo": ["(?i)^vEOS"]
+      },
+      "ssh": {
+        "command": "show version",
+        "pattern": "(?i)Arista\\s+vEOS"
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "management1",
+        "label": "Mgmt1",
+        "aliases": ["Management1", "Ma1"],
+        "type": "1000base-t",
+        "x": 0.19,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth1",
+        "label": "Et1",
+        "aliases": ["Ethernet1", "Et1"],
+        "type": "1000base-x-sfp",
+        "x": 0.30,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth2",
+        "label": "Et2",
+        "aliases": ["Ethernet2", "Et2"],
+        "type": "1000base-x-sfp",
+        "x": 0.38,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth3",
+        "label": "Et3",
+        "aliases": ["Ethernet3", "Et3"],
+        "type": "1000base-x-sfp",
+        "x": 0.46,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth4",
+        "label": "Et4",
+        "aliases": ["Ethernet4", "Et4"],
+        "type": "1000base-x-sfp",
+        "x": 0.54,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth5",
+        "label": "Et5",
+        "aliases": ["Ethernet5", "Et5"],
+        "type": "1000base-x-sfp",
+        "x": 0.62,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth6",
+        "label": "Et6",
+        "aliases": ["Ethernet6", "Et6"],
+        "type": "1000base-x-sfp",
+        "x": 0.70,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth7",
+        "label": "Et7",
+        "aliases": ["Ethernet7", "Et7"],
+        "type": "1000base-x-sfp",
+        "x": 0.78,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "eth8",
+        "label": "Et8",
+        "aliases": ["Ethernet8", "Et8"],
+        "type": "1000base-x-sfp",
+        "x": 0.86,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  }
+]

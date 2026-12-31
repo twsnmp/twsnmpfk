@@ -12,7 +12,15 @@
     Badge,
   } from "flowbite-svelte";
   import { createEventDispatcher, tick } from "svelte";
-  import { GetNetwork, UpdateNetwork, ImportPortDef, ExportPortDef } from "../../wailsjs/go/main/App";
+  import {
+    GetNetwork,
+    UpdateNetwork,
+    ImportPortDef,
+    ExportPortDef,
+    GetDeviceCatalog,
+    DetectNetworkDeviceModel,
+  } from "../../wailsjs/go/main/App";
+  import { refreshDeviceCatalog } from "./map";
   import { Icon } from "mdi-svelte-ts";
   import * as icons from "@mdi/js";
   import { snmpModeList, getTableLang, renderNodeState } from "./common";
@@ -20,6 +28,7 @@
   import "datatables.net-select-dt";
   import { _ } from "svelte-i18n";
   import Help from "./Help.svelte";
+  import DeviceCalibrationModal from "./DeviceCalibrationModal.svelte";
 
   export let show: boolean = false;
   export let id: string = "";
@@ -41,6 +50,84 @@
   let showSnmpPassword = false;
   let showSshPassword = false;
   let showGnmiPassword = false;
+
+  let deviceCatalog: any[] = [];
+  let detectingModel = false;
+  let deviceStatusMsg = "";
+  let deviceStatusErr = "";
+  let showCalibration = false;
+  let editingDeviceDef: any = undefined;
+
+  const displayModeOptions = [
+    { name: $_("Network.ModeGrid"), value: "grid" },
+    { name: $_("Network.ModeDevice"), value: "device" },
+  ];
+
+  $: deviceModelOptions = [
+    { name: $_("Network.DeviceModelAuto"), value: "" },
+    ...deviceCatalog.map((d) => ({
+      name: `${d.source === "user" ? `[${$_("Network.CustomTag")}] ` : ""}${d.vendor ? d.vendor + " " : ""}${d.model}${d.hasImage ? " ★" : ""}`,
+      value: d.id,
+    })),
+  ];
+
+  $: selectedDeviceDef = network?.DeviceModelID
+    ? deviceCatalog.find((d) => d.id === network.DeviceModelID)
+    : undefined;
+
+  $: isCustomDeviceSelected = Boolean(selectedDeviceDef && selectedDeviceDef.source === "user");
+
+  const loadCatalog = async () => {
+    try {
+      deviceCatalog = (await GetDeviceCatalog()) || [];
+    } catch {
+      deviceCatalog = [];
+    }
+  };
+
+  const onAutoDetectDevice = async () => {
+    if (!network || !network.ID) return;
+    detectingModel = true;
+    deviceStatusMsg = "";
+    deviceStatusErr = "";
+    try {
+      const res = await DetectNetworkDeviceModel(network.ID);
+      if (res && res.ModelID) {
+        network.DeviceModelID = res.ModelID;
+        deviceStatusMsg = $_("Network.DeviceDetectFound", {
+          values: { model: `${res.Vendor ? res.Vendor + " " : ""}${res.ModelName || res.ModelID}` },
+        });
+      } else if (res && res.Error) {
+        deviceStatusErr = res.Error;
+      } else {
+        deviceStatusMsg = $_("Network.DeviceDetectNotFound");
+      }
+    } catch (e: any) {
+      deviceStatusErr = String(e || "detect failed");
+    } finally {
+      detectingModel = false;
+    }
+  };
+
+  const onNewCustomDevice = () => {
+    editingDeviceDef = undefined;
+    showCalibration = true;
+  };
+
+  const onEditCustomDevice = () => {
+    if (!isCustomDeviceSelected) return;
+    editingDeviceDef = selectedDeviceDef;
+    showCalibration = true;
+  };
+
+  const onCalibrationSaved = async (e: CustomEvent) => {
+    const savedId = e?.detail?.id;
+    await loadCatalog();
+    if (savedId && network) {
+      network.DeviceModelID = savedId;
+    }
+    await refreshDeviceCatalog(savedId || network?.DeviceModelID || undefined);
+  };
 
   const baseSnmpModes = snmpModeList.filter((m) => m.value !== "none");
   const baseGnmiEncodings = [
@@ -141,6 +228,9 @@
     showSnmpPassword = false;
     showSshPassword = false;
     showGnmiPassword = false;
+    deviceStatusMsg = "";
+    deviceStatusErr = "";
+    await loadCatalog();
     if (template) {
       network = template;
       initProtocolFlags(network);
@@ -174,10 +264,19 @@
         Unmanaged: false,
         Ports: [],
         SnmpPort: 0,
+        DisplayMode: "grid",
+        DeviceModelID: "",
+        ImageWidth: 480,
       };
       enableSnmp = true;
       enableSsh = false;
       enableGnmi = false;
+    }
+    if (!network.DisplayMode) {
+      network.DisplayMode = "grid";
+    }
+    if (!network.ImageWidth) {
+      network.ImageWidth = 480;
     }
     showTable();
   };
@@ -214,8 +313,10 @@
     } else {
       applyProtocolSettings();
     }
+    network.ImageWidth = Number(network.ImageWidth) || 480;
     const r = await UpdateNetwork(network);
     if (r) {
+      await refreshDeviceCatalog();
       close();
     }
   };
@@ -453,6 +554,99 @@
           <span>{$_("Node.IPAddress")}</span>
           <Input class="h-9 text-xs" bind:value={network.IP} size="sm" />
         </Label>
+      </div>
+      <!-- Map Display Mode Card -->
+      <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/40 p-3 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-xs font-semibold text-gray-800 dark:text-gray-200">
+            <Icon path={icons.mdiSwitch} size={0.85} class="text-cyan-600 dark:text-cyan-400" />
+            <span>{$_("Network.DisplaySettings")}</span>
+          </div>
+          {#if network.DisplayMode === "device" && selectedDeviceDef?.hasImage}
+            <Badge rounded color="indigo" class="text-[10px]">{$_("Network.CustomImageActive")}</Badge>
+          {/if}
+        </div>
+        <div class="grid gap-3 md:grid-cols-4 pt-1 border-t border-gray-200 dark:border-gray-700">
+          <Label class="space-y-1.5 text-xs">
+            <span>{$_("Network.DisplayMode")}</span>
+            <Select
+              items={displayModeOptions}
+              bind:value={network.DisplayMode}
+              classes={{ select: "h-9 py-1 text-xs" }}
+            />
+          </Label>
+          {#if network.DisplayMode === "device"}
+            <Label class="space-y-1.5 text-xs md:col-span-2">
+              <span>{$_("Network.DeviceModel")}</span>
+              <div class="flex gap-1.5">
+                <div class="flex-1 min-w-0">
+                  <Select
+                    items={deviceModelOptions}
+                    bind:value={network.DeviceModelID}
+                    classes={{ select: "h-9 py-1 text-xs" }}
+                  />
+                </div>
+                {#if network.ID}
+                  <GradientButton
+                    type="button"
+                    size="xs"
+                    color="cyan"
+                    disabled={detectingModel}
+                    onclick={onAutoDetectDevice}
+                    class="shrink-0 h-9"
+                  >
+                    {#if detectingModel}
+                      <Spinner size="4" class="mr-1" />
+                    {/if}
+                    {$_("Network.AutoDetectModel")}
+                  </GradientButton>
+                {/if}
+              </div>
+            </Label>
+            <Label class="space-y-1.5 text-xs">
+              <span>{$_("Network.ImageWidth")}</span>
+              <Input
+                class="h-9 text-right text-xs"
+                type="number"
+                min="240"
+                max="1200"
+                step="20"
+                bind:value={network.ImageWidth}
+                size="sm"
+              />
+            </Label>
+          {/if}
+        </div>
+        {#if network.DisplayMode === "device"}
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <GradientButton
+              type="button"
+              size="xs"
+              color="teal"
+              onclick={onNewCustomDevice}
+            >
+              <Icon path={icons.mdiPlus} size={0.8} class="mr-1" />
+              {$_("Network.NewCustomModel")}
+            </GradientButton>
+            {#if isCustomDeviceSelected}
+              <GradientButton
+                type="button"
+                size="xs"
+                color="purple"
+                onclick={onEditCustomDevice}
+              >
+                <Icon path={icons.mdiPencil} size={0.8} class="mr-1" />
+                {$_("Network.EditCustomModel")}
+              </GradientButton>
+            {/if}
+          </div>
+          {#if deviceStatusMsg}
+            <div class="text-xs text-emerald-600 dark:text-emerald-400">{deviceStatusMsg}</div>
+          {/if}
+          {#if deviceStatusErr}
+            <div class="text-xs text-red-600 dark:text-red-400">{deviceStatusErr}</div>
+          {/if}
+        {/if}
       </div>
       {#if !id}
         <Checkbox bind:checked={network.Unmanaged}>
@@ -926,3 +1120,10 @@
 </Modal>
 
 <Help bind:show={showHelp} page="editnetwork" />
+
+<DeviceCalibrationModal
+  bind:show={showCalibration}
+  deviceDef={editingDeviceDef}
+  networkPorts={network?.Ports || []}
+  on:saved={onCalibrationSaved}
+/>

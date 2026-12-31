@@ -1,0 +1,103 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-rtx830",
+    "vendor": "Yamaha",
+    "model": "RTX830",
+    "category": "router",
+    "rackUnits": 1,
+    "aspectRatio": 5.5,
+    "style": {
+      "chassisColor": "#1e3a5f",
+      "bezelColor": "#14263f",
+      "accentColor": "#3b82f6",
+      "rackEars": false,
+      "labelText": "RTX830"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [".1.3.6.1.4.1.1182.1.148"],
+        "sysDescr": ["(?i)RTX830"]
+      },
+      "gnmi": {
+        "partNo": []
+      },
+      "ssh": {
+        "command": "show environment",
+        "pattern": "(?i)RTX830"
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      { "id": "lan1.1", "label": "1",   "aliases": ["LAN1:1", "LAN1.1", "lan1.1", "LAN1"], "type": "1000base-t", "x": 0.30, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
+      { "id": "lan1.2", "label": "2",   "aliases": ["LAN1:2", "LAN1.2", "lan1.2"],         "type": "1000base-t", "x": 0.42, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
+      { "id": "lan1.3", "label": "3",   "aliases": ["LAN1:3", "LAN1.3", "lan1.3"],         "type": "1000base-t", "x": 0.54, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
+      { "id": "lan1.4", "label": "4",   "aliases": ["LAN1:4", "LAN1.4", "lan1.4"],         "type": "1000base-t", "x": 0.66, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
+      { "id": "lan2",   "label": "WAN", "aliases": ["LAN2", "lan2", "WAN"],                "type": "1000base-t", "x": 0.82, "y": 0.48, "row": "bottom", "coordinatesVerified": true }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-swx2310-28g",
+    "vendor": "Yamaha",
+    "model": "SWX2310-28G",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.8,
+    "style": {
+      "chassisColor": "#1f2937",
+      "bezelColor": "#111827",
+      "accentColor": "#6366f1",
+      "rackEars": true,
+      "labelText": "SWX2310-28G"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [".1.3.6.1.4.1.1182.1.250"],
+        "sysDescr": ["(?i)SWX2310-28G"]
+      },
+      "gnmi": {
+        "partNo": []
+      },
+      "ssh": {
+        "command": "show environment",
+        "pattern": "(?i)SWX2310-28G"
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      { "id": "port1.1",  "label": "1",  "aliases": ["port1.1",  "1"],  "type": "1000base-t", "x": 0.22, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.2",  "label": "2",  "aliases": ["port1.2",  "2"],  "type": "1000base-t", "x": 0.22, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.3",  "label": "3",  "aliases": ["port1.3",  "3"],  "type": "1000base-t", "x": 0.26, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.4",  "label": "4",  "aliases": ["port1.4",  "4"],  "type": "1000base-t", "x": 0.26, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.5",  "label": "5",  "aliases": ["port1.5",  "5"],  "type": "1000base-t", "x": 0.30, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.6",  "label": "6",  "aliases": ["port1.6",  "6"],  "type": "1000base-t", "x": 0.30, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.7",  "label": "7",  "aliases": ["port1.7",  "7"],  "type": "1000base-t", "x": 0.34, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.8",  "label": "8",  "aliases": ["port1.8",  "8"],  "type": "1000base-t", "x": 0.34, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.9",  "label": "9",  "aliases": ["port1.9",  "9"],  "type": "1000base-t", "x": 0.38, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.10", "label": "10", "aliases": ["port1.10", "10"], "type": "1000base-t", "x": 0.38, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.11", "label": "11", "aliases": ["port1.11", "11"], "type": "1000base-t", "x": 0.42, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.12", "label": "12", "aliases": ["port1.12", "12"], "type": "1000base-t", "x": 0.42, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.13", "label": "13", "aliases": ["port1.13", "13"], "type": "1000base-t", "x": 0.48, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.14", "label": "14", "aliases": ["port1.14", "14"], "type": "1000base-t", "x": 0.48, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.15", "label": "15", "aliases": ["port1.15", "15"], "type": "1000base-t", "x": 0.52, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.16", "label": "16", "aliases": ["port1.16", "16"], "type": "1000base-t", "x": 0.52, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.17", "label": "17", "aliases": ["port1.17", "17"], "type": "1000base-t", "x": 0.56, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.18", "label": "18", "aliases": ["port1.18", "18"], "type": "1000base-t", "x": 0.56, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.19", "label": "19", "aliases": ["port1.19", "19"], "type": "1000base-t", "x": 0.60, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.20", "label": "20", "aliases": ["port1.20", "20"], "type": "1000base-t", "x": 0.60, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.21", "label": "21", "aliases": ["port1.21", "21"], "type": "1000base-t", "x": 0.64, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.22", "label": "22", "aliases": ["port1.22", "22"], "type": "1000base-t", "x": 0.64, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.23", "label": "23", "aliases": ["port1.23", "23"], "type": "1000base-t", "x": 0.68, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.24", "label": "24", "aliases": ["port1.24", "24"], "type": "1000base-t", "x": 0.68, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.25", "label": "25", "aliases": ["port1.25", "25"], "type": "1000base-x-sfp", "x": 0.78, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.26", "label": "26", "aliases": ["port1.26", "26"], "type": "1000base-x-sfp", "x": 0.78, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
+      { "id": "port1.27", "label": "27", "aliases": ["port1.27", "27"], "type": "1000base-x-sfp", "x": 0.85, "y": 0.34, "row": "top",    "coordinatesVerified": true },
+      { "id": "port1.28", "label": "28", "aliases": ["port1.28", "28"], "type": "1000base-x-sfp", "x": 0.85, "y": 0.70, "row": "bottom", "coordinatesVerified": true }
+    ]
+  }
+]

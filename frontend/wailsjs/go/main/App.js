@@ -186,8 +186,16 @@ export function DeleteSensors(arg1) {
   return window['go']['main']['App']['DeleteSensors'](arg1);
 }
 
+export function DeleteUserDeviceModel(arg1) {
+  return window['go']['main']['App']['DeleteUserDeviceModel'](arg1);
+}
+
 export function DestroyCA() {
   return window['go']['main']['App']['DestroyCA']();
+}
+
+export function DetectNetworkDeviceModel(arg1) {
+  return window['go']['main']['App']['DetectNetworkDeviceModel'](arg1);
 }
 
 export function DetectNodeType(arg1) {
@@ -364,6 +372,14 @@ export function GetDefaultCreateCAReq() {
 
 export function GetDefaultPolling(arg1) {
   return window['go']['main']['App']['GetDefaultPolling'](arg1);
+}
+
+export function GetDeviceCatalog() {
+  return window['go']['main']['App']['GetDeviceCatalog']();
+}
+
+export function GetDeviceImage(arg1) {
+  return window['go']['main']['App']['GetDeviceImage'](arg1);
 }
 
 export function GetDiscoverAddressRange() {
@@ -794,6 +810,10 @@ export function RejectLine(arg1) {
   return window['go']['main']['App']['RejectLine'](arg1);
 }
 
+export function ReloadDeviceCatalog() {
+  return window['go']['main']['App']['ReloadDeviceCatalog']();
+}
+
 export function ResetArpTable() {
   return window['go']['main']['App']['ResetArpTable']();
 }
@@ -826,12 +846,20 @@ export function SaveSshdPublicKeys(arg1) {
   return window['go']['main']['App']['SaveSshdPublicKeys'](arg1);
 }
 
+export function SaveUserDeviceModel(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SaveUserDeviceModel'](arg1, arg2, arg3);
+}
+
 export function SelectAudioFile(arg1) {
   return window['go']['main']['App']['SelectAudioFile'](arg1);
 }
 
 export function SelectDatastore() {
   return window['go']['main']['App']['SelectDatastore']();
+}
+
+export function SelectDeviceImageForPreview() {
+  return window['go']['main']['App']['SelectDeviceImageForPreview']();
 }
 
 export function SelectFile(arg1, arg2) {

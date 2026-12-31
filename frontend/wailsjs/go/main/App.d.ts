@@ -100,7 +100,11 @@ export function DeletePollings(arg1:Array<string>):Promise<void>;
 
 export function DeleteSensors(arg1:Array<string>):Promise<void>;
 
+export function DeleteUserDeviceModel(arg1:string):Promise<string>;
+
 export function DestroyCA():Promise<void>;
+
+export function DetectNetworkDeviceModel(arg1:string):Promise<backend.DeviceMatchResult>;
 
 export function DetectNodeType(arg1:string):Promise<datastore.DetectResult>;
 
@@ -189,6 +193,10 @@ export function GetCorrelationCandidates():Promise<Array<backend.CorrelationCand
 export function GetDefaultCreateCAReq():Promise<datastore.CreateCAReq>;
 
 export function GetDefaultPolling(arg1:string):Promise<datastore.PollingEnt>;
+
+export function GetDeviceCatalog():Promise<Array<datastore.DeviceCatalogEnt>>;
+
+export function GetDeviceImage(arg1:string):Promise<string>;
 
 export function GetDiscoverAddressRange():Promise<Array<string>>;
 
@@ -404,6 +412,8 @@ export function Ping(arg1:main.PingReq):Promise<main.PingRes>;
 
 export function RejectLine(arg1:string):Promise<boolean>;
 
+export function ReloadDeviceCatalog():Promise<Array<datastore.DeviceCatalogEnt>>;
+
 export function ResetArpTable():Promise<boolean>;
 
 export function ResetLogReport(arg1:string):Promise<void>;
@@ -420,9 +430,13 @@ export function SaveNodeMemo(arg1:string,arg2:string):Promise<boolean>;
 
 export function SaveSshdPublicKeys(arg1:string):Promise<boolean>;
 
+export function SaveUserDeviceModel(arg1:datastore.DeviceCatalogEnt,arg2:string,arg3:boolean):Promise<main.SaveUserDeviceModelResp>;
+
 export function SelectAudioFile(arg1:string):Promise<string>;
 
 export function SelectDatastore():Promise<boolean>;
+
+export function SelectDeviceImageForPreview():Promise<main.DeviceImagePreviewResp>;
 
 export function SelectFile(arg1:string,arg2:boolean):Promise<string>;
 

@@ -3,6 +3,7 @@ package datastore
 import (
 	"encoding/json"
 	"log"
+	"math"
 	"strings"
 	"time"
 
@@ -57,8 +58,11 @@ type NetworkEnt struct {
 	AltMACs      []string  `json:"AltMACs,omitempty"`
 	SerialNumber string    `json:"SerialNumber,omitempty"`
 	VLAN         int       `json:"VLAN,omitempty"`
-	IsSTPRoot    bool      `json:"IsSTPRoot,omitempty"`
-	STPRootID    string    `json:"STPRootID,omitempty"`
+	IsSTPRoot     bool      `json:"IsSTPRoot,omitempty"`
+	STPRootID     string    `json:"STPRootID,omitempty"`
+	DisplayMode   string    `json:"DisplayMode,omitempty"`   // "" | "grid" | "device"
+	DeviceModelID string    `json:"DeviceModelID,omitempty"` // Device catalog ID
+	ImageWidth    int       `json:"ImageWidth,omitempty"`    // Panel display width in px (default 480)
 }
 
 func AddNetwork(n *NetworkEnt) error {
@@ -223,18 +227,46 @@ func FindNetworkByIP(ip string) *NetworkEnt {
 
 // 保存する前にサイズを補正する
 func checkNetwork(n *NetworkEnt) {
-	xMax := 5 // 最小幅は5ポート分
-	yMax := 0 // 最小の高さは１ポート分
-	for _, p := range n.Ports {
-		if xMax < p.X {
-			xMax = p.X
+	if n.DisplayMode == "device" {
+		w := n.ImageWidth
+		if w <= 0 {
+			w = 480
+		} else if w < 240 {
+			w = 240
+		} else if w > 1200 {
+			w = 1200
 		}
-		if yMax < p.Y {
-			yMax = p.Y
+		n.ImageWidth = w
+		aspect := 8.0
+		minH := 86
+		if m := GetDeviceModel(n.DeviceModelID); m != nil {
+			if m.AspectRatio > 0 {
+				aspect = m.AspectRatio
+			}
+			if m.HasImage {
+				minH = 40
+			}
 		}
+		panelH := int(math.Round(float64(w) / aspect))
+		if panelH < minH {
+			panelH = minH
+		}
+		n.W = w
+		n.H = 24 + panelH + 8
+	} else {
+		xMax := 5 // 最小幅は5ポート分
+		yMax := 0 // 最小の高さは１ポート分
+		for _, p := range n.Ports {
+			if xMax < p.X {
+				xMax = p.X
+			}
+			if yMax < p.Y {
+				yMax = p.Y
+			}
+		}
+		n.W = (xMax+1)*45 + 20
+		n.H = (yMax+1)*55 + 12 + 20
 	}
-	n.W = (xMax+1)*45 + 20
-	n.H = (yMax+1)*55 + 12 + 20
 	n.Error = ""
 	if n.HPorts < 1 {
 		n.HPorts = 24
