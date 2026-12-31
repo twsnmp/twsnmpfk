@@ -3,6 +3,7 @@ package datastore
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"testing"
 )
 
@@ -171,5 +172,73 @@ func TestCheckNetworkDeviceMode(t *testing.T) {
 	checkNetwork(g)
 	if g.W != (5+1)*45+20 || g.H != (1+1)*55+12+20 {
 		t.Fatalf("grid mode dimensions changed unexpectedly: W=%d H=%d", g.W, g.H)
+	}
+}
+
+func TestAllBuiltinDeviceCatalogsValid(t *testing.T) {
+	origDSPath := dspath
+	defer func() {
+		dspath = origDSPath
+		ReloadDeviceCatalog()
+	}()
+	dspath = t.TempDir()
+	LoadDeviceCatalog()
+
+	catalog := GetDeviceCatalog()
+	if len(catalog) < 35 {
+		t.Fatalf("expected at least 35 builtin models, got %d", len(catalog))
+	}
+
+	seenIDs := map[string]bool{}
+	for _, d := range catalog {
+		if !IsValidDeviceID(d.ID) {
+			t.Errorf("invalid builtin device id: %q", d.ID)
+		}
+		if seenIDs[d.ID] {
+			t.Errorf("duplicate device id: %q", d.ID)
+		}
+		seenIDs[d.ID] = true
+		if d.Vendor == "" || d.Model == "" {
+			t.Errorf("device %q missing vendor or model", d.ID)
+		}
+		if d.AspectRatio <= 0 {
+			t.Errorf("device %q invalid aspectRatio: %v", d.ID, d.AspectRatio)
+		}
+		if len(d.Ports) == 0 {
+			t.Errorf("device %q has no ports", d.ID)
+		}
+		seenPorts := map[string]bool{}
+		for _, p := range d.Ports {
+			if p.ID == "" {
+				t.Errorf("device %q has port with empty id", d.ID)
+			}
+			if seenPorts[p.ID] {
+				t.Errorf("device %q has duplicate port id %q", d.ID, p.ID)
+			}
+			seenPorts[p.ID] = true
+			if p.X < 0 || p.X > 1 || p.Y < 0 || p.Y > 1 {
+				t.Errorf("device %q port %q out of bounds: (%v, %v)", d.ID, p.ID, p.X, p.Y)
+			}
+		}
+		for _, pat := range d.Match.SNMP.SysDescr {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("device %q invalid sysDescr regex %q: %v", d.ID, pat, err)
+			}
+		}
+		for _, pat := range d.Match.SNMP.EntPhysicalModelName {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("device %q invalid entPhysicalModelName regex %q: %v", d.ID, pat, err)
+			}
+		}
+		for _, pat := range d.Match.GNMI.PartNo {
+			if _, err := regexp.Compile(pat); err != nil {
+				t.Errorf("device %q invalid gnmi partNo regex %q: %v", d.ID, pat, err)
+			}
+		}
+		if d.Match.SSH.Pattern != "" {
+			if _, err := regexp.Compile(d.Match.SSH.Pattern); err != nil {
+				t.Errorf("device %q invalid ssh regex %q: %v", d.ID, d.Match.SSH.Pattern, err)
+			}
+		}
 	}
 }

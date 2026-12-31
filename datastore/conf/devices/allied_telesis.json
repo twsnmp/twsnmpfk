@@ -1,0 +1,1161 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "at-x230-10gp",
+    "vendor": "Allied Telesis",
+    "model": "CentreCOM x230-10GP / 10GT",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 8.0,
+    "style": {
+      "chassisColor": "#2e3440",
+      "bezelColor": "#1b1f27",
+      "accentColor": "#0284c7",
+      "rackEars": false,
+      "labelText": "x230-10GP"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.207.1.4.197",
+          ".1.3.6.1.4.1.207.1.4.221"
+        ],
+        "sysDescr": [
+          "(?i)x230-10G"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.0.1",
+        "label": "1",
+        "aliases": [
+          "port1.0.1",
+          "1.0.1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.2",
+        "label": "2",
+        "aliases": [
+          "port1.0.2",
+          "1.0.2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.287,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.3",
+        "label": "3",
+        "aliases": [
+          "port1.0.3",
+          "1.0.3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.355,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.4",
+        "label": "4",
+        "aliases": [
+          "port1.0.4",
+          "1.0.4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.422,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.5",
+        "label": "5",
+        "aliases": [
+          "port1.0.5",
+          "1.0.5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.526,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.6",
+        "label": "6",
+        "aliases": [
+          "port1.0.6",
+          "1.0.6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.594,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.7",
+        "label": "7",
+        "aliases": [
+          "port1.0.7",
+          "1.0.7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.661,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.8",
+        "label": "8",
+        "aliases": [
+          "port1.0.8",
+          "1.0.8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.728,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.9",
+        "label": "S9",
+        "aliases": [
+          "port1.0.9",
+          "1.0.9",
+          "9"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.833,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.10",
+        "label": "S10",
+        "aliases": [
+          "port1.0.10",
+          "1.0.10",
+          "10"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.9,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "at-x230-28gt",
+    "vendor": "Allied Telesis",
+    "model": "CentreCOM x230-28GT / 28GP",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.8,
+    "style": {
+      "chassisColor": "#2e3440",
+      "bezelColor": "#1b1f27",
+      "accentColor": "#0284c7",
+      "rackEars": true,
+      "labelText": "x230-28GT"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.207.1.4.198",
+          ".1.3.6.1.4.1.207.1.4.222"
+        ],
+        "sysDescr": [
+          "(?i)x230-28G"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.0.1",
+        "label": "1",
+        "aliases": [
+          "port1.0.1",
+          "1.0.1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.2",
+        "label": "2",
+        "aliases": [
+          "port1.0.2",
+          "1.0.2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.3",
+        "label": "3",
+        "aliases": [
+          "port1.0.3",
+          "1.0.3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.25,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.4",
+        "label": "4",
+        "aliases": [
+          "port1.0.4",
+          "1.0.4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.25,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.5",
+        "label": "5",
+        "aliases": [
+          "port1.0.5",
+          "1.0.5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.6",
+        "label": "6",
+        "aliases": [
+          "port1.0.6",
+          "1.0.6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.7",
+        "label": "7",
+        "aliases": [
+          "port1.0.7",
+          "1.0.7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.351,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.8",
+        "label": "8",
+        "aliases": [
+          "port1.0.8",
+          "1.0.8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.351,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.9",
+        "label": "9",
+        "aliases": [
+          "port1.0.9",
+          "1.0.9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.401,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.10",
+        "label": "10",
+        "aliases": [
+          "port1.0.10",
+          "1.0.10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.401,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.11",
+        "label": "11",
+        "aliases": [
+          "port1.0.11",
+          "1.0.11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.451,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.12",
+        "label": "12",
+        "aliases": [
+          "port1.0.12",
+          "1.0.12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.451,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.13",
+        "label": "13",
+        "aliases": [
+          "port1.0.13",
+          "1.0.13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.524,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.14",
+        "label": "14",
+        "aliases": [
+          "port1.0.14",
+          "1.0.14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.524,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.15",
+        "label": "15",
+        "aliases": [
+          "port1.0.15",
+          "1.0.15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.574,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.16",
+        "label": "16",
+        "aliases": [
+          "port1.0.16",
+          "1.0.16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.574,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.17",
+        "label": "17",
+        "aliases": [
+          "port1.0.17",
+          "1.0.17",
+          "17"
+        ],
+        "type": "1000base-t",
+        "x": 0.624,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.18",
+        "label": "18",
+        "aliases": [
+          "port1.0.18",
+          "1.0.18",
+          "18"
+        ],
+        "type": "1000base-t",
+        "x": 0.624,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.19",
+        "label": "19",
+        "aliases": [
+          "port1.0.19",
+          "1.0.19",
+          "19"
+        ],
+        "type": "1000base-t",
+        "x": 0.674,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.20",
+        "label": "20",
+        "aliases": [
+          "port1.0.20",
+          "1.0.20",
+          "20"
+        ],
+        "type": "1000base-t",
+        "x": 0.674,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.21",
+        "label": "21",
+        "aliases": [
+          "port1.0.21",
+          "1.0.21",
+          "21"
+        ],
+        "type": "1000base-t",
+        "x": 0.724,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.22",
+        "label": "22",
+        "aliases": [
+          "port1.0.22",
+          "1.0.22",
+          "22"
+        ],
+        "type": "1000base-t",
+        "x": 0.724,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.23",
+        "label": "23",
+        "aliases": [
+          "port1.0.23",
+          "1.0.23",
+          "23"
+        ],
+        "type": "1000base-t",
+        "x": 0.774,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.24",
+        "label": "24",
+        "aliases": [
+          "port1.0.24",
+          "1.0.24",
+          "24"
+        ],
+        "type": "1000base-t",
+        "x": 0.774,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.25",
+        "label": "S1",
+        "aliases": [
+          "port1.0.25",
+          "1.0.25",
+          "25"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.862,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.26",
+        "label": "S2",
+        "aliases": [
+          "port1.0.26",
+          "1.0.26",
+          "26"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.862,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.27",
+        "label": "S3",
+        "aliases": [
+          "port1.0.27",
+          "1.0.27",
+          "27"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.92,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.28",
+        "label": "S4",
+        "aliases": [
+          "port1.0.28",
+          "1.0.28",
+          "28"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.92,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "at-x510-28gtx",
+    "vendor": "Allied Telesis",
+    "model": "CentreCOM x510 / x530-28GTXm",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.8,
+    "style": {
+      "chassisColor": "#2b323d",
+      "bezelColor": "#171c24",
+      "accentColor": "#0ea5e9",
+      "rackEars": true,
+      "labelText": "x510-28GTX"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.207.1.4.172"
+        ],
+        "sysDescr": [
+          "(?i)x510-28G|x530-28G"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.0.1",
+        "label": "1",
+        "aliases": [
+          "port1.0.1",
+          "1.0.1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.2",
+        "label": "2",
+        "aliases": [
+          "port1.0.2",
+          "1.0.2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.3",
+        "label": "3",
+        "aliases": [
+          "port1.0.3",
+          "1.0.3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.25,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.4",
+        "label": "4",
+        "aliases": [
+          "port1.0.4",
+          "1.0.4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.25,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.5",
+        "label": "5",
+        "aliases": [
+          "port1.0.5",
+          "1.0.5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.6",
+        "label": "6",
+        "aliases": [
+          "port1.0.6",
+          "1.0.6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.7",
+        "label": "7",
+        "aliases": [
+          "port1.0.7",
+          "1.0.7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.351,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.8",
+        "label": "8",
+        "aliases": [
+          "port1.0.8",
+          "1.0.8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.351,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.9",
+        "label": "9",
+        "aliases": [
+          "port1.0.9",
+          "1.0.9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.401,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.10",
+        "label": "10",
+        "aliases": [
+          "port1.0.10",
+          "1.0.10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.401,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.11",
+        "label": "11",
+        "aliases": [
+          "port1.0.11",
+          "1.0.11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.451,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.12",
+        "label": "12",
+        "aliases": [
+          "port1.0.12",
+          "1.0.12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.451,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.13",
+        "label": "13",
+        "aliases": [
+          "port1.0.13",
+          "1.0.13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.524,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.14",
+        "label": "14",
+        "aliases": [
+          "port1.0.14",
+          "1.0.14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.524,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.15",
+        "label": "15",
+        "aliases": [
+          "port1.0.15",
+          "1.0.15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.574,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.16",
+        "label": "16",
+        "aliases": [
+          "port1.0.16",
+          "1.0.16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.574,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.17",
+        "label": "17",
+        "aliases": [
+          "port1.0.17",
+          "1.0.17",
+          "17"
+        ],
+        "type": "1000base-t",
+        "x": 0.624,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.18",
+        "label": "18",
+        "aliases": [
+          "port1.0.18",
+          "1.0.18",
+          "18"
+        ],
+        "type": "1000base-t",
+        "x": 0.624,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.19",
+        "label": "19",
+        "aliases": [
+          "port1.0.19",
+          "1.0.19",
+          "19"
+        ],
+        "type": "1000base-t",
+        "x": 0.674,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.20",
+        "label": "20",
+        "aliases": [
+          "port1.0.20",
+          "1.0.20",
+          "20"
+        ],
+        "type": "1000base-t",
+        "x": 0.674,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.21",
+        "label": "21",
+        "aliases": [
+          "port1.0.21",
+          "1.0.21",
+          "21"
+        ],
+        "type": "1000base-t",
+        "x": 0.724,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.22",
+        "label": "22",
+        "aliases": [
+          "port1.0.22",
+          "1.0.22",
+          "22"
+        ],
+        "type": "1000base-t",
+        "x": 0.724,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.23",
+        "label": "23",
+        "aliases": [
+          "port1.0.23",
+          "1.0.23",
+          "23"
+        ],
+        "type": "1000base-t",
+        "x": 0.774,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.24",
+        "label": "24",
+        "aliases": [
+          "port1.0.24",
+          "1.0.24",
+          "24"
+        ],
+        "type": "1000base-t",
+        "x": 0.774,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.25",
+        "label": "S1",
+        "aliases": [
+          "port1.0.25",
+          "1.0.25",
+          "25"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.862,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.26",
+        "label": "S2",
+        "aliases": [
+          "port1.0.26",
+          "1.0.26",
+          "26"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.862,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.27",
+        "label": "S3",
+        "aliases": [
+          "port1.0.27",
+          "1.0.27",
+          "27"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.92,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.28",
+        "label": "S4",
+        "aliases": [
+          "port1.0.28",
+          "1.0.28",
+          "28"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.92,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "at-gs920-8",
+    "vendor": "Allied Telesis",
+    "model": "CentreCOM GS920/8 / GS910/8",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 7.5,
+    "style": {
+      "chassisColor": "#334155",
+      "bezelColor": "#1e293b",
+      "accentColor": "#38bdf8",
+      "rackEars": false,
+      "labelText": "GS920/8"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)GS920/8|GS910/8|GS908"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.0.1",
+        "label": "1",
+        "aliases": [
+          "port1.0.1",
+          "eth1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.2",
+        "label": "2",
+        "aliases": [
+          "port1.0.2",
+          "eth2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.325,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.3",
+        "label": "3",
+        "aliases": [
+          "port1.0.3",
+          "eth3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.41,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.4",
+        "label": "4",
+        "aliases": [
+          "port1.0.4",
+          "eth4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.494,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.5",
+        "label": "5",
+        "aliases": [
+          "port1.0.5",
+          "eth5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.626,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.6",
+        "label": "6",
+        "aliases": [
+          "port1.0.6",
+          "eth6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.71,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.7",
+        "label": "7",
+        "aliases": [
+          "port1.0.7",
+          "eth7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.795,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.0.8",
+        "label": "8",
+        "aliases": [
+          "port1.0.8",
+          "eth8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.88,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  }
+]

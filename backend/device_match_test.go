@@ -116,3 +116,35 @@ func TestMatchPortToDeviceDef(t *testing.T) {
 		t.Fatalf("expected alias port to-PC4 to remain unmatched, got %+v", p)
 	}
 }
+
+func TestDeviceMatchPopularJapanModels(t *testing.T) {
+	datastore.LoadDeviceCatalog()
+
+	cases := []struct {
+		name   string
+		descr  string
+		wantID string
+	}{
+		{"Yamaha RTX1220", "RTX1220 Rev.15.04.05", "yamaha-rtx1220"},
+		{"Yamaha NVR510", "NVR510 Rev.15.01.24", "yamaha-nvr510"},
+		{"Yamaha SWX2210-24G", "Yamaha SWX2210-24G Rev.2.04.12", "yamaha-swx2210-24g"},
+		{"Allied Telesis x230-28GT", "AlliedWare Plus (TM) 5.5.2 on x230-28GT", "at-x230-28gt"},
+		{"NEC IX2106", "NEC Portable Internetwork Core Operating System Software IX2106", "nec-ix2106"},
+		{"FortiGate 60F", "FortiGate-60F v7.2.8", "fortinet-fg-60f"},
+		{"Cisco C9200L-48P", "Cisco IOS XE Software C9200L-48P-4G", "cisco-c9200l-48p-4g"},
+		{"HPE Aruba 2530-24G", "Aruba J9776A 2530-24G Switch", "aruba-2530-24g"},
+		{"Juniper EX2300-24T", "Juniper Networks, Inc. ex2300-24t Ethernet Switch", "juniper-ex2300-24t"},
+		{"Buffalo BS-GS2016", "BUFFALO BS-GS2016P Smart Switch", "buffalo-bs-gs2016"},
+		{"MikroTik RB5009", "RouterOS RB5009UG+S+", "mikrotik-rb5009ug"},
+		{"TP-Link TL-SG2428P", "JetStream 24-Port Gigabit Smart Switch TL-SG2428P", "tplink-tl-sg2428p"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			res := MatchDeviceLocal(&datastore.NetworkEnt{Descr: tc.descr})
+			if res.ModelID != tc.wantID {
+				t.Fatalf("descr=%q -> got %q, want %q", tc.descr, res.ModelID, tc.wantID)
+			}
+		})
+	}
+}

@@ -1,0 +1,570 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "tplink-tl-sg2008p",
+    "vendor": "TP-Link",
+    "model": "Omada TL-SG2008P",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 7.5,
+    "style": {
+      "chassisColor": "#1f2937",
+      "bezelColor": "#111827",
+      "accentColor": "#14b8a6",
+      "rackEars": false,
+      "labelText": "TL-SG2008P"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)TL-SG2008|SG2008"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "gi1/0/1",
+        "label": "1",
+        "aliases": [
+          "gigabitEthernet 1/0/1",
+          "Gi1/0/1",
+          "Port 1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/2",
+        "label": "2",
+        "aliases": [
+          "gigabitEthernet 1/0/2",
+          "Gi1/0/2",
+          "Port 2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.325,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/3",
+        "label": "3",
+        "aliases": [
+          "gigabitEthernet 1/0/3",
+          "Gi1/0/3",
+          "Port 3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.41,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/4",
+        "label": "4",
+        "aliases": [
+          "gigabitEthernet 1/0/4",
+          "Gi1/0/4",
+          "Port 4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.494,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/5",
+        "label": "5",
+        "aliases": [
+          "gigabitEthernet 1/0/5",
+          "Gi1/0/5",
+          "Port 5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.626,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/6",
+        "label": "6",
+        "aliases": [
+          "gigabitEthernet 1/0/6",
+          "Gi1/0/6",
+          "Port 6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.71,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/7",
+        "label": "7",
+        "aliases": [
+          "gigabitEthernet 1/0/7",
+          "Gi1/0/7",
+          "Port 7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.795,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/8",
+        "label": "8",
+        "aliases": [
+          "gigabitEthernet 1/0/8",
+          "Gi1/0/8",
+          "Port 8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.88,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "tplink-tl-sg2428p",
+    "vendor": "TP-Link",
+    "model": "Omada TL-SG2428P",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.8,
+    "style": {
+      "chassisColor": "#1f2937",
+      "bezelColor": "#111827",
+      "accentColor": "#14b8a6",
+      "rackEars": true,
+      "labelText": "TL-SG2428P"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)TL-SG2428|SG2428|TL-SG3428"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "gi1/0/1",
+        "label": "1",
+        "aliases": [
+          "gigabitEthernet 1/0/1",
+          "Gi1/0/1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/2",
+        "label": "2",
+        "aliases": [
+          "gigabitEthernet 1/0/2",
+          "Gi1/0/2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/3",
+        "label": "3",
+        "aliases": [
+          "gigabitEthernet 1/0/3",
+          "Gi1/0/3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.25,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/4",
+        "label": "4",
+        "aliases": [
+          "gigabitEthernet 1/0/4",
+          "Gi1/0/4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.25,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/5",
+        "label": "5",
+        "aliases": [
+          "gigabitEthernet 1/0/5",
+          "Gi1/0/5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/6",
+        "label": "6",
+        "aliases": [
+          "gigabitEthernet 1/0/6",
+          "Gi1/0/6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/7",
+        "label": "7",
+        "aliases": [
+          "gigabitEthernet 1/0/7",
+          "Gi1/0/7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.351,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/8",
+        "label": "8",
+        "aliases": [
+          "gigabitEthernet 1/0/8",
+          "Gi1/0/8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.351,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/9",
+        "label": "9",
+        "aliases": [
+          "gigabitEthernet 1/0/9",
+          "Gi1/0/9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.401,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/10",
+        "label": "10",
+        "aliases": [
+          "gigabitEthernet 1/0/10",
+          "Gi1/0/10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.401,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/11",
+        "label": "11",
+        "aliases": [
+          "gigabitEthernet 1/0/11",
+          "Gi1/0/11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.451,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/12",
+        "label": "12",
+        "aliases": [
+          "gigabitEthernet 1/0/12",
+          "Gi1/0/12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.451,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/13",
+        "label": "13",
+        "aliases": [
+          "gigabitEthernet 1/0/13",
+          "Gi1/0/13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.524,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/14",
+        "label": "14",
+        "aliases": [
+          "gigabitEthernet 1/0/14",
+          "Gi1/0/14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.524,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/15",
+        "label": "15",
+        "aliases": [
+          "gigabitEthernet 1/0/15",
+          "Gi1/0/15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.574,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/16",
+        "label": "16",
+        "aliases": [
+          "gigabitEthernet 1/0/16",
+          "Gi1/0/16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.574,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/17",
+        "label": "17",
+        "aliases": [
+          "gigabitEthernet 1/0/17",
+          "Gi1/0/17",
+          "17"
+        ],
+        "type": "1000base-t",
+        "x": 0.624,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/18",
+        "label": "18",
+        "aliases": [
+          "gigabitEthernet 1/0/18",
+          "Gi1/0/18",
+          "18"
+        ],
+        "type": "1000base-t",
+        "x": 0.624,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/19",
+        "label": "19",
+        "aliases": [
+          "gigabitEthernet 1/0/19",
+          "Gi1/0/19",
+          "19"
+        ],
+        "type": "1000base-t",
+        "x": 0.674,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/20",
+        "label": "20",
+        "aliases": [
+          "gigabitEthernet 1/0/20",
+          "Gi1/0/20",
+          "20"
+        ],
+        "type": "1000base-t",
+        "x": 0.674,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/21",
+        "label": "21",
+        "aliases": [
+          "gigabitEthernet 1/0/21",
+          "Gi1/0/21",
+          "21"
+        ],
+        "type": "1000base-t",
+        "x": 0.724,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/22",
+        "label": "22",
+        "aliases": [
+          "gigabitEthernet 1/0/22",
+          "Gi1/0/22",
+          "22"
+        ],
+        "type": "1000base-t",
+        "x": 0.724,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/23",
+        "label": "23",
+        "aliases": [
+          "gigabitEthernet 1/0/23",
+          "Gi1/0/23",
+          "23"
+        ],
+        "type": "1000base-t",
+        "x": 0.774,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/24",
+        "label": "24",
+        "aliases": [
+          "gigabitEthernet 1/0/24",
+          "Gi1/0/24",
+          "24"
+        ],
+        "type": "1000base-t",
+        "x": 0.774,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/25",
+        "label": "S1",
+        "aliases": [
+          "gigabitEthernet 1/0/25",
+          "Gi1/0/25",
+          "25"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.862,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/26",
+        "label": "S2",
+        "aliases": [
+          "gigabitEthernet 1/0/26",
+          "Gi1/0/26",
+          "26"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.862,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/27",
+        "label": "S3",
+        "aliases": [
+          "gigabitEthernet 1/0/27",
+          "Gi1/0/27",
+          "27"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.92,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "gi1/0/28",
+        "label": "S4",
+        "aliases": [
+          "gigabitEthernet 1/0/28",
+          "Gi1/0/28",
+          "28"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.92,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  }
+]

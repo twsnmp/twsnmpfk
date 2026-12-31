@@ -1,0 +1,542 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "ubiquiti-usw-lite-8-poe",
+    "vendor": "Ubiquiti",
+    "model": "UniFi USW-Lite-8-PoE",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 7.5,
+    "style": {
+      "chassisColor": "#475569",
+      "bezelColor": "#334155",
+      "accentColor": "#38bdf8",
+      "rackEars": false,
+      "labelText": "USW-Lite-8"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)USW-Lite-8|US-8-"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1",
+        "label": "1",
+        "aliases": [
+          "0/1",
+          "Port 1",
+          "eth1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port2",
+        "label": "2",
+        "aliases": [
+          "0/2",
+          "Port 2",
+          "eth2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.325,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port3",
+        "label": "3",
+        "aliases": [
+          "0/3",
+          "Port 3",
+          "eth3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.41,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port4",
+        "label": "4",
+        "aliases": [
+          "0/4",
+          "Port 4",
+          "eth4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.494,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port5",
+        "label": "5",
+        "aliases": [
+          "0/5",
+          "Port 5",
+          "eth5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.626,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port6",
+        "label": "6",
+        "aliases": [
+          "0/6",
+          "Port 6",
+          "eth6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.71,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port7",
+        "label": "7",
+        "aliases": [
+          "0/7",
+          "Port 7",
+          "eth7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.795,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port8",
+        "label": "8",
+        "aliases": [
+          "0/8",
+          "Port 8",
+          "eth8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.88,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "ubiquiti-usw-24-poe",
+    "vendor": "Ubiquiti",
+    "model": "UniFi USW-24-PoE",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.8,
+    "style": {
+      "chassisColor": "#475569",
+      "bezelColor": "#334155",
+      "accentColor": "#38bdf8",
+      "rackEars": true,
+      "labelText": "USW-24-PoE"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)USW-24|US-24-"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1",
+        "label": "1",
+        "aliases": [
+          "0/1",
+          "Port 1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port2",
+        "label": "2",
+        "aliases": [
+          "0/2",
+          "Port 2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port3",
+        "label": "3",
+        "aliases": [
+          "0/3",
+          "Port 3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.255,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port4",
+        "label": "4",
+        "aliases": [
+          "0/4",
+          "Port 4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.255,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port5",
+        "label": "5",
+        "aliases": [
+          "0/5",
+          "Port 5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.309,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port6",
+        "label": "6",
+        "aliases": [
+          "0/6",
+          "Port 6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.309,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port7",
+        "label": "7",
+        "aliases": [
+          "0/7",
+          "Port 7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.364,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port8",
+        "label": "8",
+        "aliases": [
+          "0/8",
+          "Port 8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.364,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port9",
+        "label": "9",
+        "aliases": [
+          "0/9",
+          "Port 9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.418,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port10",
+        "label": "10",
+        "aliases": [
+          "0/10",
+          "Port 10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.418,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port11",
+        "label": "11",
+        "aliases": [
+          "0/11",
+          "Port 11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.473,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port12",
+        "label": "12",
+        "aliases": [
+          "0/12",
+          "Port 12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.473,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port13",
+        "label": "13",
+        "aliases": [
+          "0/13",
+          "Port 13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.552,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port14",
+        "label": "14",
+        "aliases": [
+          "0/14",
+          "Port 14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.552,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port15",
+        "label": "15",
+        "aliases": [
+          "0/15",
+          "Port 15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.606,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port16",
+        "label": "16",
+        "aliases": [
+          "0/16",
+          "Port 16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.606,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port17",
+        "label": "17",
+        "aliases": [
+          "0/17",
+          "Port 17",
+          "17"
+        ],
+        "type": "1000base-t",
+        "x": 0.661,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port18",
+        "label": "18",
+        "aliases": [
+          "0/18",
+          "Port 18",
+          "18"
+        ],
+        "type": "1000base-t",
+        "x": 0.661,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port19",
+        "label": "19",
+        "aliases": [
+          "0/19",
+          "Port 19",
+          "19"
+        ],
+        "type": "1000base-t",
+        "x": 0.715,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port20",
+        "label": "20",
+        "aliases": [
+          "0/20",
+          "Port 20",
+          "20"
+        ],
+        "type": "1000base-t",
+        "x": 0.715,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port21",
+        "label": "21",
+        "aliases": [
+          "0/21",
+          "Port 21",
+          "21"
+        ],
+        "type": "1000base-t",
+        "x": 0.77,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port22",
+        "label": "22",
+        "aliases": [
+          "0/22",
+          "Port 22",
+          "22"
+        ],
+        "type": "1000base-t",
+        "x": 0.77,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port23",
+        "label": "23",
+        "aliases": [
+          "0/23",
+          "Port 23",
+          "23"
+        ],
+        "type": "1000base-t",
+        "x": 0.825,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port24",
+        "label": "24",
+        "aliases": [
+          "0/24",
+          "Port 24",
+          "24"
+        ],
+        "type": "1000base-t",
+        "x": 0.825,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port25",
+        "label": "S1",
+        "aliases": [
+          "0/25",
+          "Port 25",
+          "25"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.92,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port26",
+        "label": "S2",
+        "aliases": [
+          "0/26",
+          "Port 26",
+          "26"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.92,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  }
+]

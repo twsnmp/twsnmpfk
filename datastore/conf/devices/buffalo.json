@@ -1,0 +1,806 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "buffalo-bs-gs2008",
+    "vendor": "Buffalo",
+    "model": "BS-GS2008 / BS-GS2008P",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 7.5,
+    "style": {
+      "chassisColor": "#23272f",
+      "bezelColor": "#14171d",
+      "accentColor": "#dc2626",
+      "rackEars": false,
+      "labelText": "BS-GS2008"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)BS-GS2008"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1",
+        "label": "1",
+        "aliases": [
+          "Port 1",
+          "port1",
+          "g1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port2",
+        "label": "2",
+        "aliases": [
+          "Port 2",
+          "port2",
+          "g2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.325,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port3",
+        "label": "3",
+        "aliases": [
+          "Port 3",
+          "port3",
+          "g3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.41,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port4",
+        "label": "4",
+        "aliases": [
+          "Port 4",
+          "port4",
+          "g4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.494,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port5",
+        "label": "5",
+        "aliases": [
+          "Port 5",
+          "port5",
+          "g5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.626,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port6",
+        "label": "6",
+        "aliases": [
+          "Port 6",
+          "port6",
+          "g6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.71,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port7",
+        "label": "7",
+        "aliases": [
+          "Port 7",
+          "port7",
+          "g7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.795,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port8",
+        "label": "8",
+        "aliases": [
+          "Port 8",
+          "port8",
+          "g8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.88,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "buffalo-bs-gs2016",
+    "vendor": "Buffalo",
+    "model": "BS-GS2016 / BS-GS2016P",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 8.8,
+    "style": {
+      "chassisColor": "#23272f",
+      "bezelColor": "#14171d",
+      "accentColor": "#dc2626",
+      "rackEars": true,
+      "labelText": "BS-GS2016"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)BS-GS2016"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1",
+        "label": "1",
+        "aliases": [
+          "Port 1",
+          "port1",
+          "g1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port2",
+        "label": "2",
+        "aliases": [
+          "Port 2",
+          "port2",
+          "g2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port3",
+        "label": "3",
+        "aliases": [
+          "Port 3",
+          "port3",
+          "g3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.323,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port4",
+        "label": "4",
+        "aliases": [
+          "Port 4",
+          "port4",
+          "g4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.323,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port5",
+        "label": "5",
+        "aliases": [
+          "Port 5",
+          "port5",
+          "g5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.406,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port6",
+        "label": "6",
+        "aliases": [
+          "Port 6",
+          "port6",
+          "g6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.406,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port7",
+        "label": "7",
+        "aliases": [
+          "Port 7",
+          "port7",
+          "g7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.49,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port8",
+        "label": "8",
+        "aliases": [
+          "Port 8",
+          "port8",
+          "g8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.49,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port9",
+        "label": "9",
+        "aliases": [
+          "Port 9",
+          "port9",
+          "g9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.61,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port10",
+        "label": "10",
+        "aliases": [
+          "Port 10",
+          "port10",
+          "g10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.61,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port11",
+        "label": "11",
+        "aliases": [
+          "Port 11",
+          "port11",
+          "g11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.694,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port12",
+        "label": "12",
+        "aliases": [
+          "Port 12",
+          "port12",
+          "g12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.694,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port13",
+        "label": "13",
+        "aliases": [
+          "Port 13",
+          "port13",
+          "g13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.777,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port14",
+        "label": "14",
+        "aliases": [
+          "Port 14",
+          "port14",
+          "g14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.777,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port15",
+        "label": "15",
+        "aliases": [
+          "Port 15",
+          "port15",
+          "g15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.86,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port16",
+        "label": "16",
+        "aliases": [
+          "Port 16",
+          "port16",
+          "g16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.86,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "buffalo-bs-gs2024",
+    "vendor": "Buffalo",
+    "model": "BS-GS2024 / BS-GS2024P",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.5,
+    "style": {
+      "chassisColor": "#23272f",
+      "bezelColor": "#14171d",
+      "accentColor": "#dc2626",
+      "rackEars": true,
+      "labelText": "BS-GS2024"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)BS-GS2024"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1",
+        "label": "1",
+        "aliases": [
+          "Port 1",
+          "port1",
+          "g1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port2",
+        "label": "2",
+        "aliases": [
+          "Port 2",
+          "port2",
+          "g2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port3",
+        "label": "3",
+        "aliases": [
+          "Port 3",
+          "port3",
+          "g3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.279,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port4",
+        "label": "4",
+        "aliases": [
+          "Port 4",
+          "port4",
+          "g4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.279,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port5",
+        "label": "5",
+        "aliases": [
+          "Port 5",
+          "port5",
+          "g5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.339,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port6",
+        "label": "6",
+        "aliases": [
+          "Port 6",
+          "port6",
+          "g6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.339,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port7",
+        "label": "7",
+        "aliases": [
+          "Port 7",
+          "port7",
+          "g7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.398,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port8",
+        "label": "8",
+        "aliases": [
+          "Port 8",
+          "port8",
+          "g8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.398,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port9",
+        "label": "9",
+        "aliases": [
+          "Port 9",
+          "port9",
+          "g9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.458,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port10",
+        "label": "10",
+        "aliases": [
+          "Port 10",
+          "port10",
+          "g10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.458,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port11",
+        "label": "11",
+        "aliases": [
+          "Port 11",
+          "port11",
+          "g11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.517,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port12",
+        "label": "12",
+        "aliases": [
+          "Port 12",
+          "port12",
+          "g12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.517,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port13",
+        "label": "13",
+        "aliases": [
+          "Port 13",
+          "port13",
+          "g13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.603,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port14",
+        "label": "14",
+        "aliases": [
+          "Port 14",
+          "port14",
+          "g14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.603,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port15",
+        "label": "15",
+        "aliases": [
+          "Port 15",
+          "port15",
+          "g15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.662,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port16",
+        "label": "16",
+        "aliases": [
+          "Port 16",
+          "port16",
+          "g16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.662,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port17",
+        "label": "17",
+        "aliases": [
+          "Port 17",
+          "port17",
+          "g17",
+          "17"
+        ],
+        "type": "1000base-t",
+        "x": 0.722,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port18",
+        "label": "18",
+        "aliases": [
+          "Port 18",
+          "port18",
+          "g18",
+          "18"
+        ],
+        "type": "1000base-t",
+        "x": 0.722,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port19",
+        "label": "19",
+        "aliases": [
+          "Port 19",
+          "port19",
+          "g19",
+          "19"
+        ],
+        "type": "1000base-t",
+        "x": 0.781,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port20",
+        "label": "20",
+        "aliases": [
+          "Port 20",
+          "port20",
+          "g20",
+          "20"
+        ],
+        "type": "1000base-t",
+        "x": 0.781,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port21",
+        "label": "21",
+        "aliases": [
+          "Port 21",
+          "port21",
+          "g21",
+          "21"
+        ],
+        "type": "1000base-t",
+        "x": 0.841,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port22",
+        "label": "22",
+        "aliases": [
+          "Port 22",
+          "port22",
+          "g22",
+          "22"
+        ],
+        "type": "1000base-t",
+        "x": 0.841,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port23",
+        "label": "23",
+        "aliases": [
+          "Port 23",
+          "port23",
+          "g23",
+          "23"
+        ],
+        "type": "1000base-t",
+        "x": 0.9,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port24",
+        "label": "24",
+        "aliases": [
+          "Port 24",
+          "port24",
+          "g24",
+          "24"
+        ],
+        "type": "1000base-t",
+        "x": 0.9,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  }
+]

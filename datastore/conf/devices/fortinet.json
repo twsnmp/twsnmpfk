@@ -1,0 +1,560 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "fortinet-fg-40f",
+    "vendor": "Fortinet",
+    "model": "FortiGate 40F",
+    "category": "firewall",
+    "rackUnits": 1,
+    "aspectRatio": 6.0,
+    "style": {
+      "chassisColor": "#2b2d30",
+      "bezelColor": "#1a1c1e",
+      "accentColor": "#ef4444",
+      "rackEars": false,
+      "labelText": "FortiGate 40F"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.12356.101.1.400"
+        ],
+        "sysDescr": [
+          "(?i)FortiGate[- ]?40F"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "wan",
+        "label": "WAN",
+        "aliases": [
+          "wan",
+          "WAN"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "a",
+        "label": "A",
+        "aliases": [
+          "a",
+          "A"
+        ],
+        "type": "1000base-t",
+        "x": 0.423,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1",
+        "label": "1",
+        "aliases": [
+          "lan1",
+          "internal1"
+        ],
+        "type": "1000base-t",
+        "x": 0.614,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan2",
+        "label": "2",
+        "aliases": [
+          "lan2",
+          "internal2"
+        ],
+        "type": "1000base-t",
+        "x": 0.737,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan3",
+        "label": "3",
+        "aliases": [
+          "lan3",
+          "internal3"
+        ],
+        "type": "1000base-t",
+        "x": 0.86,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "fortinet-fg-60f",
+    "vendor": "Fortinet",
+    "model": "FortiGate 60F / 61F",
+    "category": "firewall",
+    "rackUnits": 1,
+    "aspectRatio": 8.0,
+    "style": {
+      "chassisColor": "#2b2d30",
+      "bezelColor": "#1a1c1e",
+      "accentColor": "#ef4444",
+      "rackEars": false,
+      "labelText": "FortiGate 60F"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.12356.101.1.600",
+          ".1.3.6.1.4.1.12356.101.1.610"
+        ],
+        "sysDescr": [
+          "(?i)FortiGate[- ]?6[01]F"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "wan1",
+        "label": "W1",
+        "aliases": [
+          "wan1",
+          "WAN1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "wan2",
+        "label": "W2",
+        "aliases": [
+          "wan2",
+          "WAN2"
+        ],
+        "type": "1000base-t",
+        "x": 0.287,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "dmz",
+        "label": "DMZ",
+        "aliases": [
+          "dmz",
+          "DMZ"
+        ],
+        "type": "1000base-t",
+        "x": 0.355,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "a",
+        "label": "A",
+        "aliases": [
+          "a",
+          "A"
+        ],
+        "type": "1000base-t",
+        "x": 0.459,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "b",
+        "label": "B",
+        "aliases": [
+          "b",
+          "B"
+        ],
+        "type": "1000base-t",
+        "x": 0.526,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "internal1",
+        "label": "1",
+        "aliases": [
+          "internal1",
+          "lan1"
+        ],
+        "type": "1000base-t",
+        "x": 0.631,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "internal2",
+        "label": "2",
+        "aliases": [
+          "internal2",
+          "lan2"
+        ],
+        "type": "1000base-t",
+        "x": 0.698,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "internal3",
+        "label": "3",
+        "aliases": [
+          "internal3",
+          "lan3"
+        ],
+        "type": "1000base-t",
+        "x": 0.765,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "internal4",
+        "label": "4",
+        "aliases": [
+          "internal4",
+          "lan4"
+        ],
+        "type": "1000base-t",
+        "x": 0.833,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "internal5",
+        "label": "5",
+        "aliases": [
+          "internal5",
+          "lan5"
+        ],
+        "type": "1000base-t",
+        "x": 0.9,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "fortinet-fg-100f",
+    "vendor": "Fortinet",
+    "model": "FortiGate 100F / 101F",
+    "category": "firewall",
+    "rackUnits": 1,
+    "aspectRatio": 9.8,
+    "style": {
+      "chassisColor": "#2b2d30",
+      "bezelColor": "#1a1c1e",
+      "accentColor": "#ef4444",
+      "rackEars": true,
+      "labelText": "FortiGate 100F"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.12356.101.1.1000",
+          ".1.3.6.1.4.1.12356.101.1.1010"
+        ],
+        "sysDescr": [
+          "(?i)FortiGate[- ]?10[01]F"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "mgmt",
+        "label": "MG",
+        "aliases": [
+          "mgmt"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ha1",
+        "label": "H1",
+        "aliases": [
+          "ha1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ha2",
+        "label": "H2",
+        "aliases": [
+          "ha2"
+        ],
+        "type": "1000base-t",
+        "x": 0.278,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "dmz",
+        "label": "DZ",
+        "aliases": [
+          "dmz"
+        ],
+        "type": "1000base-t",
+        "x": 0.278,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "wan1",
+        "label": "W1",
+        "aliases": [
+          "wan1"
+        ],
+        "type": "1000base-t",
+        "x": 0.335,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "wan2",
+        "label": "W2",
+        "aliases": [
+          "wan2"
+        ],
+        "type": "1000base-t",
+        "x": 0.335,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1",
+        "label": "1",
+        "aliases": [
+          "port1"
+        ],
+        "type": "1000base-t",
+        "x": 0.419,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port2",
+        "label": "2",
+        "aliases": [
+          "port2"
+        ],
+        "type": "1000base-t",
+        "x": 0.419,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port3",
+        "label": "3",
+        "aliases": [
+          "port3"
+        ],
+        "type": "1000base-t",
+        "x": 0.476,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port4",
+        "label": "4",
+        "aliases": [
+          "port4"
+        ],
+        "type": "1000base-t",
+        "x": 0.476,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port5",
+        "label": "5",
+        "aliases": [
+          "port5"
+        ],
+        "type": "1000base-t",
+        "x": 0.534,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port6",
+        "label": "6",
+        "aliases": [
+          "port6"
+        ],
+        "type": "1000base-t",
+        "x": 0.534,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port7",
+        "label": "7",
+        "aliases": [
+          "port7"
+        ],
+        "type": "1000base-t",
+        "x": 0.618,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port8",
+        "label": "8",
+        "aliases": [
+          "port8"
+        ],
+        "type": "1000base-t",
+        "x": 0.618,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port9",
+        "label": "9",
+        "aliases": [
+          "port9"
+        ],
+        "type": "1000base-t",
+        "x": 0.675,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port10",
+        "label": "10",
+        "aliases": [
+          "port10"
+        ],
+        "type": "1000base-t",
+        "x": 0.675,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port11",
+        "label": "11",
+        "aliases": [
+          "port11"
+        ],
+        "type": "1000base-t",
+        "x": 0.733,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port12",
+        "label": "12",
+        "aliases": [
+          "port12"
+        ],
+        "type": "1000base-t",
+        "x": 0.733,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port13",
+        "label": "S1",
+        "aliases": [
+          "port13",
+          "x1"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.834,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port14",
+        "label": "S2",
+        "aliases": [
+          "port14",
+          "x2"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.834,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port15",
+        "label": "S3",
+        "aliases": [
+          "port15",
+          "x3"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.9,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port16",
+        "label": "S4",
+        "aliases": [
+          "port16",
+          "x4"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.9,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  }
+]

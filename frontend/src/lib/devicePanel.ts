@@ -375,8 +375,8 @@ export const computeDevicePanelLayout = (net: any): DevicePanelLayout => {
       panelW
     );
     if (isTwoRow) {
-      slotW = Math.max(14, Math.min(26, Math.floor(minDx * 0.78)));
-      slotH = Math.max(14, Math.min(24, Math.floor(panelH * 0.28)));
+      slotW = Math.max(10, Math.min(26, Math.floor(minDx * 0.78)));
+      slotH = Math.max(12, Math.min(24, Math.floor(panelH * 0.28)));
     } else {
       slotW = Math.max(20, Math.min(34, Math.floor(minDx * 0.74)));
       slotH = Math.max(20, Math.min(30, Math.floor(panelH * 0.38)));
@@ -386,8 +386,8 @@ export const computeDevicePanelLayout = (net: any): DevicePanelLayout => {
     const cols = isTwoRow ? Math.ceil(physCount / 2) : physCount;
     const minDx = (panelW * 0.76) / Math.max(1, cols);
     if (isTwoRow) {
-      slotW = Math.max(14, Math.min(26, Math.floor(minDx * 0.78)));
-      slotH = Math.max(14, Math.min(24, Math.floor(panelH * 0.28)));
+      slotW = Math.max(10, Math.min(26, Math.floor(minDx * 0.78)));
+      slotH = Math.max(12, Math.min(24, Math.floor(panelH * 0.28)));
     } else {
       slotW = Math.max(20, Math.min(34, Math.floor(minDx * 0.74)));
       slotH = Math.max(20, Math.min(30, Math.floor(panelH * 0.38)));
@@ -947,10 +947,11 @@ export const drawDevicePanelNetwork = (
     }
     p5.circle(ledX, ledY, hasCustomImage ? 6.5 : 5);
 
-    // LOD port label
-    if (scale >= 0.5) {
+    // LOD port label (hide crowded 48-port labels when zoomed out)
+    const minLabelScale = isTwoRow && slotW < 15 ? 0.75 : 0.5;
+    if (scale >= minLabelScale) {
       p5.fill("#e2e8f0");
-      p5.textSize(isTwoRow ? 8 : 9);
+      p5.textSize(isTwoRow ? (slotW < 15 ? 6.5 : 8) : 9);
       const lbl = s.def?.label || shortPortLabel(s.port.Name);
       if (isTwoRow && s.def?.row === "top") {
         p5.textAlign(p5.CENTER, p5.BOTTOM);

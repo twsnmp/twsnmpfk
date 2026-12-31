@@ -1,0 +1,479 @@
+[
+  {
+    "schemaVersion": 1,
+    "id": "mikrotik-rb5009ug",
+    "vendor": "MikroTik",
+    "model": "RB5009UG+S+IN",
+    "category": "router",
+    "rackUnits": 1,
+    "aspectRatio": 7.8,
+    "style": {
+      "chassisColor": "#27272a",
+      "bezelColor": "#18181b",
+      "accentColor": "#a1a1aa",
+      "rackEars": false,
+      "labelText": "RB5009"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)RB5009"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "sfp-sfpplus1",
+        "label": "SFP+",
+        "aliases": [
+          "sfp-sfpplus1",
+          "sfp1"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.22,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether1",
+        "label": "1",
+        "aliases": [
+          "ether1"
+        ],
+        "type": "1000base-t",
+        "x": 0.336,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether2",
+        "label": "2",
+        "aliases": [
+          "ether2"
+        ],
+        "type": "1000base-t",
+        "x": 0.411,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether3",
+        "label": "3",
+        "aliases": [
+          "ether3"
+        ],
+        "type": "1000base-t",
+        "x": 0.485,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether4",
+        "label": "4",
+        "aliases": [
+          "ether4"
+        ],
+        "type": "1000base-t",
+        "x": 0.56,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether5",
+        "label": "5",
+        "aliases": [
+          "ether5"
+        ],
+        "type": "1000base-t",
+        "x": 0.676,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether6",
+        "label": "6",
+        "aliases": [
+          "ether6"
+        ],
+        "type": "1000base-t",
+        "x": 0.751,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether7",
+        "label": "7",
+        "aliases": [
+          "ether7"
+        ],
+        "type": "1000base-t",
+        "x": 0.825,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether8",
+        "label": "8",
+        "aliases": [
+          "ether8"
+        ],
+        "type": "1000base-t",
+        "x": 0.9,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "mikrotik-crs326-24g-2s",
+    "vendor": "MikroTik",
+    "model": "CRS326-24G-2S+",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.8,
+    "style": {
+      "chassisColor": "#334155",
+      "bezelColor": "#1e293b",
+      "accentColor": "#94a3b8",
+      "rackEars": true,
+      "labelText": "CRS326-24G"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)CRS326-24G"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "ether1",
+        "label": "1",
+        "aliases": [
+          "ether1"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether2",
+        "label": "2",
+        "aliases": [
+          "ether2"
+        ],
+        "type": "1000base-t",
+        "x": 0.2,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether3",
+        "label": "3",
+        "aliases": [
+          "ether3"
+        ],
+        "type": "1000base-t",
+        "x": 0.255,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether4",
+        "label": "4",
+        "aliases": [
+          "ether4"
+        ],
+        "type": "1000base-t",
+        "x": 0.255,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether5",
+        "label": "5",
+        "aliases": [
+          "ether5"
+        ],
+        "type": "1000base-t",
+        "x": 0.309,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether6",
+        "label": "6",
+        "aliases": [
+          "ether6"
+        ],
+        "type": "1000base-t",
+        "x": 0.309,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether7",
+        "label": "7",
+        "aliases": [
+          "ether7"
+        ],
+        "type": "1000base-t",
+        "x": 0.364,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether8",
+        "label": "8",
+        "aliases": [
+          "ether8"
+        ],
+        "type": "1000base-t",
+        "x": 0.364,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether9",
+        "label": "9",
+        "aliases": [
+          "ether9"
+        ],
+        "type": "1000base-t",
+        "x": 0.418,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether10",
+        "label": "10",
+        "aliases": [
+          "ether10"
+        ],
+        "type": "1000base-t",
+        "x": 0.418,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether11",
+        "label": "11",
+        "aliases": [
+          "ether11"
+        ],
+        "type": "1000base-t",
+        "x": 0.473,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether12",
+        "label": "12",
+        "aliases": [
+          "ether12"
+        ],
+        "type": "1000base-t",
+        "x": 0.473,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether13",
+        "label": "13",
+        "aliases": [
+          "ether13"
+        ],
+        "type": "1000base-t",
+        "x": 0.552,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether14",
+        "label": "14",
+        "aliases": [
+          "ether14"
+        ],
+        "type": "1000base-t",
+        "x": 0.552,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether15",
+        "label": "15",
+        "aliases": [
+          "ether15"
+        ],
+        "type": "1000base-t",
+        "x": 0.606,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether16",
+        "label": "16",
+        "aliases": [
+          "ether16"
+        ],
+        "type": "1000base-t",
+        "x": 0.606,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether17",
+        "label": "17",
+        "aliases": [
+          "ether17"
+        ],
+        "type": "1000base-t",
+        "x": 0.661,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether18",
+        "label": "18",
+        "aliases": [
+          "ether18"
+        ],
+        "type": "1000base-t",
+        "x": 0.661,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether19",
+        "label": "19",
+        "aliases": [
+          "ether19"
+        ],
+        "type": "1000base-t",
+        "x": 0.715,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether20",
+        "label": "20",
+        "aliases": [
+          "ether20"
+        ],
+        "type": "1000base-t",
+        "x": 0.715,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether21",
+        "label": "21",
+        "aliases": [
+          "ether21"
+        ],
+        "type": "1000base-t",
+        "x": 0.77,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether22",
+        "label": "22",
+        "aliases": [
+          "ether22"
+        ],
+        "type": "1000base-t",
+        "x": 0.77,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether23",
+        "label": "23",
+        "aliases": [
+          "ether23"
+        ],
+        "type": "1000base-t",
+        "x": 0.825,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "ether24",
+        "label": "24",
+        "aliases": [
+          "ether24"
+        ],
+        "type": "1000base-t",
+        "x": 0.825,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "sfp-sfpplus1",
+        "label": "S1",
+        "aliases": [
+          "sfp-sfpplus1"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.92,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "sfp-sfpplus2",
+        "label": "S2",
+        "aliases": [
+          "sfp-sfpplus2"
+        ],
+        "type": "10gbase-x-sfpp",
+        "x": 0.92,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  }
+]

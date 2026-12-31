@@ -16,8 +16,12 @@
     },
     "match": {
       "snmp": {
-        "sysObjectIDs": [".1.3.6.1.4.1.1182.1.148"],
-        "sysDescr": ["(?i)RTX830"]
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.1182.1.148"
+        ],
+        "sysDescr": [
+          "(?i)RTX830"
+        ]
       },
       "gnmi": {
         "partNo": []
@@ -31,11 +35,77 @@
       "file": ""
     },
     "ports": [
-      { "id": "lan1.1", "label": "1",   "aliases": ["LAN1:1", "LAN1.1", "lan1.1", "LAN1"], "type": "1000base-t", "x": 0.30, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
-      { "id": "lan1.2", "label": "2",   "aliases": ["LAN1:2", "LAN1.2", "lan1.2"],         "type": "1000base-t", "x": 0.42, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
-      { "id": "lan1.3", "label": "3",   "aliases": ["LAN1:3", "LAN1.3", "lan1.3"],         "type": "1000base-t", "x": 0.54, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
-      { "id": "lan1.4", "label": "4",   "aliases": ["LAN1:4", "LAN1.4", "lan1.4"],         "type": "1000base-t", "x": 0.66, "y": 0.48, "row": "bottom", "coordinatesVerified": true },
-      { "id": "lan2",   "label": "WAN", "aliases": ["LAN2", "lan2", "WAN"],                "type": "1000base-t", "x": 0.82, "y": 0.48, "row": "bottom", "coordinatesVerified": true }
+      {
+        "id": "lan1.1",
+        "label": "1",
+        "aliases": [
+          "LAN1:1",
+          "LAN1.1",
+          "lan1.1",
+          "LAN1"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.2",
+        "label": "2",
+        "aliases": [
+          "LAN1:2",
+          "LAN1.2",
+          "lan1.2"
+        ],
+        "type": "1000base-t",
+        "x": 0.42,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.3",
+        "label": "3",
+        "aliases": [
+          "LAN1:3",
+          "LAN1.3",
+          "lan1.3"
+        ],
+        "type": "1000base-t",
+        "x": 0.54,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.4",
+        "label": "4",
+        "aliases": [
+          "LAN1:4",
+          "LAN1.4",
+          "lan1.4"
+        ],
+        "type": "1000base-t",
+        "x": 0.66,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan2",
+        "label": "WAN",
+        "aliases": [
+          "LAN2",
+          "lan2",
+          "WAN"
+        ],
+        "type": "1000base-t",
+        "x": 0.82,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
     ]
   },
   {
@@ -55,8 +125,12 @@
     },
     "match": {
       "snmp": {
-        "sysObjectIDs": [".1.3.6.1.4.1.1182.1.250"],
-        "sysDescr": ["(?i)SWX2310-28G"]
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.1182.1.250"
+        ],
+        "sysDescr": [
+          "(?i)SWX2310-28G"
+        ]
       },
       "gnmi": {
         "partNo": []
@@ -70,34 +144,1527 @@
       "file": ""
     },
     "ports": [
-      { "id": "port1.1",  "label": "1",  "aliases": ["port1.1",  "1"],  "type": "1000base-t", "x": 0.22, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.2",  "label": "2",  "aliases": ["port1.2",  "2"],  "type": "1000base-t", "x": 0.22, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.3",  "label": "3",  "aliases": ["port1.3",  "3"],  "type": "1000base-t", "x": 0.26, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.4",  "label": "4",  "aliases": ["port1.4",  "4"],  "type": "1000base-t", "x": 0.26, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.5",  "label": "5",  "aliases": ["port1.5",  "5"],  "type": "1000base-t", "x": 0.30, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.6",  "label": "6",  "aliases": ["port1.6",  "6"],  "type": "1000base-t", "x": 0.30, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.7",  "label": "7",  "aliases": ["port1.7",  "7"],  "type": "1000base-t", "x": 0.34, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.8",  "label": "8",  "aliases": ["port1.8",  "8"],  "type": "1000base-t", "x": 0.34, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.9",  "label": "9",  "aliases": ["port1.9",  "9"],  "type": "1000base-t", "x": 0.38, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.10", "label": "10", "aliases": ["port1.10", "10"], "type": "1000base-t", "x": 0.38, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.11", "label": "11", "aliases": ["port1.11", "11"], "type": "1000base-t", "x": 0.42, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.12", "label": "12", "aliases": ["port1.12", "12"], "type": "1000base-t", "x": 0.42, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.13", "label": "13", "aliases": ["port1.13", "13"], "type": "1000base-t", "x": 0.48, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.14", "label": "14", "aliases": ["port1.14", "14"], "type": "1000base-t", "x": 0.48, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.15", "label": "15", "aliases": ["port1.15", "15"], "type": "1000base-t", "x": 0.52, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.16", "label": "16", "aliases": ["port1.16", "16"], "type": "1000base-t", "x": 0.52, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.17", "label": "17", "aliases": ["port1.17", "17"], "type": "1000base-t", "x": 0.56, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.18", "label": "18", "aliases": ["port1.18", "18"], "type": "1000base-t", "x": 0.56, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.19", "label": "19", "aliases": ["port1.19", "19"], "type": "1000base-t", "x": 0.60, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.20", "label": "20", "aliases": ["port1.20", "20"], "type": "1000base-t", "x": 0.60, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.21", "label": "21", "aliases": ["port1.21", "21"], "type": "1000base-t", "x": 0.64, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.22", "label": "22", "aliases": ["port1.22", "22"], "type": "1000base-t", "x": 0.64, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.23", "label": "23", "aliases": ["port1.23", "23"], "type": "1000base-t", "x": 0.68, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.24", "label": "24", "aliases": ["port1.24", "24"], "type": "1000base-t", "x": 0.68, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.25", "label": "25", "aliases": ["port1.25", "25"], "type": "1000base-x-sfp", "x": 0.78, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.26", "label": "26", "aliases": ["port1.26", "26"], "type": "1000base-x-sfp", "x": 0.78, "y": 0.70, "row": "bottom", "coordinatesVerified": true },
-      { "id": "port1.27", "label": "27", "aliases": ["port1.27", "27"], "type": "1000base-x-sfp", "x": 0.85, "y": 0.34, "row": "top",    "coordinatesVerified": true },
-      { "id": "port1.28", "label": "28", "aliases": ["port1.28", "28"], "type": "1000base-x-sfp", "x": 0.85, "y": 0.70, "row": "bottom", "coordinatesVerified": true }
+      {
+        "id": "port1.1",
+        "label": "1",
+        "aliases": [
+          "port1.1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.2",
+        "label": "2",
+        "aliases": [
+          "port1.2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.3",
+        "label": "3",
+        "aliases": [
+          "port1.3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.26,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.4",
+        "label": "4",
+        "aliases": [
+          "port1.4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.26,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.5",
+        "label": "5",
+        "aliases": [
+          "port1.5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.6",
+        "label": "6",
+        "aliases": [
+          "port1.6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.3,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.7",
+        "label": "7",
+        "aliases": [
+          "port1.7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.34,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.8",
+        "label": "8",
+        "aliases": [
+          "port1.8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.34,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.9",
+        "label": "9",
+        "aliases": [
+          "port1.9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.38,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.10",
+        "label": "10",
+        "aliases": [
+          "port1.10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.38,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.11",
+        "label": "11",
+        "aliases": [
+          "port1.11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.42,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.12",
+        "label": "12",
+        "aliases": [
+          "port1.12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.42,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.13",
+        "label": "13",
+        "aliases": [
+          "port1.13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.48,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.14",
+        "label": "14",
+        "aliases": [
+          "port1.14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.48,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.15",
+        "label": "15",
+        "aliases": [
+          "port1.15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.52,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.16",
+        "label": "16",
+        "aliases": [
+          "port1.16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.52,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.17",
+        "label": "17",
+        "aliases": [
+          "port1.17",
+          "17"
+        ],
+        "type": "1000base-t",
+        "x": 0.56,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.18",
+        "label": "18",
+        "aliases": [
+          "port1.18",
+          "18"
+        ],
+        "type": "1000base-t",
+        "x": 0.56,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.19",
+        "label": "19",
+        "aliases": [
+          "port1.19",
+          "19"
+        ],
+        "type": "1000base-t",
+        "x": 0.6,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.20",
+        "label": "20",
+        "aliases": [
+          "port1.20",
+          "20"
+        ],
+        "type": "1000base-t",
+        "x": 0.6,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.21",
+        "label": "21",
+        "aliases": [
+          "port1.21",
+          "21"
+        ],
+        "type": "1000base-t",
+        "x": 0.64,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.22",
+        "label": "22",
+        "aliases": [
+          "port1.22",
+          "22"
+        ],
+        "type": "1000base-t",
+        "x": 0.64,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.23",
+        "label": "23",
+        "aliases": [
+          "port1.23",
+          "23"
+        ],
+        "type": "1000base-t",
+        "x": 0.68,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.24",
+        "label": "24",
+        "aliases": [
+          "port1.24",
+          "24"
+        ],
+        "type": "1000base-t",
+        "x": 0.68,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.25",
+        "label": "25",
+        "aliases": [
+          "port1.25",
+          "25"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.78,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.26",
+        "label": "26",
+        "aliases": [
+          "port1.26",
+          "26"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.78,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.27",
+        "label": "27",
+        "aliases": [
+          "port1.27",
+          "27"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.85,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.28",
+        "label": "28",
+        "aliases": [
+          "port1.28",
+          "28"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.85,
+        "y": 0.7,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-rtx1220",
+    "vendor": "Yamaha",
+    "model": "RTX1220 / RTX1210",
+    "category": "router",
+    "rackUnits": 1,
+    "aspectRatio": 7.8,
+    "style": {
+      "chassisColor": "#1e3a5f",
+      "bezelColor": "#13243b",
+      "accentColor": "#3b82f6",
+      "rackEars": false,
+      "labelText": "RTX1220"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.1182.1.106",
+          ".1.3.6.1.4.1.1182.1.163"
+        ],
+        "sysDescr": [
+          "(?i)RTX1220|RTX1210"
+        ]
+      },
+      "ssh": {
+        "command": "show environment",
+        "pattern": "(?i)RTX1220|RTX1210"
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "lan1.1",
+        "label": "1",
+        "aliases": [
+          "LAN1:1",
+          "LAN1.1",
+          "lan1.1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.2",
+        "label": "2",
+        "aliases": [
+          "LAN1:2",
+          "LAN1.2",
+          "lan1.2"
+        ],
+        "type": "1000base-t",
+        "x": 0.287,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.3",
+        "label": "3",
+        "aliases": [
+          "LAN1:3",
+          "LAN1.3",
+          "lan1.3"
+        ],
+        "type": "1000base-t",
+        "x": 0.355,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.4",
+        "label": "4",
+        "aliases": [
+          "LAN1:4",
+          "LAN1.4",
+          "lan1.4"
+        ],
+        "type": "1000base-t",
+        "x": 0.422,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.5",
+        "label": "5",
+        "aliases": [
+          "LAN1:5",
+          "LAN1.5",
+          "lan1.5"
+        ],
+        "type": "1000base-t",
+        "x": 0.526,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.6",
+        "label": "6",
+        "aliases": [
+          "LAN1:6",
+          "LAN1.6",
+          "lan1.6"
+        ],
+        "type": "1000base-t",
+        "x": 0.594,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.7",
+        "label": "7",
+        "aliases": [
+          "LAN1:7",
+          "LAN1.7",
+          "lan1.7"
+        ],
+        "type": "1000base-t",
+        "x": 0.661,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.8",
+        "label": "8",
+        "aliases": [
+          "LAN1:8",
+          "LAN1.8",
+          "lan1.8"
+        ],
+        "type": "1000base-t",
+        "x": 0.728,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan2",
+        "label": "L2",
+        "aliases": [
+          "LAN2",
+          "lan2",
+          "WAN1"
+        ],
+        "type": "1000base-t",
+        "x": 0.833,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan3",
+        "label": "L3",
+        "aliases": [
+          "LAN3",
+          "lan3",
+          "WAN2"
+        ],
+        "type": "1000base-t",
+        "x": 0.9,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-nvr510",
+    "vendor": "Yamaha",
+    "model": "NVR510",
+    "category": "router",
+    "rackUnits": 1,
+    "aspectRatio": 5.8,
+    "style": {
+      "chassisColor": "#273449",
+      "bezelColor": "#172030",
+      "accentColor": "#60a5fa",
+      "rackEars": false,
+      "labelText": "NVR510"
+    },
+    "match": {
+      "snmp": {
+        "sysObjectIDs": [
+          ".1.3.6.1.4.1.1182.1.132"
+        ],
+        "sysDescr": [
+          "(?i)NVR510"
+        ]
+      },
+      "ssh": {
+        "command": "show environment",
+        "pattern": "(?i)NVR510"
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "lan1.1",
+        "label": "1",
+        "aliases": [
+          "LAN1:1",
+          "LAN1.1",
+          "lan1.1"
+        ],
+        "type": "1000base-t",
+        "x": 0.28,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.2",
+        "label": "2",
+        "aliases": [
+          "LAN1:2",
+          "LAN1.2",
+          "lan1.2"
+        ],
+        "type": "1000base-t",
+        "x": 0.407,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.3",
+        "label": "3",
+        "aliases": [
+          "LAN1:3",
+          "LAN1.3",
+          "lan1.3"
+        ],
+        "type": "1000base-t",
+        "x": 0.535,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "lan1.4",
+        "label": "4",
+        "aliases": [
+          "LAN1:4",
+          "LAN1.4",
+          "lan1.4"
+        ],
+        "type": "1000base-t",
+        "x": 0.662,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "wan",
+        "label": "WAN",
+        "aliases": [
+          "WAN",
+          "LAN2",
+          "lan2"
+        ],
+        "type": "1000base-t",
+        "x": 0.86,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-swx2210-8g",
+    "vendor": "Yamaha",
+    "model": "SWX2210-8G",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 7.5,
+    "style": {
+      "chassisColor": "#1f2937",
+      "bezelColor": "#111827",
+      "accentColor": "#6366f1",
+      "rackEars": false,
+      "labelText": "SWX2210-8G"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)SWX2210-8G|SWX2210P-10G"
+        ],
+        "minPorts": 1,
+        "maxPorts": 8
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.1",
+        "label": "1",
+        "aliases": [
+          "port1.1",
+          "LAN1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.2",
+        "label": "2",
+        "aliases": [
+          "port1.2",
+          "LAN2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.325,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.3",
+        "label": "3",
+        "aliases": [
+          "port1.3",
+          "LAN3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.41,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.4",
+        "label": "4",
+        "aliases": [
+          "port1.4",
+          "LAN4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.494,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.5",
+        "label": "5",
+        "aliases": [
+          "port1.5",
+          "LAN5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.626,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.6",
+        "label": "6",
+        "aliases": [
+          "port1.6",
+          "LAN6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.71,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.7",
+        "label": "7",
+        "aliases": [
+          "port1.7",
+          "LAN7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.795,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.8",
+        "label": "8",
+        "aliases": [
+          "port1.8",
+          "LAN8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.88,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-swx2210-16g",
+    "vendor": "Yamaha",
+    "model": "SWX2210-16G",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 8.8,
+    "style": {
+      "chassisColor": "#1f2937",
+      "bezelColor": "#111827",
+      "accentColor": "#6366f1",
+      "rackEars": true,
+      "labelText": "SWX2210-16G"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)SWX2210-16G|SWX2210P-18G"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.1",
+        "label": "1",
+        "aliases": [
+          "port1.1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.2",
+        "label": "2",
+        "aliases": [
+          "port1.2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.24,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.3",
+        "label": "3",
+        "aliases": [
+          "port1.3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.323,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.4",
+        "label": "4",
+        "aliases": [
+          "port1.4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.323,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.5",
+        "label": "5",
+        "aliases": [
+          "port1.5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.406,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.6",
+        "label": "6",
+        "aliases": [
+          "port1.6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.406,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.7",
+        "label": "7",
+        "aliases": [
+          "port1.7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.49,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.8",
+        "label": "8",
+        "aliases": [
+          "port1.8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.49,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.9",
+        "label": "9",
+        "aliases": [
+          "port1.9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.61,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.10",
+        "label": "10",
+        "aliases": [
+          "port1.10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.61,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.11",
+        "label": "11",
+        "aliases": [
+          "port1.11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.694,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.12",
+        "label": "12",
+        "aliases": [
+          "port1.12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.694,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.13",
+        "label": "13",
+        "aliases": [
+          "port1.13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.777,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.14",
+        "label": "14",
+        "aliases": [
+          "port1.14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.777,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.15",
+        "label": "15",
+        "aliases": [
+          "port1.15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.86,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.16",
+        "label": "16",
+        "aliases": [
+          "port1.16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.86,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-swx2210-24g",
+    "vendor": "Yamaha",
+    "model": "SWX2210-24G",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 9.5,
+    "style": {
+      "chassisColor": "#1f2937",
+      "bezelColor": "#111827",
+      "accentColor": "#6366f1",
+      "rackEars": true,
+      "labelText": "SWX2210-24G"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)SWX2210-24G|SWX2210P-28G"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.1",
+        "label": "1",
+        "aliases": [
+          "port1.1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.2",
+        "label": "2",
+        "aliases": [
+          "port1.2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.3",
+        "label": "3",
+        "aliases": [
+          "port1.3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.279,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.4",
+        "label": "4",
+        "aliases": [
+          "port1.4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.279,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.5",
+        "label": "5",
+        "aliases": [
+          "port1.5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.339,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.6",
+        "label": "6",
+        "aliases": [
+          "port1.6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.339,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.7",
+        "label": "7",
+        "aliases": [
+          "port1.7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.398,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.8",
+        "label": "8",
+        "aliases": [
+          "port1.8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.398,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.9",
+        "label": "9",
+        "aliases": [
+          "port1.9",
+          "9"
+        ],
+        "type": "1000base-t",
+        "x": 0.458,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.10",
+        "label": "10",
+        "aliases": [
+          "port1.10",
+          "10"
+        ],
+        "type": "1000base-t",
+        "x": 0.458,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.11",
+        "label": "11",
+        "aliases": [
+          "port1.11",
+          "11"
+        ],
+        "type": "1000base-t",
+        "x": 0.517,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.12",
+        "label": "12",
+        "aliases": [
+          "port1.12",
+          "12"
+        ],
+        "type": "1000base-t",
+        "x": 0.517,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.13",
+        "label": "13",
+        "aliases": [
+          "port1.13",
+          "13"
+        ],
+        "type": "1000base-t",
+        "x": 0.603,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.14",
+        "label": "14",
+        "aliases": [
+          "port1.14",
+          "14"
+        ],
+        "type": "1000base-t",
+        "x": 0.603,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.15",
+        "label": "15",
+        "aliases": [
+          "port1.15",
+          "15"
+        ],
+        "type": "1000base-t",
+        "x": 0.662,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.16",
+        "label": "16",
+        "aliases": [
+          "port1.16",
+          "16"
+        ],
+        "type": "1000base-t",
+        "x": 0.662,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.17",
+        "label": "17",
+        "aliases": [
+          "port1.17",
+          "17"
+        ],
+        "type": "1000base-t",
+        "x": 0.722,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.18",
+        "label": "18",
+        "aliases": [
+          "port1.18",
+          "18"
+        ],
+        "type": "1000base-t",
+        "x": 0.722,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.19",
+        "label": "19",
+        "aliases": [
+          "port1.19",
+          "19"
+        ],
+        "type": "1000base-t",
+        "x": 0.781,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.20",
+        "label": "20",
+        "aliases": [
+          "port1.20",
+          "20"
+        ],
+        "type": "1000base-t",
+        "x": 0.781,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.21",
+        "label": "21",
+        "aliases": [
+          "port1.21",
+          "21"
+        ],
+        "type": "1000base-t",
+        "x": 0.841,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.22",
+        "label": "22",
+        "aliases": [
+          "port1.22",
+          "22"
+        ],
+        "type": "1000base-t",
+        "x": 0.841,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.23",
+        "label": "23",
+        "aliases": [
+          "port1.23",
+          "23"
+        ],
+        "type": "1000base-t",
+        "x": 0.9,
+        "y": 0.34,
+        "row": "top",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.24",
+        "label": "24",
+        "aliases": [
+          "port1.24",
+          "24"
+        ],
+        "type": "1000base-t",
+        "x": 0.9,
+        "y": 0.68,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
+    ]
+  },
+  {
+    "schemaVersion": 1,
+    "id": "yamaha-swx2310-10g",
+    "vendor": "Yamaha",
+    "model": "SWX2310-10G",
+    "category": "switch",
+    "rackUnits": 1,
+    "aspectRatio": 8.0,
+    "style": {
+      "chassisColor": "#1f2937",
+      "bezelColor": "#111827",
+      "accentColor": "#6366f1",
+      "rackEars": false,
+      "labelText": "SWX2310-10G"
+    },
+    "match": {
+      "snmp": {
+        "sysDescr": [
+          "(?i)SWX2310-10G|SWX2310P-10G"
+        ]
+      }
+    },
+    "image": {
+      "file": ""
+    },
+    "ports": [
+      {
+        "id": "port1.1",
+        "label": "1",
+        "aliases": [
+          "port1.1",
+          "1"
+        ],
+        "type": "1000base-t",
+        "x": 0.22,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.2",
+        "label": "2",
+        "aliases": [
+          "port1.2",
+          "2"
+        ],
+        "type": "1000base-t",
+        "x": 0.287,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.3",
+        "label": "3",
+        "aliases": [
+          "port1.3",
+          "3"
+        ],
+        "type": "1000base-t",
+        "x": 0.355,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.4",
+        "label": "4",
+        "aliases": [
+          "port1.4",
+          "4"
+        ],
+        "type": "1000base-t",
+        "x": 0.422,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.5",
+        "label": "5",
+        "aliases": [
+          "port1.5",
+          "5"
+        ],
+        "type": "1000base-t",
+        "x": 0.526,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.6",
+        "label": "6",
+        "aliases": [
+          "port1.6",
+          "6"
+        ],
+        "type": "1000base-t",
+        "x": 0.594,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.7",
+        "label": "7",
+        "aliases": [
+          "port1.7",
+          "7"
+        ],
+        "type": "1000base-t",
+        "x": 0.661,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.8",
+        "label": "8",
+        "aliases": [
+          "port1.8",
+          "8"
+        ],
+        "type": "1000base-t",
+        "x": 0.728,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.9",
+        "label": "S9",
+        "aliases": [
+          "port1.9",
+          "9"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.833,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      },
+      {
+        "id": "port1.10",
+        "label": "S10",
+        "aliases": [
+          "port1.10",
+          "10"
+        ],
+        "type": "1000base-x-sfp",
+        "x": 0.9,
+        "y": 0.48,
+        "row": "bottom",
+        "coordinatesVerified": true
+      }
     ]
   }
 ]
