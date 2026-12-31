@@ -8,6 +8,11 @@ Edit screen for network equipment (such as switches). Supports managed switches 
   Name of the network equipment.
 * **IP address**
   IP address of the network equipment.
+* **Map Display Settings**
+  * **Display mode**: Switch per network node between **Standard grid** and **Device panel** (displays port LEDs and link lines over a chassis or custom device image).
+  * **Device model**: Select a built-in or user-created custom model, or leave as **Auto detect / Generic 1U**. Click **Auto detect** to identify the model from SNMP information.
+  * **Panel width (px)**: Display width of the device panel (240–1200 px). Custom images preserve their natural aspect ratio automatically.
+  * **New custom model / Edit custom model**: Built-in models are read-only and ready to use as-is. To use your own image (PNG / JPEG / WebP / SVG, up to 10 MB), port coordinates, and optional SNMP auto-detection rules, register a named custom model (custom models can also be managed and deleted from **Settings → Device Panel**).
 * **Maximum number of ports on the side**
   The number of ports before wrapping in the layout display.
 * **LLDP**
