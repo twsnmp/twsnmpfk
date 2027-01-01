@@ -695,6 +695,10 @@ func (a *App) ExportMap(format string, pngBase64 string) (string, error) {
 		title = i18n.Trans("Export MAP")
 		defaultFilename = "TWSNMPFK_NETJSON_" + d + ".json"
 		filters = []wails.FileFilter{{DisplayName: "NetJSON NetworkGraph (*.json)", Pattern: "*.json"}}
+	case "plantuml":
+		title = i18n.Trans("Export MAP")
+		defaultFilename = "TWSNMPFK_NWDIAG_" + d + ".puml"
+		filters = []wails.FileFilter{{DisplayName: "PlantUML nwdiag (*.puml)", Pattern: "*.puml"}}
 	case "csv":
 		title = i18n.Trans("Export MAP")
 		defaultFilename = "TWSNMPFK_MAP_" + d + ".csv"
@@ -1166,6 +1170,17 @@ func (a *App) ExportMap(format string, pngBase64 string) (string, error) {
 			return "", err
 		}
 		if err := os.WriteFile(selectedFile, indent, 0600); err != nil {
+			wails.MessageDialog(a.ctx, wails.MessageDialogOptions{
+				Type:    wails.ErrorDialog,
+				Title:   i18n.Trans("Export MAP"),
+				Message: err.Error(),
+			})
+			return "", err
+		}
+
+	case "plantuml":
+		model := backend.BuildNwdiagModel(backend.DefaultNwdiagOptions())
+		if err := os.WriteFile(selectedFile, []byte(model.PlantUML), 0600); err != nil {
 			wails.MessageDialog(a.ctx, wails.MessageDialogOptions{
 				Type:    wails.ErrorDialog,
 				Title:   i18n.Trans("Export MAP"),

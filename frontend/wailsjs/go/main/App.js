@@ -258,6 +258,18 @@ export function ExportNodes(arg1) {
   return window['go']['main']['App']['ExportNodes'](arg1);
 }
 
+export function ExportNwdiagPNG(arg1) {
+  return window['go']['main']['App']['ExportNwdiagPNG'](arg1);
+}
+
+export function ExportNwdiagPlantUML(arg1) {
+  return window['go']['main']['App']['ExportNwdiagPlantUML'](arg1);
+}
+
+export function ExportNwdiagSVG(arg1) {
+  return window['go']['main']['App']['ExportNwdiagSVG'](arg1);
+}
+
 export function ExportPollingAsTemplate(arg1) {
   return window['go']['main']['App']['ExportPollingAsTemplate'](arg1);
 }
@@ -554,6 +566,10 @@ export function GetNotifyOAuth2Token() {
   return window['go']['main']['App']['GetNotifyOAuth2Token']();
 }
 
+export function GetNwdiagData(arg1) {
+  return window['go']['main']['App']['GetNwdiagData'](arg1);
+}
+
 export function GetOTelMetric(arg1) {
   return window['go']['main']['App']['GetOTelMetric'](arg1);
 }
@@ -812,6 +828,10 @@ export function RejectLine(arg1) {
 
 export function ReloadDeviceCatalog() {
   return window['go']['main']['App']['ReloadDeviceCatalog']();
+}
+
+export function RenderNwdiagPlantUML(arg1) {
+  return window['go']['main']['App']['RenderNwdiagPlantUML'](arg1);
 }
 
 export function ResetArpTable() {

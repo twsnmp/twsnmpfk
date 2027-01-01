@@ -136,6 +136,12 @@ export function ExportNetFlow(arg1:string,arg2:main.NetFlowFilterEnt,arg3:string
 
 export function ExportNodes(arg1:string):Promise<string>;
 
+export function ExportNwdiagPNG(arg1:string):Promise<string>;
+
+export function ExportNwdiagPlantUML(arg1:string):Promise<string>;
+
+export function ExportNwdiagSVG(arg1:string):Promise<string>;
+
 export function ExportPollingAsTemplate(arg1:string):Promise<void>;
 
 export function ExportPollings(arg1:string):Promise<string>;
@@ -284,6 +290,8 @@ export function GetNotifyOAuth2Info():Promise<main.nottifyOAuth2Info>;
 
 export function GetNotifyOAuth2Token():Promise<string>;
 
+export function GetNwdiagData(arg1:backend.NwdiagOptions):Promise<backend.NwdiagModel>;
+
 export function GetOTelMetric(arg1:main.OTelMetricEnt):Promise<datastore.OTelMetricEnt>;
 
 export function GetOTelMetrics():Promise<Array<main.OTelMetricEnt>>;
@@ -413,6 +421,8 @@ export function Ping(arg1:main.PingReq):Promise<main.PingRes>;
 export function RejectLine(arg1:string):Promise<boolean>;
 
 export function ReloadDeviceCatalog():Promise<Array<datastore.DeviceCatalogEnt>>;
+
+export function RenderNwdiagPlantUML(arg1:backend.NwdiagModel):Promise<string>;
 
 export function ResetArpTable():Promise<boolean>;
 

@@ -12,6 +12,7 @@
   import WinLogReport from "./WinLogReport.svelte";
   import AgentReport from "./AgentReport.svelte";
   import Correlation from "../Correlation.svelte";
+  import NwdiagReport from "./NwdiagReport.svelte";
 
   type ReportCategory =
     | "sensor"
@@ -21,7 +22,8 @@
     | "pcap"
     | "winlog"
     | "twagent"
-    | "correlation";
+    | "correlation"
+    | "nwdiag";
 
   let activeReport = $state<ReportCategory>("sensor");
 
@@ -34,6 +36,7 @@
     { id: "winlog" as const, name: "report.tabWinlog", defaultName: "Windows ログ", icon: icons.mdiMicrosoftWindows },
     { id: "twagent" as const, name: "report.tabTwagent", defaultName: "twagentneo", icon: icons.mdiRobot },
     { id: "correlation" as const, name: "report.tabCorrelation", defaultName: "相関分析", icon: icons.mdiChartScatterPlot },
+    { id: "nwdiag" as const, name: "report.tabNwdiag", defaultName: "ネットワーク構成図", icon: icons.mdiSitemap },
   ];
 </script>
 
@@ -75,6 +78,8 @@
       <AgentReport />
     {:else if activeReport === "correlation"}
       <Correlation />
+    {:else if activeReport === "nwdiag"}
+      <NwdiagReport />
     {/if}
   </div>
 </div>

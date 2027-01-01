@@ -1809,6 +1809,10 @@
         <span class="text-sm font-semibold text-slate-100">{$_("Map.ExportNetJSON") || "NetJSON (OpenWISP)"}</span>
         <span class="text-xs text-slate-400">{$_("Map.ExportNetJSONDesc") || "NetworkGraph JSON 形式"}</span>
       </button>
+      <button onclick={() => handleExport('plantuml')} class="flex flex-col items-start p-3 bg-slate-700 hover:bg-slate-650 rounded-xl transition duration-150 text-left border border-slate-600 w-full">
+        <span class="text-sm font-semibold text-slate-100">{$_("Map.ExportPlantUML") || "PlantUML (nwdiag)"}</span>
+        <span class="text-xs text-slate-400">{$_("Map.ExportPlantUMLDesc") || "サブネット構成図 .puml 形式"}</span>
+      </button>
       <button onclick={() => handleExport('csv')} class="flex flex-col items-start p-3 bg-slate-700 hover:bg-slate-650 rounded-xl transition duration-150 text-left border border-slate-600 w-full">
         <span class="text-sm font-semibold text-slate-100">{$_("Map.ExportCsv")}</span>
         <span class="text-xs text-slate-400">{$_("Map.ExportCsvDesc")}</span>

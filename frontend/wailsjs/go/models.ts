@@ -723,6 +723,212 @@ export namespace backend {
 	    }
 	}
 	
+	export class NwdiagCollapsedGroup {
+	    ID: string;
+	    PlantID: string;
+	    Label: string;
+	    AddressRange: string;
+	    Count: number;
+	    IPs: string[];
+	    Kind: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new NwdiagCollapsedGroup(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.PlantID = source["PlantID"];
+	        this.Label = source["Label"];
+	        this.AddressRange = source["AddressRange"];
+	        this.Count = source["Count"];
+	        this.IPs = source["IPs"];
+	        this.Kind = source["Kind"];
+	    }
+	}
+	export class NwdiagMember {
+	    NodeID: string;
+	    PlantID: string;
+	    Name: string;
+	    IP: string;
+	    ShortIP: string;
+	    Inferred: boolean;
+	    IsBridge: boolean;
+	    Role: string;
+	    State: string;
+	    Kind: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new NwdiagMember(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.NodeID = source["NodeID"];
+	        this.PlantID = source["PlantID"];
+	        this.Name = source["Name"];
+	        this.IP = source["IP"];
+	        this.ShortIP = source["ShortIP"];
+	        this.Inferred = source["Inferred"];
+	        this.IsBridge = source["IsBridge"];
+	        this.Role = source["Role"];
+	        this.State = source["State"];
+	        this.Kind = source["Kind"];
+	    }
+	}
+	export class NwdiagNode {
+	    ID: string;
+	    PlantID: string;
+	    Name: string;
+	    Kind: string;
+	    Role: string;
+	    State: string;
+	    PrimaryIP: string;
+	    MAC: string;
+	    Vendor: string;
+	    VLAN: number;
+	    Descr: string;
+	    SubnetIDs: string[];
+	    IsBridge: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new NwdiagNode(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.PlantID = source["PlantID"];
+	        this.Name = source["Name"];
+	        this.Kind = source["Kind"];
+	        this.Role = source["Role"];
+	        this.State = source["State"];
+	        this.PrimaryIP = source["PrimaryIP"];
+	        this.MAC = source["MAC"];
+	        this.Vendor = source["Vendor"];
+	        this.VLAN = source["VLAN"];
+	        this.Descr = source["Descr"];
+	        this.SubnetIDs = source["SubnetIDs"];
+	        this.IsBridge = source["IsBridge"];
+	    }
+	}
+	export class NwdiagSubnet {
+	    ID: string;
+	    PlantID: string;
+	    Name: string;
+	    CIDR: string;
+	    VLAN: number;
+	    Color: string;
+	    BorderColor: string;
+	    Hidden: boolean;
+	    Members: NwdiagMember[];
+	    Collapsed: NwdiagCollapsedGroup[];
+	
+	    static createFrom(source: any = {}) {
+	        return new NwdiagSubnet(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.ID = source["ID"];
+	        this.PlantID = source["PlantID"];
+	        this.Name = source["Name"];
+	        this.CIDR = source["CIDR"];
+	        this.VLAN = source["VLAN"];
+	        this.Color = source["Color"];
+	        this.BorderColor = source["BorderColor"];
+	        this.Hidden = source["Hidden"];
+	        this.Members = this.convertValues(source["Members"], NwdiagMember);
+	        this.Collapsed = this.convertValues(source["Collapsed"], NwdiagCollapsedGroup);
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	export class NwdiagModel {
+	    Title: string;
+	    Subnets: NwdiagSubnet[];
+	    Nodes: Record<string, NwdiagNode>;
+	    PlantUML: string;
+	    TotalNodes: number;
+	    TotalSubnets: number;
+	    TotalBridges: number;
+	
+	    static createFrom(source: any = {}) {
+	        return new NwdiagModel(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.Title = source["Title"];
+	        this.Subnets = this.convertValues(source["Subnets"], NwdiagSubnet);
+	        this.Nodes = this.convertValues(source["Nodes"], NwdiagNode, true);
+	        this.PlantUML = source["PlantUML"];
+	        this.TotalNodes = source["TotalNodes"];
+	        this.TotalSubnets = source["TotalSubnets"];
+	        this.TotalBridges = source["TotalBridges"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
+	
+	export class NwdiagOptions {
+	    PrefixLen: number;
+	    GroupByVLAN: boolean;
+	    IncludeARP: boolean;
+	    IncludeLineBridges: boolean;
+	    CollapseLeafRanges: boolean;
+	    CollapseThreshold: number;
+	    ShortIP: boolean;
+	
+	    static createFrom(source: any = {}) {
+	        return new NwdiagOptions(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.PrefixLen = source["PrefixLen"];
+	        this.GroupByVLAN = source["GroupByVLAN"];
+	        this.IncludeARP = source["IncludeARP"];
+	        this.IncludeLineBridges = source["IncludeLineBridges"];
+	        this.CollapseLeafRanges = source["CollapseLeafRanges"];
+	        this.CollapseThreshold = source["CollapseThreshold"];
+	        this.ShortIP = source["ShortIP"];
+	    }
+	}
+	
 	export class SyslogAnomalyItem {
 	    Time: number;
 	    Host: string;
