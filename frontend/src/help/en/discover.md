@@ -4,10 +4,14 @@ Screen for automatically discovering network devices and hosts not yet registere
 
 ## Settings Parameters
 
-* **Start IP**
-  Start address of the IP address range to search.
-* **End IP**
-  End address of the IP address range to search.
+* **Discovery Mode**
+  Choose between **IP Range Scan** (scans Start IP to End IP) and **Seed Recursive Discovery** (recursively traverses neighbors from seed IPs via LLDP/CDP/ARP/routing tables).
+* **Start IP / End IP**
+  (IP Range Scan) Start and end addresses of the IP address range to search.
+* **Seed IPs / Max Hops / Max Discovered Nodes / Allowed CIDRs**
+  (Seed Recursive Discovery) Comma-separated seed IP addresses, maximum hop depth, node limit, and allowed CIDR ranges (defaults to RFC1918 private space when empty).
+* **mDNS/SSDP/Traceroute Supplement**
+  Uses local service discovery (mDNS/SSDP) and Traceroute to supplement discovered nodes and paths.
 * **Timeout**
   PING timeout in seconds for verifying host availability.
 * **Retry**
@@ -23,7 +27,7 @@ Screen for automatically discovering network devices and hosts not yet registere
 * **Auto Line Connection**
   Uses the topology discovery engine (LLDP, CDP, STP, FDB, ARP tables) to automatically create physical/logical lines between nodes ("None", "Strict (Certain only)", "Speculative (Infer connections)").
 * **Auto Layout**
-  Automatically organizes map node layout when discovery completes ("None", "Hierarchical (Topology)", "Cluster (Subnet)", "Categorized (Node Type)").
+  Automatically organizes map node layout when discovery completes ("None", "Hierarchical (Tree)", "Cluster (Hub & Spoke)", "Categorized (Device Type)", "VLAN/Subnet Cluster").
 * **Additional SNMP Settings**
   List of SNMP credentials to try during discovery. If there is no response using the base map SNMP settings, the credentials in this list will be tried in order. If no additional settings are specified, only the map SNMP settings are used.
 
@@ -38,6 +42,6 @@ Screen for automatically discovering network devices and hosts not yet registere
 ## Status Descriptions
 
 * **Status view during execution**
-  Displays execution time, sent/waiting counts, discovered nodes, and SNMP-responsive nodes in real-time.
+  Displays current execution phase (local service probing, scanning, waiting, auto-connecting, auto-layout), elapsed time, sent/waiting counts (or queued/visited/candidates and hop count in seed mode), discovered nodes, and SNMP-responsive nodes in real-time.
 * **Additional status with port scanning**
   If port scanning is enabled, displays the count of nodes running services such as Web, Mail, SSH, File, RDP/VNC, and LDAP/AD.

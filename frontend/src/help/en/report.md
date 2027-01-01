@@ -12,6 +12,7 @@ Aggregates, visualizes, and analyzes telemetry, events, traffic, and environment
 * **[Windows Events]** : Aggregates and audits Windows security event logs collected via twwinlog (Event ID, logon/logoff, account management, Kerberos authentication, privilege usage, process creation, scheduled tasks), featuring KPI cards and detailed event modals.
 * **[twagentneo]** : Monitors endpoint operational status, AI threat analysis (via tensai), File Integrity Monitoring (FIM), Security Configuration Assessment (SCA), and active process TCP flows from twagentneo agents.
 * **[Correlation Analysis]** : Discovers and analyzes correlations between polling log time-series across the same or different nodes using statistical methods (Pearson, Spearman, Kendall, Cross-Correlation, Distance Correlation) and tensai ML algorithms (Neural MLP, LSTM, kNN Regime). Supports all-vs-all / 1-vs-N discovery with progress/cancel, correlation network graphs, time-series, scatter, lag profile, and variable matrix charts.
+* **[Network Diagram]** : Automatically generates an nwdiag-style horizontal-bus IPv4 subnet network diagram (SVG) from map nodes, networks, lines, ARP tables, and VLAN data. Includes Diagram, PlantUML code (copy / `.puml` download), and Subnet Settings (visibility, order, subnet name, bus color) sub-tabs, plus options for aggregation prefix, VLAN grouping, line-based bridge inference, ARP host inclusion, and leaf range collapsing.
 
 ## Action Buttons
 

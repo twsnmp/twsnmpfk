@@ -19,14 +19,12 @@ Edit screen for network equipment (such as switches). Supports managed switches 
   Enables LLDP (Link Layer Discovery Protocol) to automatically discover topology connections.
 * **ARP monitoring**
   Enables monitoring of the device's ARP table to detect new or changed MAC addresses.
-* **SNMP mode**
-  SNMP protocol version and security level (SNMPv2c, SNMPv3 auth/priv, etc.).
-* **SNMP Community**
-  Community name for SNMPv2c.
-* **User**
-  User ID for SNMPv3.
-* **Password**
-  Password for SNMPv3 authentication.
+* **SNMP Settings (Enabled / Disabled)**
+  Toggle SNMP protocol access. Configure SNMP mode (v1/v2c/v3), Community, User, Password, and SNMP port.
+* **SSH Settings (Enabled / Disabled)**
+  Toggle SSH configuration retrieval and topology discovery independently. Configure SSH User, SSH Password, and Public key.
+* **gNMI Settings (Enabled / Disabled)**
+  Toggle gNMI tool and gNMI configuration retrieval independently. Configure gNMI User, gNMI Password, gNMI Port, and gNMI Encoding.
 * **URL**
   Management URL of the device (if set, double-clicking opens this URL in a browser).
 * **Description**

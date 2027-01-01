@@ -74,6 +74,10 @@ Configuration of the management map, server functions, and data collection servi
   Enable MQTT broker/client functionality.
 * **MQTT -> Syslog**
   Enable recording of received MQTT messages to Syslog.
+* **Advanced Operations (Testing / Verification): Clear All Map Elements**
+  Bulk-deletes all nodes, networks, draw items, lines, and associated pollings after strict confirmation (typing `CLEAR MAP`), while preserving map settings, background image, notifications, PKI, and Syslog/TRAP/NetFlow/EventLog data.
+* **Device Panel Management Tab**
+  In Settings → **Device Panel**, browse the 38 built-in device models and create, edit (custom image, port coordinate calibration, SNMP auto-detection rules), or delete custom device models.
 
 ## Changing Listening Ports
 

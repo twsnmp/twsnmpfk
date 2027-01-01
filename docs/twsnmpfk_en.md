@@ -129,6 +129,15 @@ Added support for SHA256/AES128 and SHA512/AES256, providing stronger security f
 
 Added support for opacity (transparency) and improved UI for background images.
 
+### New Features in v2.11.0
+
+- **nwdiag Network Diagram Report & PlantUML Export**: Added **Network Diagram** tab in Comprehensive Report to auto-generate horizontal-bus IPv4 subnet diagrams (SVG) with PlantUML copy / `.puml` download, subnet customization (name, color, order), and PlantUML export from Map Export.
+- **Device Panel View Mode & 38 Built-in / Custom Device Models**: Switch network nodes between Standard grid and **Device panel** mode (38 built-in models across 12 vendors with SNMP auto-detection), plus **Settings → Device Panel** and **Port Coordinate Calibration** (drag & 2-point grid align) for custom images.
+- **Topology Discovery, Auto Connect & Auto Layout**: Added Seed Recursive Discovery, right-click **Auto Connect** (Strict/Speculative) & **Approve/Reject Speculative Line**, **VLAN/Subnet Cluster** layout with improved crossing minimization, **Lock/Unlock Position**, and gNMI/SSH neighbor discovery with error diagnostic hints.
+- **Independent SNMP/SSH/gNMI Settings & Fixes**: Independent ON/OFF toggles and credentials per protocol in Node/Network editors, confirmation-gated **Clear All Map Elements** (testing), and bug/security fixes (`brotli` v1.2.7, etc.).
+
+---
+
 ### New Features in v2.10.0
 
 - **Map Line Display, Formatting & Interaction**: Separated `Polling for information` and static `Information` (`measurement (info)`), formatted traffic rates in `bps`/`Kbps`/`Mbps`/`Gbps` (`↓rx / ↑tx`) with combined RX + TX line width scaling, added right-click **Line Menu**, hover tooltips, double-click editing, and **Map Display Preview** in Line Editor.
@@ -506,9 +515,11 @@ Right-click a network node on the map to display this menu.
 | ReCheck | Reconfirm polling for the network node.|
 | PING | Displays the ping screen.|
 | MIB Browser | Displays MIB browser.|
-| Find neighbor | Search connection targets via switch FDB table.|
+| gNMI Tool | Displays gNMI Tool.|
+| Find neighbor | Search connection targets via SNMP, gNMI, and SSH with progress & diagnostic hints.|
 | Edit | Edit network node settings.|
 | Edit line | Edit connection lines.|
+| Lock / Unlock Position | Pin network node coordinates.|
 | Delete | Delete network node.|
 
 
@@ -529,6 +540,7 @@ Right-click a connection line on the map to display this menu (hovering shows a 
 ---
 | Menu | Operation |
 | ---- | ---- |
+| Approve / Reject Speculative Line | Confirm or reject a pending speculative line (shown only for pending lines).|
 | Edit Line | Open the line configuration editor.|
 | Node 1 Polling Detail | Open Node 1 endpoint polling detail report.|
 | Node 2 Polling Detail | Open Node 2 endpoint polling detail report.|
@@ -553,9 +565,9 @@ Right -click the drawing item on the map to display it.
 
 ---
 ### Discover
-Automatic discovery screen.
+Automatic discovery screen. Supports both IP Range Scan and Seed Recursive Discovery (max hops, allowed CIDRs, mDNS/SSDP/Traceroute supplement).
 
-![h:400 center](./images/en/map_discover_v24.png)
+![h:400 center](./images/en/map_discover.png)
 
 ---
 
@@ -608,12 +620,23 @@ You can edit the node from the menu or button by selecting a node on the map scr
 ---
 | Items | Contents |
 | ---- | ---- |
-| SNMP Community | Community name for SNMPV1, V2C.|
-| User | User ID when accessing with SNMPv3.|
-| Password | Password when accessing with SNMPv3.|
-| Public key | This is the public key of the node when polling with SSH.<br> In the case of blank, automatically set at the first connection.|
+| SNMP / SSH / gNMI Settings | Toggle each protocol ON/OFF and configure credentials (user, password, community, public key) and ports independently.|
 | URL | URL when accessing with browser etc.<br> It will be displayed on the right -click menu.<BR> You can specify multiple by separation of comma.|
 | Description | Supplementary information is described.|
+
+---
+### Network editing & Device panel view
+
+Configure SNMP / SSH / gNMI independently and switch between **Standard grid** and **Device panel** mode (38 built-in models across 12 vendors or custom models).
+
+![h:400 center](./images/en/map_edit_network.png)
+
+---
+### Device panel view (on Map)
+
+Supports SNMP auto-detection and renders live port LEDs and link lines directly over chassis or custom device images.
+
+![h:400 center](./images/en/map_device_panel.png)
 
 
 ---
@@ -2139,6 +2162,12 @@ Discovers and analyzes correlations across polling log time-series using statist
 ![h:400 center](./images/en/report_correlation_pair.png)
 
 ---
+### Network Diagram Report (nwdiag)
+Auto-generates horizontal-bus IPv4 subnet diagrams (SVG) from map, ARP, and VLAN data with Diagram, PlantUML (copy / `.puml` download), and Subnet Settings (name, bus color, order) tabs.
+
+![h:400 center](./images/en/report_nwdiag.png)
+
+---
 ## System
 System information screen with **Status** (daemon health, KPIs, receiver server status & port conflict detection) and **Resource Monitor** (chronological resource/network charts & history table) tabs.
 <!-- _class: tinytext -->
@@ -2391,6 +2420,18 @@ This is a screen that manages the icon.
 | ---- | ---- |
 | Icon | Select an icon.The name of the web font of the MDI icon.|
 | Name | Give the icon your favorite name.|
+
+---
+## Device Panel Management
+In **Settings → Device Panel**, browse the 38 built-in device models and create, edit, or delete custom device models.
+
+![h:400 center](./images/en/device_panel_conf.png)
+
+---
+### Port Coordinate Calibration
+Upload a custom image (PNG/JPEG/WebP/SVG), align port pins via drag or 2-Point Grid Align, and configure SNMP auto-detection rules.
+
+![h:400 center](./images/en/device_calibration.png)
 
 ---
 ## MIB management

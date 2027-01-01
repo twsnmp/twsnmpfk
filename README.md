@@ -197,6 +197,29 @@ Usage of twsnmpfk:
 
 ## History
 
+### v2.11.0
+
+#### nwdiag Network Diagram Report & PlantUML Export
+* **Network Diagram Report (`nwdiag`)**: Added a new **Network Diagram** tab to Comprehensive Report that automatically generates horizontal-bus IPv4 subnet diagrams (SVG) from map nodes, networks, lines, ARP tables, and VLAN data.
+* **Interactive Controls & Subnet Customization**: Includes **Diagram**, **PlantUML**, and **Subnet Settings** sub-tabs with aggregation prefix selection, VLAN grouping, line-based bridge inference, ARP host inclusion, leaf range collapsing, short IP notation, state indicators, and per-subnet name/color/order customization.
+* **PlantUML Export**: Added one-click PlantUML (`nwdiag`) copy and `.puml` download in the report, plus **PlantUML (nwdiag)** export in the Map Export dialog.
+
+#### Device Panel View Mode & 38 Built-in / Custom Device Models
+* **Device Panel Display Mode**: Network nodes can switch between **Standard grid** and **Device panel** mode to render chassis / custom device images with live port LEDs and connected link lines directly on the map.
+* **38 Built-in Models across 12 Vendors**: Bundled built-in panel definitions for 38 major network devices (Yamaha, Cisco, Allied Telesis, Aruba, Buffalo, Fortinet, Juniper, MikroTik, NEC, TP-Link, Ubiquiti, Arista) with SNMP (`sysDescr` / `ENTITY-MIB`) auto-detection.
+* **Custom Device Management & Port Calibration**: Added **Settings → Device Panel** and Network Editor support to register custom device models (PNG/JPEG/WebP/SVG images, SNMP match rules, JSON import/export) and an interactive **Port Coordinate Calibration** modal with drag positioning and 2-point grid alignment.
+
+#### Topology Discovery, Auto Connect & Auto Layout Enhancements
+* **Seed Recursive Discovery & Progress Improvements**: Added **Seed Recursive Discovery** (seed IPs, max hops, max nodes, allowed CIDRs, mDNS/SSDP/Traceroute supplement) alongside IP Range Scan, with phased execution progress and improved stop responsiveness.
+* **Auto Connect & Speculative Line Approval**: Added **Auto Connect** (Strict: LLDP/CDP/gNMI/SSH; Speculative: including FDB/Traceroute/AI) to the map context menu, and **Approve / Reject Speculative Line** actions to the line context menu.
+* **Auto Layout & Position Lock**: Improved line-crossing minimization, added **VLAN/Subnet Cluster** layout mode, and added **Lock / Unlock Position** to node and network context menus.
+* **gNMI / SSH Topology Collection & Diagnostics**: Added gNMI/SSH neighbor discovery for regular nodes, **gNMI Tool** launch from the network node context menu, and phased progress with auth/connection/timeout/host-key diagnostic hints in Find Connection.
+
+#### Independent SNMP/SSH/gNMI Settings, Bulk Clear & Fixes
+* **Independent Protocol Settings**: Added independent ON/OFF toggles and separate credentials/ports for **SNMP**, **SSH**, and **gNMI** in Node Editor and Network Editor.
+* **Clear All Map Elements (Testing)**: Added a confirmation-gated (`CLEAR MAP`) bulk-clear action for map elements under Map Settings → Advanced Operations while preserving map configuration, PKI, notifications, and logs.
+* **Bug Fixes & Security Updates**: Separated periodic DNS resolution for fixed-hostname nodes from ARP watch, added SMTP HELO/Message-ID fallback for non-ASCII hostnames, fixed first-time SSH key save overwriting/ghost node creation and off-canvas dragging, and updated `brotli` (v1.2.7, GHSA-c9gr-gmg4-2vqv), `vite`, and `postcss-selector-parser`.
+
 ### v2.10.0
 
 #### Map Line Display, Formatting & Interaction Enhancements

@@ -120,7 +120,30 @@ You can now search for PCs, routers, servers, etc. connected to the managed netw
 
 ## New Features
 
-TWSNMP FK is continuously enhanced with new features. Here are the main new features and improvements added in v2.10.0 and earlier releases.
+TWSNMP FK is continuously enhanced with new features. Here are the main new features and improvements added in v2.11.0 and earlier releases.
+
+### New Features in v2.11.0
+
+#### nwdiag Network Diagram Report & PlantUML Export
+- **Network Diagram Report (`nwdiag`)**: Added a new **Network Diagram** tab to Comprehensive Report that automatically generates horizontal-bus IPv4 subnet diagrams (SVG) from map nodes, networks, lines, ARP tables, and VLAN data.
+- **Interactive Controls & Subnet Customization**: Includes **Diagram**, **PlantUML**, and **Subnet Settings** sub-tabs with aggregation prefix selection, VLAN grouping, line-based bridge inference, ARP host inclusion, leaf range collapsing, short IP notation, state indicators, and per-subnet name/color/order customization.
+- **PlantUML Export**: Added one-click PlantUML (`nwdiag`) copy and `.puml` download in the report, plus **PlantUML (nwdiag)** export in the Map Export dialog.
+
+#### Device Panel View Mode & 38 Built-in / Custom Device Models
+- **Device Panel Display Mode**: Network nodes can switch between **Standard grid** and **Device panel** mode to render chassis / custom device images with live port LEDs and connected link lines directly on the map.
+- **38 Built-in Models across 12 Vendors**: Bundled built-in panel definitions for 38 major network devices (Yamaha, Cisco, Allied Telesis, Aruba, Buffalo, Fortinet, Juniper, MikroTik, NEC, TP-Link, Ubiquiti, Arista) with SNMP (`sysDescr` / `ENTITY-MIB`) auto-detection.
+- **Custom Device Management & Port Calibration**: Added **Settings → Device Panel** and Network Editor support to register custom device models (PNG/JPEG/WebP/SVG images, SNMP match rules, JSON import/export) and an interactive **Port Coordinate Calibration** modal with drag positioning and 2-point grid alignment.
+
+#### Topology Discovery, Auto Connect & Auto Layout Enhancements
+- **Seed Recursive Discovery & Progress Improvements**: Added **Seed Recursive Discovery** (seed IPs, max hops, max nodes, allowed CIDRs, mDNS/SSDP/Traceroute supplement) alongside IP Range Scan, with phased execution progress and improved stop responsiveness.
+- **Auto Connect & Speculative Line Approval**: Added **Auto Connect** (Strict: LLDP/CDP/gNMI/SSH; Speculative: including FDB/Traceroute/AI) to the map context menu, and **Approve / Reject Speculative Line** actions to the line context menu.
+- **Auto Layout & Position Lock**: Improved line-crossing minimization, added **VLAN/Subnet Cluster** layout mode, and added **Lock / Unlock Position** to node and network context menus.
+- **gNMI / SSH Topology Collection & Diagnostics**: Added gNMI/SSH neighbor discovery for regular nodes, **gNMI Tool** launch from the network node context menu, and phased progress with auth/connection/timeout/host-key diagnostic hints in Find Connection.
+
+#### Independent SNMP/SSH/gNMI Settings, Bulk Clear & Fixes
+- **Independent Protocol Settings**: Added independent ON/OFF toggles and separate credentials/ports for **SNMP**, **SSH**, and **gNMI** in Node Editor and Network Editor.
+- **Clear All Map Elements (Testing)**: Added a confirmation-gated (`CLEAR MAP`) bulk-clear action for map elements under Map Settings → Advanced Operations while preserving map configuration, PKI, notifications, and logs.
+- **Bug Fixes & Security Updates**: Separated periodic DNS resolution for fixed-hostname nodes from ARP watch, added SMTP HELO/Message-ID fallback for non-ASCII hostnames, fixed first-time SSH key save overwriting/ghost node creation and off-canvas dragging, and updated `brotli` (v1.2.7), `vite`, and `postcss-selector-parser`.
 
 ### New Features in v2.10.0
 
@@ -453,7 +476,9 @@ Right -click the location other than the node and drawing items on the map to di
 | Check all | Reconfirm the node that has occurred.|
 | Discover | Displays the automatic discovery screen.|
 | Import | Import map file from TWSNMP v4.x.|
-| Export | Export map to Image (PNG, SVG, PDF), Draw.io, or Data (JSON, CSV, Excel) formats.|
+| Export | Export map to Image (PNG, SVG, PDF), Draw.io, NetJSON (OpenWISP), PlantUML (nwdiag), or Data (JSON, CSV, Excel) formats.|
+| Auto Connect | Automatically create lines using strict topology (LLDP/CDP/gNMI/SSH) or speculative inference (including FDB/Traceroute/AI).|
+| Auto Layout | Optimize map layout automatically (Hierarchical, Cluster, Categorized, VLAN/Subnet Cluster) with line-crossing minimization and Undo.|
 | Grid | Align the position of the node at the specified interval.|
 | Background image | Set background image for the map.|
 | Reload | Update the map to the latest state.|
@@ -479,6 +504,7 @@ Right -click the node on the map to display it.
 | Polling | Displays a polling list related to nodes.|
 | ReCheck | Reconfirm the condition of the node by executing polling.|
 | Copy | Create a node duplication.|
+| Lock / Unlock Position | Pin the node coordinates so it is not moved by dragging or auto-layout.|
 | Delete | Delete node.|
 
 
@@ -494,9 +520,11 @@ Right-click a network node on the map to display this menu.
 | ReCheck | Reconfirms polling related to the network node.|
 | PING | Displays the ping screen.|
 | MIB Browser | Displays MIB browser.|
-| Find neighbor | Search and visualize target connections using FDB table information.|
+| gNMI Tool | Displays gNMI Tool.|
+| Find neighbor | Search and visualize target connections using SNMP (LLDP/CDP/FDB), gNMI, and SSH with phased progress and error diagnostic hints.|
 | Edit | Displays the screen to edit network node settings.|
 | Edit line | Edit network connection lines.|
+| Lock / Unlock Position | Pin the network node coordinates so it is not moved by dragging or auto-layout.|
 | Delete | Delete network node.|
 
 
@@ -508,6 +536,7 @@ Right-click a connection line on the map to display this menu (hovering over a l
 
 | Menu | Operation |
 | ---- | ---- |
+| Approve / Reject Speculative Line | Confirm or reject a pending speculative line created by Auto Connect (shown only for pending lines).|
 | Edit Line | Open the line configuration editor.|
 | Node 1 Polling Detail | Open the polling detail report for Node 1's endpoint monitor.|
 | Node 2 Polling Detail | Open the polling detail report for Node 2's endpoint monitor.|
@@ -535,13 +564,15 @@ Automatic discovery screen.
 
 | Items | Contents |
 | ---- | ---- |
-| Start IP | The first IP address range to search.|
-| End IP | The end of the IP address range to search.|
-| Timeout | This is the timeout of ping when searching.|
-| Retry | This is the number of retrys of ping when searching.|
+| Discovery Mode | Choose between **IP Range Scan** and **Seed Recursive Discovery**.|
+| Start IP / End IP | (IP Range Scan) Start and end IP addresses to search.|
+| Seed IPs / Max Hops / Max Nodes / Allowed CIDRs | (Seed Recursive Discovery) Comma-separated seed IPs, hop limit, max node count, and allowed CIDR ranges (RFC1918 when empty).|
+| mDNS/SSDP/Traceroute Supplement | Supplement discovered nodes and routes with local service discovery and Traceroute.|
+| Timeout / Retry | PING timeout and retry count during discovery.|
 | Port scan | Perform a port scan on the found node.|
-| add polling| Polling is automatically set on the found node.|
-| <Start>| Start automatic discovery.|
+| add polling | Polling is automatically set on the found node.|
+| Auto Line Connection / Auto Layout | Configure post-discovery auto-connection (Strict/Speculative) and auto-layout (Hierarchical, Cluster, Categorized, VLAN/Subnet Cluster).|
+| <Start> | Start automatic discovery.|
 | <Auto IP range> | Automatically set the search range from the PC IP address.|
 
 
@@ -572,17 +603,21 @@ You can edit the node from the menu or button by selecting a node on the map scr
 | Address mode | IP address fixation (default), MAC address fixing, host name fixed.|
 | Icon | It is an icon to be displayed.|
 | Auto recheck | When it is returned, it will be automatically normal.|
-| SNMP mode | SNMP mode.There are SNMPv1, V2C, V3 (authentication and encryption).|
-
-
-| Items | Contents |
-| ---- | ---- |
-| SNMP Community | Community name for SNMPV1, V2C.|
-| User | User ID when accessing with SNMPv3.|
-| Password | Password when accessing with SNMPv3.|
-| Public key | This is the public key of the node when polling with SSH.<br> In the case of blank, automatically set at the first connection.|
+| SNMP Settings (Enabled/Disabled) | Toggle SNMP per node and configure SNMP mode (v1/v2c/v3), Community, User, Password, and SNMP Port.|
+| SSH Settings (Enabled/Disabled) | Toggle SSH polling and config collection independently with SSH User, SSH Password, and Public key (auto-set on first connection if blank).|
+| gNMI Settings (Enabled/Disabled) | Toggle gNMI tool and topology collection independently with gNMI User, gNMI Password, gNMI Port, and Encoding.|
 | URL | URL when accessing with browser etc.<br> It will be displayed on the right -click menu.<BR> You can specify multiple by separation of comma.|
 | Description | Supplementary information is described.|
+
+### Network editing & Device panel view
+
+In the Network Editor (for switches, routers, etc.), you can configure **SNMP**, **SSH**, and **gNMI** independently and switch the map display mode between **Standard grid** and **Device panel**.
+
+![](./images/en/map_edit_network.png)
+
+In Device panel mode, port LEDs and connected link lines are rendered directly on built-in chassis definitions (**38 models across 12 vendors**: Yamaha, Cisco, Allied Telesis, Aruba, Buffalo, Fortinet, Juniper, MikroTik, NEC, TP-Link, Ubiquiti, Arista) or custom device images, with automatic model detection from SNMP (`sysDescr` / `ENTITY-MIB`).
+
+![](./images/en/map_device_panel.png)
 
 
 ### Drawing item (rectangle, elliptical)
@@ -2139,6 +2174,12 @@ Discovers and analyzes correlations between polling log time-series across the s
 
 ![](./images/en/report_correlation_pair.png)
 
+### Network Diagram Report (nwdiag)
+
+Automatically generates an nwdiag-style horizontal-bus IPv4 subnet network diagram (SVG) from map nodes, networks, lines, ARP tables, and VLAN data. Includes **Diagram**, **PlantUML**, and **Subnet Settings** sub-tabs with controls for aggregation prefix, VLAN grouping, line-based bridge inference, ARP host inclusion, leaf range collapsing, short IP notation, state display, and per-subnet name/color/order customization, plus PlantUML code copy and `.puml` export.
+
+![](./images/en/report_nwdiag.png)
+
 ## System
 
 System information screen. It consists of two tabs: **Status** and **Resource Monitor**.
@@ -2376,6 +2417,18 @@ This is a screen that manages the icon.
 | ---- | ---- |
 | Icon | Select an icon.The name of the web font of the MDI icon.|
 | Name | Give the icon your favorite name.|
+
+## Device Panel Management
+
+In **Settings → Device Panel**, you can browse the 38 built-in device models and create, edit, or delete custom device models.
+
+![](./images/en/device_panel_conf.png)
+
+### Port Coordinate Calibration
+
+When creating or editing a custom device model, upload your own device image (PNG / JPEG / WebP / SVG) and place port pins by dragging or using **2-Point Grid Align** (with configurable row count). You can also define SNMP auto-detection rules (`sysDescr` / `ENTITY-MIB` regex and physical port count bounds) and import/export model definitions as JSON.
+
+![](./images/en/device_calibration.png)
 
 ## MIB management
 
